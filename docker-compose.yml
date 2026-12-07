@@ -18,6 +18,17 @@ services:
     image: axllent/mailpit
     ports: ["127.0.0.1:8025:8025"]
 
+  redis: # shared rate limits (V3); the job queue later
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"] # loopback only, like postgres
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   migrate:
     build: ./backend
     command: ["alembic", "upgrade", "head"]
@@ -26,6 +37,7 @@ services:
       SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
       ENVIRONMENT: development
       FRONTEND_ORIGINS: http://localhost:3000
+      REDIS_URL: redis://redis:6379/0
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       STORAGE_DIR: /data/files
@@ -123,3 +135,4 @@ services:
 volumes:
   pgdata:
   uploads:
+  redisdata:

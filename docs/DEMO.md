@@ -10,6 +10,10 @@ uvicorn app.main:app_factory --factory      # and: cd frontend && npm run dev
 ```
 Accounts: `demo.patient@example.com`, `demo.admin@example.com`, `demo.reviewer@example.com` (same password). Never use the seed in production; it refuses to.
 
+The seeded accounts are marked synthetic (`users.is_synthetic`), so the admin Overview's user counts leave them out, and the clients can label them "Demo data".
+
+Since V3 the AI assistant runs in strict evidence-only mode by default. To demo the prototype open-mode answers and photo input, start the backend with `ASSISTANT_OPEN_MODE=true` and a configured `LLM_PROVIDER`.
+
 ## Suggested 10-minute flow
 1. **Patient dashboard** (patient): HbA1c falls 8.4 → 7.1 %; every value says "patient reported", never "confirmed".
 2. **Safety** (patient): check Ibuprofen + Aspirin. Note the source line, "demonstration dataset, not clinically reviewed" and the absence of dosing advice.

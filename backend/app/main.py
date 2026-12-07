@@ -13,7 +13,7 @@ from app.core.config import Settings, get_settings
 from app.core.db import make_engine, make_sessionmaker
 from app.core.errors import error_body, install_error_handlers
 from app.core.logging import configure_logging, request_id_ctx
-from app.core.ratelimit import InMemoryRateLimiter
+from app.core.ratelimit import build_limiter
 from app.discovery.providers import AppointmentProvider, UnsupportedAppointmentProvider
 from app.emergency.providers import AmbulanceDispatchProvider, UnsupportedAmbulanceProvider
 from app.identity.providers import (
@@ -67,7 +67,11 @@ def create_app(
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessionmaker = make_sessionmaker(engine)
-    app.state.limiter = InMemoryRateLimiter()
+    app.state.limiter = build_limiter(settings.redis_url)
+    if settings.environment == "production" and not settings.redis_url:
+        logging.getLogger("app.ratelimit").warning(
+            "REDIS_URL is not set: rate limits are per process, not shared"
+        )
     app.state.email = email or (
         MemoryEmailProvider()
         if settings.email_backend == "memory"

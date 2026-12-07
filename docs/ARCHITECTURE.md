@@ -247,6 +247,12 @@ Accepted (Phase 7). Pharmacy, doctor and stock data live in tables that always r
 ### ADR-013: The diet planner is deterministic and screens before it plans
 Accepted (Phase 7). Plans are built by a pure function from a small versioned catalogue of meal ideas, not by a model, so the same preferences give the same plan and every constraint can be tested. Tags are derived from ingredient words. Recorded allergies and conditions are applied and screened without the patient opting in. Unmatchable terms are flagged, constraints are never relaxed to fill a slot, and certain situations (kidney disease, eating disorder history, a child) produce no plan at all. Consequence: the plan is plain and repetitive by design; adding variety means growing the catalogue, with review, not asking a model.
 
+### ADR-014: Redis for shared state; Celery chosen for the V3 job queue
+Accepted (V3 phase 0). Redis is added as shared infrastructure. Its first use is the rate limiter: with `REDIS_URL` set, `RedisRateLimiter` keeps an atomic sliding window per key in a sorted set (one Lua script), so limits hold across every backend process. If Redis is unreachable the limiter falls back to per-process limits and logs a warning, rather than either turning limits off or locking everyone out. Without `REDIS_URL` the in-memory limiter is used; production logs a warning but still starts, so a server whose compose file has no Redis service is not taken down by an upgrade. For the job queue (phase 1), Celery with the Redis broker is chosen over arq for its built-in retry with backoff, scheduled tasks (beat), result tracking and documentation; arq stays the fallback if Celery's synchronous workers prove awkward with the async services. The existing custom worker's jobs move onto the queue one at a time behind a feature flag. Consequence: Redis becomes a production dependency the moment the queue lands; it must stay off the public network and be monitored.
+
+### ADR-015: V3 features ship behind flags
+Accepted (V3 phase 0). Each new V3 module is guarded by a `FEATURE_<NAME>` setting (`app/core/features.py`). While a flag is off its routes answer 404 `FEATURE_DISABLED` and `GET /api/v1/meta/features` reports it off so the web and Android clients hide the entry points. This lets unfinished phases merge to `main` and deploy switched off. Flags are removed after a feature has been on in production for a full release. Safety settings such as `ASSISTANT_OPEN_MODE` are not flags and stay.
+
 ## 12. Operational requirements
 
 - `/health/live` and `/health/ready` endpoints.

@@ -33,6 +33,11 @@ class User(Base, TimestampMixin):
     phone_e164: Mapped[str | None] = mapped_column(Text)
     phone_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     is_active: Mapped[bool] = mapped_column(nullable=False, default=True, server_default="true")
+    # Demo / seed / AI-evaluation account (spec 05 §15.9): labelled "Demo data" in the clients and
+    # left out of admin statistics. Never set for a real person.
+    is_synthetic: Mapped[bool] = mapped_column(
+        nullable=False, default=False, server_default="false"
+    )
 
 
 class OAuthAccount(Base):

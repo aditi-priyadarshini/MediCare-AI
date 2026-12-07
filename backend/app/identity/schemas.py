@@ -42,6 +42,7 @@ class UserOut(BaseModel):
     role: str
     email_verified: bool
     display_name: str | None
+    is_synthetic: bool = False  # demo account: clients label it "Demo data"
 
 
 class AuthState(BaseModel):

@@ -96,7 +96,7 @@ Phase 8 notes:
 - **The ambulance flow is a labelled simulation.** `emergency_simulations` has a database check `mode = 'simulated'`, so a row can never look like a real dispatch. Starting a run needs two confirmations, one run can be open at a time, and it only advances when the patient taps (requested, acknowledged, en route, arrived), with "SIMULATION ONLY ... call 112" on every response and screen.
 - **Real dispatch needs a provider that accepts.** `AmbulanceDispatchProvider` (`emergency/providers.py`) has no integration; the default raises `ProviderUnavailable` and `POST /emergency/dispatch-requests` answers 503 "nothing was requested. Call 112 now." An acceptance without the provider's own reference is also treated as unavailable. `GET /emergency/status` tells the UI whether a provider exists, so the screen shows no request button when none does.
 - **Security-header change:** `Permissions-Policy` in `frontend/next.config.mjs` was `geolocation=()`, which blocks the browser location prompt everywhere (including the Phase 7 "Use my location" button). It is now `geolocation=(self)`. `microphone` is fixed in Phase 9.
-- **Not built:** caregiver delegation (workflow 12), sending the emergency summary to an emergency contact, a real ambulance adapter and its lifecycle storage, shared-file access, notifying a patient when a share is opened, translations of the new pages (only the two nav labels are translated, machine-generated), a manual screen-reader pass, Redis-backed rate limits (still in-process).
+- **Not built:** caregiver delegation (workflow 12), sending the emergency summary to an emergency contact, a real ambulance adapter and its lifecycle storage, shared-file access, notifying a patient when a share is opened, translations of the new pages (only the two nav labels are translated, machine-generated), a manual screen-reader pass. (Redis-backed rate limits arrived in V3 phase 0: set `REDIS_URL`.)
 - **Found while building (fixed in Phase 9):** `microphone=()` blocked Phase 6 voice dictation. It is now `microphone=(self)`.
 - Endpoints: `/shares` (+ `/preview`, `/{id}/access`, `/{id}/revoke`), public `/share-access/{start,verify,summary}`, `/emergency/{status,settings,summary,simulations,dispatch-requests}` (+ simulations `/{id}/advance`, `/{id}/cancel`).
 
@@ -136,8 +136,9 @@ Deferred from Phase 1: optional phone OTP, caregiver delegation. Onboarding stil
 
 ## Prototype open mode (AI answers, photos, AI Safety Checker)
 
-This build is a prototype, so the strict "explain only the records" rules are off by default
-(`ASSISTANT_OPEN_MODE=true`). Set it to `false` to get the original behaviour back.
+Since V3 the strict evidence-only behaviour is the default (`ASSISTANT_OPEN_MODE=false`). Set
+`ASSISTANT_OPEN_MODE=true` deliberately (for example for a demo) to get the prototype behaviour
+described below.
 
 - **AI Health Assistant** answers any health question, including over-the-counter suggestions that
   take the medicines, conditions and allergies already on the patient's list into account. The
