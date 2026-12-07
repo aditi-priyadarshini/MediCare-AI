@@ -155,6 +155,7 @@ A feature is not complete because its screen exists. It is complete when:
 - `02-UI-UX-AND-FRONTEND-SPEC.md` — design system, 21st.dev workflow, page patterns and frontend engineering.
 - `03-MOBILE-APP-V3-ROADMAP.md` — Android experience, architecture, offline/push/reminders and parity.
 - `04-IMPLEMENTATION-ROADMAP.md` — phases, dependencies, acceptance criteria and release gates.
+- `05-V3-PRODUCT-ENGINEERING-SPEC.md` — **authoritative** product and engineering specification (v3.1): scope, modules, database, API, AI, security, cross-cutting requirements, V3.0/V3.1 release split and risk register. Wins over the other documents on conflicts outside visual design; see its §0.
 
 ## 9. Important scope boundary
 

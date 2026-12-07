@@ -1,5 +1,7 @@
 # MediCare 360 V3 — Implementation Roadmap
 
+> **Note (7 Dec 2026):** phase order and release scope are superseded by `05-V3-PRODUCT-ENGINEERING-SPEC.md` §16 (V3.0 / V3.1 split). The task-level detail below still applies.
+
 ## Delivery strategy
 
 Do not rebuild the whole app in one giant change. Ship V3 in controlled phases with a working main branch after each phase. Preserve existing backend behaviour unless a documented requirement needs a versioned API or migration.
