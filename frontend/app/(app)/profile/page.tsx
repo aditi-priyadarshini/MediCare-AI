@@ -33,9 +33,7 @@ export default function ProfilePage() {
       <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
         <ProfileNav sections={SECTIONS} />
         <div className="min-w-0 space-y-4">
-          <div className="max-w-xl">
-            <CompletionTile refreshKey={contactsVersion} />
-          </div>
+          <CompletionTile refreshKey={contactsVersion} />
           <ProfileSection id="personal" title={title("personal")} defaultOpen>
             <IdentityForm />
           </ProfileSection>

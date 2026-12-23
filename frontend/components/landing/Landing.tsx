@@ -144,7 +144,7 @@ export function Landing() {
           <div className="flex max-w-xl items-start gap-3">
             <BrandMark light />
             <p className="text-sm text-white/80">
-              MediCare AI is an academic demonstration. It is not a medical device and its clinical content has not been reviewed for real-world use.
+              MediCare AI is an academic demonstration. It is not approved as a medical device, and its clinical content has not been reviewed for real-world use.
             </p>
           </div>
           <Link href="/emergency" className="inline-flex min-h-control items-center gap-2 text-sm font-semibold underline">

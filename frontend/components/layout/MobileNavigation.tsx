@@ -28,7 +28,7 @@ export function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
     <>
       <nav
         aria-label={t("nav.quick")}
-        className="fixed inset-x-0 bottom-0 z-nav flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-nav flex border-t border-line bg-surface pb-[var(--safe-area-inset-bottom,env(safe-area-inset-bottom))] lg:hidden"
       >
         {MOBILE_PRIMARY.map(({ href, icon: Icon, label, shortLabel }) => {
           const active = isActive(pathname, href);

@@ -69,7 +69,7 @@ export function LabResultCard({ l, showTest, ...actions }: { l: LabResult; showT
 /** Results as a table (wider screens). `showTest` adds a Test column for the all-results view. */
 export function LabResultsTable({ items, showTest, ...actions }: { items: LabResult[]; showTest?: boolean } & Actions) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-line">
+    <div className="relative overflow-x-auto rounded-lg border border-line">
       <table className="w-full min-w-[40rem] text-left text-sm">
         <caption className="sr-only">{showTest ? "All lab results" : "Results for this test"}</caption>
         <thead className="bg-canvas text-xs uppercase tracking-wide text-ink-soft">

@@ -63,7 +63,7 @@ describe("AuthLayout redirects (unchanged behaviour)", () => {
     render(<AuthLayout><p>child</p></AuthLayout>);
     expect(screen.getByText("child")).toBeInTheDocument();
     expect(screen.getByText("Private by default")).toBeInTheDocument();
-    expect(screen.getByText("Not a medical device")).toBeInTheDocument();
+    expect(screen.getByText("Not a replacement for care")).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
   });
   it("does not claim certifications or approvals", () => {

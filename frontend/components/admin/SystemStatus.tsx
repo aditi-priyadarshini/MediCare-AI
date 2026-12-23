@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, CircleSlash, RefreshCw, XCircle, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleMinus, RefreshCw, XCircle, type LucideIcon } from "lucide-react";
 import { AdminPage, DataTable, Loaded, Td } from "@/components/admin/ui";
 import { Button } from "@/components/ui/primitives";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
@@ -12,7 +12,7 @@ export const CHECK: Record<CheckState, { tone: StatusTone; icon: LucideIcon; lab
   ok: { tone: "success", icon: CheckCircle2, label: "Working" },
   warning: { tone: "caution", icon: AlertTriangle, label: "Check this" },
   error: { tone: "danger", icon: XCircle, label: "Problem" },
-  off: { tone: "neutral", icon: CircleSlash, label: "Off" },
+  off: { tone: "neutral", icon: CircleMinus, label: "Off" },
 };
 const ORDER: CheckState[] = ["error", "warning", "ok", "off"];
 
@@ -59,7 +59,7 @@ export function SystemStatus() {
               <h2 id="feat-h" className="text-h2 text-navy-900">Feature switches</h2>
               <ul className="flex flex-wrap gap-2">
                 {Object.entries(d.features).map(([name, on]) => (
-                  <li key={name}><StatusBadge tone={on ? "success" : "neutral"} icon={on ? CheckCircle2 : CircleSlash}>{name.replace(/_/g, " ")}: {on ? "on" : "off"}</StatusBadge></li>
+                  <li key={name}><StatusBadge tone={on ? "success" : "neutral"} icon={on ? CheckCircle2 : CircleMinus}>{name.replace(/_/g, " ")}: {on ? "on" : "off"}</StatusBadge></li>
                 ))}
               </ul>
             </section>

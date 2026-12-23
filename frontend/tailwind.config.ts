@@ -2,26 +2,38 @@ import type { Config } from "tailwindcss";
 
 // Design tokens from docs/DESIGN.md. Colours resolve through CSS variables so the
 // high-contrast accessibility mode can override them without touching components.
+/**
+ * A colour token that also accepts an opacity modifier (bg-navy-900/50). Tailwind cannot add alpha to
+ * a plain var(), and silently drops the class, so the modifier goes through color-mix(). Colours
+ * without a modifier stay plain var() and work in every browser.
+ */
+type ColorArgs = { opacityValue?: string };
+const token = (name: string) =>
+  (({ opacityValue }: ColorArgs) =>
+    opacityValue === undefined || opacityValue.startsWith("var(")
+      ? `var(${name})`
+      : `color-mix(in srgb, var(${name}) ${Number(opacityValue) * 100}%, transparent)`) as unknown as string;
+
 const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./lib/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        brand: { 800: "var(--brand-800)", 900: "var(--brand-900)", 950: "var(--brand-950)" },
-        navy: { 900: "var(--navy-900)" },
-        teal: { 500: "var(--teal-500)", 700: "var(--teal-700)" },
-        mint: { 100: "var(--mint-100)", 200: "var(--mint-200)" },
-        lavender: { 100: "var(--lavender-100)", 700: "var(--lavender-700)" },
-        coral: { 500: "var(--coral-500)" },
-        canvas: "var(--canvas)",
-        surface: "var(--surface)",
-        sunken: "var(--surface-sunken)",
-        line: { DEFAULT: "var(--border)", strong: "var(--border-strong)" },
-        ink: { DEFAULT: "var(--text-primary)", soft: "var(--text-secondary)" },
-        amber: { 600: "var(--amber-600)", 100: "var(--amber-100)", fill: "var(--amber-fill)" },
-        danger: { 700: "var(--red-700)", 100: "var(--red-100)" },
-        info: { 700: "var(--blue-700)", 100: "var(--blue-100)" },
-        success: { 700: "var(--success-700)", 100: "var(--success-100)" },
+        brand: { 800: token("--brand-800"), 900: token("--brand-900"), 950: token("--brand-950") },
+        navy: { 900: token("--navy-900") },
+        teal: { 500: token("--teal-500"), 700: token("--teal-700") },
+        mint: { 100: token("--mint-100"), 200: token("--mint-200") },
+        lavender: { 100: token("--lavender-100"), 700: token("--lavender-700") },
+        coral: { 500: token("--coral-500") },
+        canvas: token("--canvas"),
+        surface: token("--surface"),
+        sunken: token("--surface-sunken"),
+        line: { DEFAULT: token("--border"), strong: token("--border-strong") },
+        ink: { DEFAULT: token("--text-primary"), soft: token("--text-secondary") },
+        amber: { 600: token("--amber-600"), 100: token("--amber-100"), fill: token("--amber-fill") },
+        danger: { 700: token("--red-700"), 100: token("--red-100") },
+        info: { 700: token("--blue-700"), 100: token("--blue-100") },
+        success: { 700: token("--success-700"), 100: token("--success-100") },
       },
       borderRadius: { sm: "var(--radius-sm)", control: "var(--radius-control)", card: "var(--radius-card)", lg: "var(--radius-lg)", xl: "var(--radius-xl)" },
       boxShadow: { 1: "var(--shadow-1)", 2: "var(--shadow-2)", 3: "var(--shadow-3)" },

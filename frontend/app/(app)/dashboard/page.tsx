@@ -54,7 +54,8 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {standard && <CompletionTile />}
+      {/* Once the profile is complete the space belongs to today's care. It stays on the profile page. */}
+      {standard && profile.completeness < 100 && <CompletionTile />}
 
       <QuickActions />
 

@@ -3,7 +3,9 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { AdminShell } from "@/components/layout/AdminShell";
+import { ReminderSync } from "@/components/native/NativeBridge";
 import { AppShell } from "@/components/layout/AppShell";
+import { Unreachable } from "@/components/layout/Connection";
 import { Alert, Button, PageLoading } from "@/components/ui/primitives";
 import { useAuth } from "@/lib/auth-context";
 import { I18nProvider } from "@/lib/i18n";
@@ -41,6 +43,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     else if (status === "authenticated" && user && !user.email_verified) router.replace("/verify-email");
   }, [status, user, router]);
 
+  if (status === "unreachable") return <Unreachable />;
   if (status !== "authenticated" || !user?.email_verified) return <PageLoading />;
 
   // The console has its own frame and needs no health profile, so it skips patient onboarding.
@@ -66,6 +69,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       )}
     >
       <LocaleBridge>
+        <ReminderSync />
         <OnboardingGate>{children}</OnboardingGate>
       </LocaleBridge>
     </ProfileLoader>

@@ -103,7 +103,7 @@ export function SharedSummaryView({ summary }: { summary: SharedSummary }) {
           {summary.labs.length === 0 ? (
             <None what="lab results" />
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full min-w-[34rem] text-left text-sm">
                 <thead className="text-ink-soft">
                   <tr>

@@ -79,7 +79,7 @@ export function MedicationCard({ row, timeZone, onOpen }: { row: MedRowData; tim
 /** Medicines as a table (wider screens). */
 export function MedicationsTable({ rows, timeZone, onOpen }: { rows: MedRowData[]; timeZone: string; onOpen: (m: Medication) => void }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-line">
+    <div className="relative overflow-x-auto rounded-lg border border-line">
       <table className="w-full min-w-[44rem] text-left text-sm">
         <caption className="sr-only">Your medicines</caption>
         <thead className="bg-canvas text-xs uppercase tracking-wide text-ink-soft">

@@ -108,6 +108,7 @@ html[data-experience="easy"] .xp-hide-easy {
 }
 
 /* Focused or linked content must not hide under the sticky bar. */
+/* Pattern: see token() in tailwind.config.ts for how opacity modifiers reach these variables. */
 html {
   scroll-padding-top: 5rem;
 }

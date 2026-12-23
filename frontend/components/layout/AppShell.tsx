@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { OfflineBanner } from "@/components/layout/Connection";
 import { MobileNavigation } from "@/components/layout/MobileNavigation";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
@@ -30,8 +31,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <Sidebar isAdmin={isAdmin} />
 
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col pb-[calc(4.5rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))] lg:pb-0">
         <Topbar />
+        <OfflineBanner />
         {language !== "en" && (
           <p role="note" className="border-b border-line bg-info-100 px-4 py-2 text-xs text-ink sm:px-6">
             <Tr k="locale.notice" />

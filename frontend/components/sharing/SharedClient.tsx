@@ -6,6 +6,7 @@ import { Logo } from "@/components/brand";
 import { SharedSummaryView } from "@/components/sharing/SharedSummaryView";
 import { Alert, Button, Card, PageLoading, TextField } from "@/components/ui/primitives";
 import { ApiError, api, errorMessage } from "@/lib/api-client";
+import { apiUrl } from "@/lib/platform";
 import { isSixDigits, tokenFromHash, type SharedView } from "@/lib/sharing";
 
 type Step = "reading" | "no-link" | "start" | "code" | "view";
@@ -47,7 +48,7 @@ export function SharedClient() {
   }
 
   async function load(sessionToken: string) {
-    const res = await fetch("/api/v1/share-access/summary", {
+    const res = await fetch(apiUrl("/share-access/summary"), {
       headers: { "X-Share-Session": sessionToken },
       credentials: "omit",
       cache: "no-store",

@@ -2,10 +2,14 @@
 
 import { api } from "@/lib/api-client";
 import { useAsync } from "@/lib/hooks";
+import { IS_NATIVE } from "@/lib/platform";
 
-/** Rendered only when the backend reports Google OAuth as configured. */
+/**
+ * Rendered only when the backend reports Google OAuth as configured. Not in the Android app: Google
+ * blocks sign-in inside an app's web view, and the redirect returns to the website.
+ */
 export function GoogleButton() {
-  const providers = useAsync(() => api<{ google: boolean }>("/auth/providers"), []);
+  const providers = useAsync(() => (IS_NATIVE ? Promise.resolve({ google: false }) : api<{ google: boolean }>("/auth/providers")), []);
   if (!providers.data?.google) return null;
   return (
     <>

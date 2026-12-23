@@ -1,4 +1,6 @@
 import { Landing } from "@/components/landing/Landing";
+import { NativeStart } from "@/components/native/NativeStart";
+import { IS_NATIVE } from "@/lib/platform";
 
 export const metadata = {
   title: { absolute: "MediCare AI: medicines, reports and care in one place" },
@@ -6,5 +8,5 @@ export const metadata = {
 };
 
 export default function Home() {
-  return <Landing />;
+  return IS_NATIVE ? <NativeStart /> : <Landing />;
 }

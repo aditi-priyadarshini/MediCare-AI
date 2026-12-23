@@ -8,7 +8,9 @@ import { RecordDrawer } from "@/components/records/RecordDrawer";
 import { Alert, Button, Card, EmptyState, SelectField, Skeleton, TextField, VerificationBadge } from "@/components/ui/primitives";
 import { Drawer } from "@/components/ui/Drawer";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/Toast";
+import { useT } from "@/lib/i18n";
 import { api, errorMessage } from "@/lib/api-client";
 import { TABLE_QUERY, useAsync, useMediaQuery } from "@/lib/hooks";
 import { filterRecords, formatDate, RECORD_TYPES, recordTypeLabel } from "@/lib/records";
@@ -70,6 +72,7 @@ function RecordCard({ r, onOpen }: { r: HealthRecord; onOpen: (r: HealthRecord) 
 }
 
 export function RecordsSection() {
+  const { t } = useT();
   const { show } = useToast();
   const wide = useMediaQuery(TABLE_QUERY);
   const [type, setType] = useState("");
@@ -91,11 +94,16 @@ export function RecordsSection() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end">
-        <Button onClick={() => setAdding(true)}>
-          <Plus className="h-4 w-4" aria-hidden /> Add record
-        </Button>
-      </div>
+      <PageHeader
+        className="mb-0 lg:mb-0"
+        title={t("nav.medicalRecords")}
+        description="Your reports, prescriptions and scans in one place. Only you can see them."
+        actions={
+          <Button onClick={() => setAdding(true)}>
+            <Plus className="h-4 w-4" aria-hidden /> Add record
+          </Button>
+        }
+      />
 
       <Drawer open={adding} onClose={() => setAdding(false)} title="Add a record" closeLabel="Close add record" className="sm:w-[30rem]">
         <AddRecordForm
@@ -155,14 +163,14 @@ export function RecordsSection() {
           </div>
         ) : items.length === 0 ? (
           <EmptyState title={type ? "No records of this type" : "No records yet"} icon={Search}>
-            Add a report, prescription or scan above. Only you can see them.
+            Add a report, prescription or scan with “Add record”. Only you can see them.
           </EmptyState>
         ) : shown.length === 0 ? (
           <EmptyState title="No records match" icon={Search}>
             Nothing among the {items.length} loaded matches{dateError ? "" : " these filters"}. Records with no date are left out when a date range is set.
           </EmptyState>
         ) : wide ? (
-          <div className="overflow-x-auto rounded-lg border border-line">
+          <div className="relative overflow-x-auto rounded-lg border border-line">
             <table className="w-full min-w-[40rem] text-left">
               <caption className="sr-only">Your records</caption>
               <thead className="bg-canvas text-xs uppercase tracking-wide text-ink-soft">

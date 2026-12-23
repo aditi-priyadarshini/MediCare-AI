@@ -57,7 +57,7 @@ export function AuditLogView() {
                     <Td className="whitespace-nowrap tnum"><time dateTime={e.created_at}>{new Date(e.created_at).toLocaleString("en-IN")}</time></Td>
                     <Td><span className="font-medium">{actionLabel(e.action)}</span><span className="block text-xs text-ink-soft">{e.action}</span></Td>
                     <Td className="font-mono text-xs">{e.actor_user_id?.slice(0, 8) ?? "system"}</Td>
-                    <Td className="text-xs">{e.resource_type ? e.resource_type.replace(/_/g, " ") : "None"}{e.resource_id ? <span className="block font-mono text-ink-soft">{e.resource_id.slice(0, 8)}</span> : ""}</Td>
+                    <Td className="text-xs">{e.resource_type ? e.resource_type.replace(/_/g, " ") : "—"}{e.resource_id ? <span className="block font-mono text-ink-soft">{e.resource_id.slice(0, 8)}</span> : ""}</Td>
                     <Td className="text-xs">
                       {Object.entries(e.metadata).map(([k, v]) => (
                         <span key={k} className="block break-all"><span className="text-ink-soft">{k.replace(/_/g, " ")}:</span> {typeof v === "object" ? JSON.stringify(v) : String(v)}</span>

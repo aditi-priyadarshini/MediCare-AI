@@ -1,6 +1,7 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { BookingForm } from "@/components/care/BookingForm";
 import { FormPage } from "@/components/ui/FormPage";
 import { LinkButton } from "@/components/ui/LinkButton";
@@ -10,8 +11,17 @@ import { api, errorMessage } from "@/lib/api-client";
 import { capitalise, type Doctor } from "@/lib/care";
 import { useAsync } from "@/lib/hooks";
 
+/** /care/book?doctor=<id>. The id is a query parameter so the page can also be packed into the app. */
 export default function BookAppointmentPage() {
-  const { doctorId } = useParams<{ doctorId: string }>();
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <Booking />
+    </Suspense>
+  );
+}
+
+function Booking() {
+  const doctorId = useSearchParams()?.get("doctor") ?? "";
   const router = useRouter();
   const toast = useToast();
   const doctor = useAsync(() => api<Doctor>(`/doctors/${encodeURIComponent(doctorId)}`), [doctorId]);

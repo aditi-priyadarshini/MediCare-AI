@@ -33,7 +33,17 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(self)" },
 ];
 
-const nextConfig = {
+// `npm run build:native`: a static bundle for the Android app. It has no server, so the API is
+// called directly (lib/platform.ts) and the policy moves into a <meta> tag (app/layout.tsx).
+const native = process.env.NEXT_PUBLIC_NATIVE === "1";
+
+const nativeConfig = {
+  reactStrictMode: true,
+  output: "export",
+  images: { unoptimized: true },
+};
+
+const webConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   // Same-origin proxy: the browser only ever talks to the web origin, so session cookies stay
@@ -41,9 +51,13 @@ const nextConfig = {
   async rewrites() {
     return [{ source: "/api/v1/:path*", destination: `${BACKEND_URL}/api/v1/:path*` }];
   },
+  // Links to a doctor from before the id moved into the query string.
+  async redirects() {
+    return [{ source: "/care/book/:doctor", destination: "/care/book?doctor=:doctor", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
 };
 
-export default nextConfig;
+export default native ? nativeConfig : webConfig;

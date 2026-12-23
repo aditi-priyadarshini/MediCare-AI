@@ -62,10 +62,10 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
         <Logo compact={collapsed} />
       </div>
 
-      <nav aria-label={t("nav.main")} className="mt-6 flex-1 space-y-4 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav aria-label={t("nav.main")} className="mt-5 flex-1 space-y-3 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {groupedRoutes(isAdmin).map((group) => (
           <div key={group.id} role="group" aria-label={labelText(group.label, t)}>
-            <p className={cn("eyebrow px-3 pb-1.5", collapsed && "sr-only")}>{labelText(group.label, t)}</p>
+            <p className={cn("eyebrow px-3 pb-1", collapsed && "sr-only")}>{labelText(group.label, t)}</p>
             {collapsed && <div aria-hidden className="mx-3 mb-1 border-t border-line" />}
             <ul className="space-y-0.5">
               {group.routes.map(({ href, icon: Icon, label }) => {
@@ -81,7 +81,7 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
                       onFocus={show(text)}
                       onBlur={() => setTip(null)}
                       className={cn(
-                        "relative flex min-h-[42px] items-center gap-3 rounded-control px-3 text-sm font-medium transition-colors duration-fast",
+                        "relative flex min-h-[38px] items-center gap-3 rounded-control px-3 text-sm font-medium transition-colors duration-fast",
                         collapsed && "justify-center",
                         active ? "bg-mint-100 font-semibold text-brand-900" : "text-ink-soft hover:bg-sunken hover:text-ink",
                       )}
@@ -97,7 +97,7 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
         ))}
       </nav>
 
-      <div className="mt-3 space-y-3">
+      <div className="mt-2 space-y-1">
         <p className={cn("flex items-start gap-2 px-2 text-xs text-ink-soft", collapsed && "justify-center px-0")}>
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" aria-hidden />
           <span className={cn(collapsed && "sr-only")}>{t("nav.privateNote")}</span>

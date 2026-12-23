@@ -4,7 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { ApiError, api, setCsrfToken } from "./api-client";
 import type { AuthState, User } from "./types";
 
-type Status = "loading" | "anonymous" | "authenticated";
+/** `unreachable`: the server never answered, so whether this person is signed in is not known. */
+type Status = "loading" | "anonymous" | "authenticated" | "unreachable";
 
 interface AuthValue {
   status: Status;
@@ -14,6 +15,8 @@ interface AuthValue {
   register: (email: string, password: string, displayName: string) => Promise<User>;
   verifyEmail: (code: string) => Promise<User>;
   logout: () => Promise<void>;
+  /** Asks the server again who is signed in. */
+  retry: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -35,14 +38,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setStatus("anonymous");
   }, []);
 
-  useEffect(() => {
-    api<AuthState>("/auth/me")
-      .then(adopt)
-      .catch((e) => {
-        if (e instanceof ApiError && e.status === 401) clear();
-        else clear(); // API unreachable: treat as signed out; pages show their own errors
-      });
+  const retry = useCallback(async () => {
+    try {
+      adopt(await api<AuthState>("/auth/me"));
+    } catch (e) {
+      if (e instanceof ApiError && e.status < 500) clear();
+      else setStatus("unreachable");
+    }
   }, [adopt, clear]);
+
+  useEffect(() => {
+    void retry();
+  }, [retry]);
+
+  useEffect(() => {
+    if (status !== "unreachable") return;
+    const again = () => void retry();
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, [status, retry]);
 
   const value = useMemo<AuthValue>(
     () => ({
@@ -66,8 +80,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           clear();
         }
       },
+      retry,
     }),
-    [status, user, adopt, clear],
+    [status, user, adopt, clear, retry],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -83,7 +83,7 @@ export function AdminOverviewCard() {
           <Card aria-labelledby="size-h" className="!p-2 lg:col-span-12">
             <h2 id="size-h" className="sr-only">Totals</h2>
             <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-              <Figure label="Accounts" value={o.data.users} href="/admin/accounts" />
+              <Figure label="Accounts, without demo data" value={o.data.users} href="/admin/accounts" />
               <Figure label="Deactivated accounts" value={o.data.inactive_users} href="/admin/accounts" />
               <Figure label="Active safety rules" value={o.data.rules_active} href="/admin/rules" />
               <Figure label="Reference sources" value={o.data.sources} href="/admin/reference" />

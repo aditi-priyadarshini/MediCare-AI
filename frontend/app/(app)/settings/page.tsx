@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PhoneRemindersCard } from "@/components/native/PhoneRemindersCard";
 import { ConsentCard } from "@/components/settings/ConsentCard";
 import { SecuritySection } from "@/components/settings/SecuritySection";
 import { ExperienceChoice, PreferenceSwitches } from "@/components/settings/PreferenceControls";
@@ -42,6 +43,8 @@ export default function SettingsPage() {
         <ExperienceChoice />
         <PreferenceSwitches only={["large_text", "high_contrast", "reduce_motion"]} />
       </Card>
+
+      <PhoneRemindersCard />
 
       <ConsentCard />
 

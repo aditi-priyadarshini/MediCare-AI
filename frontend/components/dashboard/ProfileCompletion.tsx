@@ -48,7 +48,7 @@ export function ProfileCompletion({ percent, missing }: { percent: number; missi
                 className="stroke-teal-500 transition-[stroke-dashoffset] duration-slow"
               />
             </svg>
-            <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-navy-900 tnum">
+            <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold text-navy-900 tnum">
               {pct}%
             </span>
           </div>

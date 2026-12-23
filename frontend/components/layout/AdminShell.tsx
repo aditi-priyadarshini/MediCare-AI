@@ -88,7 +88,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-nav flex min-h-14 items-center gap-2 bg-brand-950 px-2 text-white lg:hidden">
+        <header className="sticky top-0 z-nav flex min-h-14 items-center gap-2 bg-brand-950 pt-[var(--safe-area-inset-top,env(safe-area-inset-top))] px-2 text-white lg:hidden">
           <button
             type="button"
             aria-haspopup="dialog"

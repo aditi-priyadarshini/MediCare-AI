@@ -12,7 +12,7 @@ const DEMO_NOTICE = "Academic demonstration build. Use synthetic data only; do n
 
 const TRUST = [
   { icon: Lock, title: "Private by default", body: "Only you can see your records unless you choose to share them." },
-  { icon: Info, title: "Not a medical device", body: "MediCare AI gives information to support, not replace, advice from a health professional." },
+  { icon: Info, title: "Not a replacement for care", body: "MediCare AI gives information to support, not replace, advice from a health professional." },
   { icon: ClipboardCheck, title: "You stay in control", body: "Medicines are marked as taken only when you say so." },
 ] as const;
 

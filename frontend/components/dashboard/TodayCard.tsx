@@ -118,7 +118,7 @@ export function TodayCard({ doses }: { doses: AsyncState<Page<Dose>> }) {
                 </div>
                 {d.status === "pending" && (
                   <div className="flex flex-wrap gap-2">
-                    <Button loading={busy} onClick={() => void act(d.id, "take")} aria-label={t("dash.today.takeAria", { name })}>
+                    <Button variant={state === "upcoming" ? "secondary" : "primary"} loading={busy} onClick={() => void act(d.id, "take")} aria-label={t("dash.today.takeAria", { name })}>
                       <Check className="h-4 w-4" aria-hidden /> {t("dash.today.take")}
                     </Button>
                     <Button variant="secondary" disabled={busy} onClick={() => void act(d.id, "skip")} aria-label={t("dash.today.skipAria", { name })}>

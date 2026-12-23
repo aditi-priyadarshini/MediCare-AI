@@ -42,7 +42,7 @@ export function Loaded<T>({ state, label, errorTitle, children }: { state: Async
 /** Table frame. It scrolls sideways inside itself, and is focusable so a keyboard can scroll it too. */
 export function DataTable({ caption, head, children }: { caption: string; head: string[]; children: React.ReactNode }) {
   return (
-    <div role="region" aria-label={caption} tabIndex={0} className="overflow-x-auto rounded-card border border-line bg-surface shadow-1">
+    <div role="region" aria-label={caption} tabIndex={0} className="relative overflow-x-auto rounded-card border border-line bg-surface shadow-1">
       <table className="w-full min-w-[640px] text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-sunken">

@@ -111,7 +111,7 @@ describe("DoctorFinder", () => {
     render(<DoctorFinder />);
     await userEvent.click(screen.getByRole("button", { name: "Search doctors" }));
     const link = await screen.findByRole("link", { name: "Request an appointment" });
-    expect(link).toHaveAttribute("href", "/care/book/d1");
+    expect(link).toHaveAttribute("href", "/care/book?doctor=d1");
     expect(screen.queryByLabelText("Preferred day")).not.toBeInTheDocument();
   });
 });
