@@ -5,8 +5,9 @@ anywhere until the person confirms, and then only what they kept, as `patient_re
 """
 
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -16,6 +17,8 @@ from app.audit.service import record
 from app.core.errors import AppError
 from app.core.features import require_feature
 from app.core.ratelimit import enforce
+from app.core.storage import LocalFileStore
+from app.documents import preview
 from app.documents import service as svc
 from app.documents.models import DocumentJob, DocumentReview
 from app.documents.schemas import (
@@ -118,6 +121,36 @@ def latest_extraction(record_id: uuid.UUID, user: CurrentUser, db: DbDep):
         "draft": _draft(db, job, user),
         "review": {"job_id": job.id, **review.corrected_fields} if review else None,
     }
+
+
+@router.get("/{record_id}/preview", response_class=Response)
+def show_page(
+    record_id: uuid.UUID,
+    request: Request,
+    user: CurrentUser,
+    db: DbDep,
+    settings: SettingsDep,
+    page: Annotated[int, Query(ge=1, le=preview.MAX_PAGES)] = 1,
+):
+    """One page as a JPEG, to compare with the fields. `X-Page-Count` says how many there are."""
+    doc = _document(db, record_id, user)
+    enforce(request, "document_preview", str(user.id), 60, 60)
+    try:
+        data = LocalFileStore(settings.storage_dir).read(doc.file_key)
+        image, pages = preview.draw(
+            data, doc.file_content_type or "", page, settings.scan_max_pixels
+        )
+    except FileNotFoundError:
+        raise AppError(404, "RESOURCE_NOT_FOUND", "The file could not be found.") from None
+    except preview.NotShown:
+        raise AppError(
+            422, "PREVIEW_UNAVAILABLE", "This page can't be shown here. Download the file instead."
+        ) from None
+    if page == 1:  # seeing the document is access to it, like a download; once is enough
+        record(db, "document.preview", request, actor_user_id=user.id,
+               resource_type="health_record", resource_id=doc.id)  # fmt: skip
+        db.commit()
+    return Response(image, media_type="image/jpeg", headers={"X-Page-Count": str(pages)})
 
 
 def _job_to_review(db: Session, record_id: uuid.UUID, job_id: uuid.UUID, user) -> DocumentJob:

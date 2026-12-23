@@ -3,6 +3,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LabRows } from "@/components/records/LabRows";
+import { PagePreview } from "@/components/records/PagePreview";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Alert, Button, CheckboxField, SelectField, Skeleton, TextField } from "@/components/ui/primitives";
 import { ApiError, errorMessage, hasCode } from "@/lib/api-client";
@@ -135,6 +136,7 @@ function ReviewForm({ record, jobId, draft, onSaved, onReadAgain }: { record: He
       <Alert tone="warning" title="Check before saving">
         Compare every field with the document; reading can get a character wrong. Untick what you don’t want to keep.
       </Alert>
+      <PagePreview recordId={record.id} pages={draft.pages_total} />
       {draft.name_fits === false && (
         <Alert tone="danger" title="Is this document yours?">
           The name on it looks different from the name on this account. Only save it if it is about you.

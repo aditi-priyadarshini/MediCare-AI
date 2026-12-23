@@ -1,9 +1,11 @@
 """Reading a stored document: nothing counts until the person confirms (spec 05 §4.2)."""
 
+import io
 import uuid
 from datetime import timedelta
 
 import pytest
+from PIL import Image
 from sqlalchemy import func, select, update
 
 from app.audit.models import AuditLog
@@ -333,3 +335,53 @@ def test_switched_off_it_does_not_exist(settings, outbox, google, make_actor):
         assert app.openapi()  # still starts
     finally:
         app.state.engine.dispose()
+
+
+# ------------------------------------------------------------------------------------ preview
+def _image(resp) -> Image.Image:
+    assert resp.status_code == 200, resp.text
+    assert resp.headers["content-type"] == "image/jpeg"
+    assert resp.headers["cache-control"] == "no-store"
+    assert resp.headers["x-content-type-options"] == "nosniff"
+    return Image.open(io.BytesIO(resp.content))
+
+
+def test_a_pdf_page_is_shown_as_a_picture(alice, bob, db):
+    rid = document(alice)
+    resp = alice.get(f"/documents/{rid}/preview")
+    img = _image(resp)
+    assert img.width == 1400 and resp.headers["x-page-count"] == "1"
+    assert min(img.convert("L").getdata()) < 100  # there is text on it, not an empty sheet
+    assert b"PDF" not in resp.content[:20]
+    assert alice.get(f"/documents/{rid}/preview?page=2").status_code == 422
+    assert alice.get(f"/documents/{rid}/preview?page=0").status_code == 422
+    assert bob.get(f"/documents/{rid}/preview").status_code == 404
+    seen = db.scalars(select(AuditLog).where(AuditLog.action == "document.preview")).all()
+    assert [str(r.resource_id) for r in seen] == [rid]
+
+
+def test_a_photo_loses_its_hidden_data_and_is_upright(alice):
+    exif = Image.Exif()
+    exif[0x0112] = 6  # taken with the phone turned
+    exif[0x010F] = "SecretPhone"
+    raw = io.BytesIO()
+    Image.new("RGB", (40, 20), "white").save(raw, "JPEG", exif=exif)
+    rid = document(alice, data=raw.getvalue())
+    resp = alice.get(f"/documents/{rid}/preview")
+    img = _image(resp)
+    assert (img.width, img.height) == (20, 40)
+    assert not img.getexif() and b"SecretPhone" not in resp.content
+
+
+@pytest.mark.parametrize("data", [b"%PDF-1.4\nbroken", b"\x89PNG\r\n\x1a\n" + b"\x00" * 32])
+def test_a_damaged_file_is_not_an_error_page(alice, data):
+    rid = document(alice, data=data)
+    assert code(alice.get(f"/documents/{rid}/preview")) == (422, "PREVIEW_UNAVAILABLE")
+
+
+def test_an_enormous_photo_is_refused(alice, app):
+    raw = io.BytesIO()
+    Image.new("L", (60, 60)).save(raw, "PNG")
+    rid = document(alice, data=raw.getvalue())
+    app.state.settings.scan_max_pixels = 1000
+    assert alice.get(f"/documents/{rid}/preview").status_code == 422

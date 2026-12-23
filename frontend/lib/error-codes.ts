@@ -57,6 +57,7 @@ export const ERROR_CODES = {
   AI_NOT_CONFIGURED: "No AI model is connected to this server.",
   AI_UNAVAILABLE: "Every configured AI model failed.",
   DOCUMENT_PROCESSING: "This document is still being read.",
+  PREVIEW_UNAVAILABLE: "This page cannot be drawn: damaged, protected or too large.",
   DOCUMENT_CHANGED: "The file was replaced or removed after it was read. Read it again.",
   EXTRACTION_UNCONFIRMED: "The fields read from a document were not reviewed yet.",
   ALREADY_CONFIRMED: "These fields were already confirmed and saved.",

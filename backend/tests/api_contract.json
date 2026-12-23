@@ -813,6 +813,12 @@
    "review.record.title": "string"
   }
  },
+ "GET /api/v1/documents/{record_id}/preview": {
+  "required": [
+   "path:record_id"
+  ],
+  "response": {}
+ },
  "GET /api/v1/doses": {
   "required": [],
   "response": {

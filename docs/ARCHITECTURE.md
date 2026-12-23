@@ -285,6 +285,9 @@ Accepted (V3 phase 3). The app computes the SHA-256 of a chosen file and asks th
 ### ADR-025: A read document stays a draft until it is confirmed
 Accepted (V3 phase 3). The job row holds the draft and the review row what the person made of it; clinical tables are written only by `confirm`, in one transaction. The draft is tied to the SHA-256 of the file that was read, so a reading of a replaced file cannot be saved. Reading uses the local engine of scan-to-fill: no page leaves the server. The full text is not stored, only the found fields with the line each came from. Jobs run after the response in the API process, like data exports, because the queue does not run in production yet; a job that a restart ends is reported as `INTERRUPTED` after ten minutes and can be started again.
 
+### ADR-026: Documents are shown as pictures drawn by the server
+Accepted (V3 phase 3). The preview never sends the original for display: a PDF can carry scripts, links and forms, and a photo its place and time. The server draws one page at a time as a new JPEG, keeps nothing, and logs the first page as access. The original is still available as a download. PDF drawing holds a lock, because the library is not safe in two threads; the scan uses the same lock.
+
 ## 12. Operational requirements
 
 - `/health/live` and `/health/ready` endpoints.

@@ -53,6 +53,7 @@ class ScanCapabilities:
         return self.ocr or self.pdf_text
 
 
+_pdfium = threading.Lock()  # the PDF renderer must not run in two threads at once
 _slots = threading.BoundedSemaphore(2)  # at most two scans per process at the same time
 
 
@@ -132,19 +133,20 @@ def _pdf_pages_as_png(data: bytes, pages: list[int], max_pixels: int) -> list[by
     import pypdfium2 as pdfium
 
     out: list[bytes] = []
-    pdf = pdfium.PdfDocument(data)
-    try:
-        for index in pages:
-            page = pdf[index]
-            width, height = page.get_size()
-            scale = _RENDER_SCALE
-            if width * height * scale * scale > max_pixels:  # a huge page is rendered smaller
-                scale = max(0.5, (max_pixels / (width * height)) ** 0.5)
-            buf = io.BytesIO()
-            page.render(scale=scale).to_pil().save(buf, format="PNG")
-            out.append(buf.getvalue())
-    finally:
-        pdf.close()
+    with _pdfium:
+        pdf = pdfium.PdfDocument(data)
+        try:
+            for index in pages:
+                page = pdf[index]
+                width, height = page.get_size()
+                scale = _RENDER_SCALE
+                if width * height * scale * scale > max_pixels:  # a huge page is rendered smaller
+                    scale = max(0.5, (max_pixels / (width * height)) ** 0.5)
+                buf = io.BytesIO()
+                page.render(scale=scale).to_pil().save(buf, format="PNG")
+                out.append(buf.getvalue())
+        finally:
+            pdf.close()
     return out
 
 

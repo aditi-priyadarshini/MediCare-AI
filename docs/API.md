@@ -341,6 +341,7 @@ A document is a health record with a file; its id is the record id.
 | `POST /documents/process` | Body `{"record_id"}`. Reads the file in the background. `202` with the job; `409 DOCUMENT_PROCESSING` while one is running; `503 SCAN_UNAVAILABLE` where nothing can be read |
 | `GET /documents/jobs/{job_id}` | `status`: `pending`, `running`, `ready`, `failed` (with `error_code`) or `confirmed` |
 | `GET /documents/{record_id}/extractions` | The newest job, its draft and the saved corrections |
+| `GET /documents/{record_id}/preview?page=1` | One page as a JPEG (at most 1400 px wide, 50 pages); `X-Page-Count` has the number of pages. `422 PREVIEW_UNAVAILABLE` when it cannot be drawn |
 | `POST /documents/{record_id}/review` | Saves what the person wants to keep: `job_id`, `record`, `labs`, `medicines`. Still a draft |
 | `POST /documents/{record_id}/confirm` | Body `{"job_id"}`. Updates the record and creates the reviewed results and medicines, all or none |
 
