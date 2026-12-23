@@ -8,13 +8,16 @@ import { PersonalFields, PreferenceFields, profileProblems, type Draft } from "@
 import { AccessPreview } from "@/components/onboarding/AccessPreview";
 import { ActionBar, StepPanel, type Direction } from "@/components/onboarding/parts";
 import { WelcomeStep } from "@/components/onboarding/WelcomeStep";
-import { Alert, Button, Card, CheckboxField } from "@/components/ui/primitives";
+import { ErrorState } from "@/components/ui/ErrorState";
+import { Alert, Button, Card, CheckboxField, Skeleton } from "@/components/ui/primitives";
 import { StepProgress } from "@/components/ui/StepProgress";
 import { ExperienceChoice } from "@/components/settings/PreferenceControls";
-import { api, errorMessage } from "@/lib/api-client";
+import { errorMessage, hasCode } from "@/lib/api-client";
+import { answerConsent, loadConsents } from "@/lib/consents";
+import { useAsync } from "@/lib/hooks";
 import { useT, type MessageKey } from "@/lib/i18n";
 import { toInput, useProfile } from "@/lib/profile-context";
-import type { ConsentType } from "@/lib/types";
+import type { Consent } from "@/lib/types";
 
 const STEPS = ["welcome", "basics", "access", "health", "contact", "privacy"] as const;
 type StepKey = (typeof STEPS)[number];
@@ -32,7 +35,7 @@ const OPTIONAL: StepKey[] = ["health", "contact"];
 
 export default function OnboardingPage() {
   const { profile, save, reload } = useProfile();
-  const { t } = useT();
+  const { t, language } = useT();
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [visited, setVisited] = useState<Set<number>>(new Set([0]));
@@ -41,13 +44,18 @@ export default function OnboardingPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [consent, setConsent] = useState({ terms: false, privacy: false, health: false, ai: false });
+  const [consent, setConsent] = useState<Record<string, boolean>>({});
   const [focusTick, setFocusTick] = useState(0);
   const cardRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
   const key = STEPS[step]!;
+  // The texts are only needed on the last step.
+  const atPrivacy = key === "privacy";
+  const texts = useAsync(() => (atPrivacy ? loadConsents(language) : Promise.resolve(null)), [atPrivacy, language]);
+  const required = texts.data?.filter((c) => c.required) ?? [];
+  const ai = texts.data?.filter((c) => c.consent_type === "ai_context" || c.consent_type === "ai_external_provider") ?? [];
   const names = STEPS.map((s) => t(NAME[s]));
 
   // Move focus to the step heading when the step changes, so keyboard and screen-reader users land on it.
@@ -98,7 +106,8 @@ export default function OnboardingPage() {
   }
 
   async function finish() {
-    if (!(consent.terms && consent.privacy && consent.health)) {
+    if (required.length === 0) return; // the texts are not here yet
+    if (required.some((c) => !consent[c.consent_type])) {
       setError(t("ob.error.consent"));
       setFocusTick((n) => n + 1);
       return;
@@ -106,15 +115,15 @@ export default function OnboardingPage() {
     setBusy(true);
     setError(null);
     try {
-      const put = (c: ConsentType, granted: boolean) => api(`/consents/${c}`, { method: "PUT", body: { granted } });
-      await put("terms_of_service", true);
-      await put("privacy_policy", true);
-      await put("health_data_processing", true);
-      if (consent.ai) await put("ai_context", true);
+      for (const c of [...required, ...ai.filter((a) => consent[a.consent_type])]) await answerConsent(c, true);
       await reload(); // onboarding_completed flips; the gate then moves us to the dashboard
       router.replace("/dashboard");
     } catch (e) {
       setError(errorMessage(e));
+      if (hasCode(e, "CONSENT_TEXT_CHANGED")) {
+        setConsent({});
+        void texts.reload();
+      }
       setBusy(false);
     }
   }
@@ -122,8 +131,17 @@ export default function OnboardingPage() {
   const optional = OPTIONAL.includes(key);
   const last = step === STEPS.length - 1;
   const panel = (k: StepKey) => ({ active: key === k, visited: visited.has(STEPS.indexOf(k)), direction: direction.current });
-  const tick = (field: keyof typeof consent) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setConsent((c) => ({ ...c, [field]: e.target.checked }));
+  const choice = (c: Consent) => (
+    <div key={c.consent_type} lang={c.text.language}>
+      <CheckboxField
+        aria-required={c.required || undefined}
+        label={c.text.label}
+        description={c.text.description}
+        checked={Boolean(consent[c.consent_type])}
+        onChange={(e) => setConsent((all) => ({ ...all, [c.consent_type]: e.target.checked }))}
+      />
+    </div>
+  );
 
   return (
     <main className="mx-auto max-w-2xl px-4 pb-4 pt-6 sm:py-8">
@@ -195,13 +213,22 @@ export default function OnboardingPage() {
 
             <StepPanel {...panel("privacy")}>
               <p className="text-sm text-ink-soft">{t("ob.privacy.why")}</p>
-              <p className="text-sm font-medium text-ink">{t("ob.privacy.required")}</p>
-              <CheckboxField aria-required="true" label={t("ob.privacy.terms")} checked={consent.terms} onChange={tick("terms")} />
-              <CheckboxField aria-required="true" label={t("ob.privacy.policy")} checked={consent.privacy} onChange={tick("privacy")} />
-              <CheckboxField aria-required="true" label={t("ob.privacy.health")} description={t("ob.privacy.healthDesc")} checked={consent.health} onChange={tick("health")} />
-              <div className="border-t border-line pt-4">
-                <CheckboxField label={t("ob.privacy.ai")} description={t("ob.privacy.aiDesc")} checked={consent.ai} onChange={tick("ai")} />
-              </div>
+              {!texts.data ? (
+                texts.error ? (
+                  <ErrorState title={t("consent.review.loadError")} onRetry={() => void texts.reload()} retryLabel={t("notif.retry")}>{errorMessage(texts.error)}</ErrorState>
+                ) : (
+                  <Skeleton className="h-40 w-full" />
+                )
+              ) : (
+                <>
+                  <p className="text-sm font-medium text-ink">{t("ob.privacy.required")}</p>
+                  {required.map(choice)}
+                  <div className="space-y-4 border-t border-line pt-4">
+                    <p className="text-sm font-medium text-ink">{t("ob.privacy.optional")}</p>
+                    {ai.map(choice)}
+                  </div>
+                </>
+              )}
             </StepPanel>
           </div>
         </Card>

@@ -520,7 +520,7 @@ def ai_alternatives(body: AlternativesIn, request: Request, user: CurrentUser, d
 
     if not targets:
         return finish("none", "Add a medicine, or type a medicine name, to look for alternatives.")
-    if not retrieval.ai_consent_granted(db, user):
+    if not retrieval.ai_consent_granted(db, user, request.app.state.ai_companies):
         return finish(
             "consent_required",
             "Allow AI use in Settings to find generic alternatives and prices automatically. "

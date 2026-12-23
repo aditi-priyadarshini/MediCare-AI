@@ -88,6 +88,8 @@ Audit records should be append-only where feasible. Avoid storing full medical c
 
 Phase 5 controls: consent plus per-chat switches gate every record read; evidence is HTML-escaped in delimited blocks; instruction-like free text is withheld; uploaded file contents are never read; model output is validated and rendered as plain text; question text is stripped of emails and phone/ID numbers before leaving the system; audit rows and logs hold counts and ids only; 20 questions per minute per user. Known limits: validation is heuristic and errs toward fallback; the injection filter is a pattern list, not a guarantee; third-party model retention must be reviewed before real use.
 
+Consent (V3): the ledger is append-only in the database and holds the hash of the text that was shown. A yes counts only for the current text. With `FEATURE_AI_COMPANY_CONSENT` on, records reach an outside AI company only if the person agreed to that company by name; a test runs the AI features against a recording model to check it.
+
 ## 8. Clinical data safety
 
 - Drug interaction severity must come from curated reference rules.

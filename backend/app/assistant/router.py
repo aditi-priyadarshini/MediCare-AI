@@ -57,8 +57,8 @@ def _message_out(msg: ChatMessage, evidence: list[AiEvidenceItem]) -> MessageOut
     )
 
 
-def _detail(db, user, row: ChatSession) -> SessionDetail:
-    consent = retrieval.ai_consent_granted(db, user)
+def _detail(request: Request, db, user, row: ChatSession) -> SessionDetail:
+    consent = retrieval.ai_consent_granted(db, user, request.app.state.ai_companies)
     messages = list(
         db.scalars(
             select(ChatMessage)
@@ -100,7 +100,7 @@ def status(request: Request, user: CurrentUser, db: DbDep):
         model=getattr(llm, "model", None) or None,
         open_mode=open_on and llm.configured,
         image_input=open_on and llm.configured,
-        consent_granted=retrieval.ai_consent_granted(db, user),
+        consent_granted=retrieval.ai_consent_granted(db, user, request.app.state.ai_companies),
         notices=notices,
     )
 
@@ -110,9 +110,9 @@ def status(request: Request, user: CurrentUser, db: DbDep):
 def create_session(body: SessionCreate, request: Request, user: CurrentUser, db: DbDep):
     if svc.session_count(db, user) >= svc.MAX_SESSIONS_PER_USER:
         raise AppError(409, "SESSION_LIMIT", "Delete an old chat before starting a new one.")
-    consent = retrieval.ai_consent_granted(db, user)
+    missing = retrieval.missing_ai_consent(db, user, request.app.state.ai_companies)
     context = svc.merge_context({}, body.context)
-    svc.require_consent_to_enable({}, context, consent)
+    svc.require_consent_to_enable({}, context, missing)
     row = ChatSession(
         patient_user_id=user.id,
         title=body.title or "New chat",
@@ -131,7 +131,7 @@ def create_session(body: SessionCreate, request: Request, user: CurrentUser, db:
         metadata={"context": context},
     )
     db.commit()
-    return _detail(db, user, row)
+    return _detail(request, db, user, row)
 
 
 @router.get("/assistant/sessions", response_model=Page[SessionBrief])
@@ -154,8 +154,8 @@ def list_sessions(user: CurrentUser, db: DbDep, page: PageDep):
 
 
 @router.get("/assistant/sessions/{session_id}", response_model=SessionDetail)
-def get_session(session_id: uuid.UUID, user: CurrentUser, db: DbDep):
-    return _detail(db, user, svc.owned_session_or_404(db, session_id, user))
+def get_session(session_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
+    return _detail(request, db, user, svc.owned_session_or_404(db, session_id, user))
 
 
 @router.patch("/assistant/sessions/{session_id}/context", response_model=SessionDetail)
@@ -165,7 +165,8 @@ def update_context(
     row = svc.owned_session_or_404(db, session_id, user)
     before = retrieval.Flags.from_dict(row.context_mode).as_dict()
     after = svc.merge_context(row.context_mode, body)
-    svc.require_consent_to_enable(before, after, retrieval.ai_consent_granted(db, user))
+    missing = retrieval.missing_ai_consent(db, user, request.app.state.ai_companies)
+    svc.require_consent_to_enable(before, after, missing)
     row.context_mode = after
     record(
         db,
@@ -177,7 +178,7 @@ def update_context(
         metadata={"context": after},
     )
     db.commit()
-    return _detail(db, user, row)
+    return _detail(request, db, user, row)
 
 
 @router.delete("/assistant/sessions/{session_id}", status_code=204)
@@ -213,7 +214,7 @@ def _run_ask(
         raise AppError(409, "SESSION_FULL", "This chat is full. Start a new chat.")
 
     llm = request.app.state.llm
-    consent = retrieval.ai_consent_granted(db, user)
+    consent = retrieval.ai_consent_granted(db, user, request.app.state.ai_companies)
     if settings.assistant_open_mode and llm.configured:
         answer = svc.answer_open(
             db,

@@ -17,6 +17,7 @@ FEATURES: tuple[str, ...] = (
     "timeline",
     "data_export",
     "search",
+    "ai_company_consent",
     "documents",
     "family",
     "health_devices",

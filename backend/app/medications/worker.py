@@ -29,7 +29,7 @@ from app.medications.models import (
     MedicationSchedule,
     Notification,
 )
-from app.patients.models import UserConsent
+from app.patients.service import has_consent
 
 log = logging.getLogger("app.worker")
 
@@ -143,13 +143,7 @@ def create_alert_notifications(db: Session, now: datetime) -> int:
 
 
 def _has_email_consent(db: Session, user_id) -> bool:
-    latest = db.scalar(
-        select(UserConsent.granted)
-        .where(UserConsent.user_id == user_id, UserConsent.consent_type == "reminder_email")
-        .order_by(UserConsent.recorded_at.desc(), UserConsent.id)
-        .limit(1)
-    )
-    return bool(latest)
+    return has_consent(db, user_id, "reminder_email")
 
 
 def deliver(db: Session, now: datetime) -> int:

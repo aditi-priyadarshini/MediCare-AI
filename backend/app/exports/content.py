@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Base
+from app.patients.consent_texts import find_text
 from app.sharing.service import build_summary
 from app.timeline.service import Filters, list_events
 
@@ -71,7 +72,6 @@ _HIDDEN = {
     "push_token", "voip_token", "dedupe_key", "file_key", "error_detail",
     "moderator_note", "moderated_by_user_id",
 }  # fmt: skip
-_OWNER = {"patient_user_id", "user_id", "actor_user_id"}
 
 
 def _plain(value):
@@ -99,9 +99,14 @@ def collect(db: Session, user_id: uuid.UUID) -> dict[str, list[dict]]:
     out = {}
     for name in TABLES:
         table = Base.metadata.tables[name]
-        columns = [c for c in table.columns if c.name not in _HIDDEN | _OWNER]
+        owner = TABLES[name] if TABLES[name] != "id" else None  # the same on every row
+        columns = [c for c in table.columns if c.name not in _HIDDEN and c.name != owner]
         rows = db.execute(select(*columns).where(_owned(name, user_id)).order_by(table.c.id))
         out[name] = [{k: _plain(v) for k, v in row.items()} for row in rows.mappings()]
+    for c in out["user_consents"]:  # the words, not only their fingerprint
+        companies = (c["scope"] or {}).get("companies", ())
+        shown = find_text(c["consent_type"], c["policy_version"], c["consent_text_hash"], companies)
+        c["text"] = f"{shown.label}\n{shown.description}" if shown else None
     doctors = Base.metadata.tables["doctors"]
     ids = {uuid.UUID(a["doctor_id"]) for a in out["appointments"]}
     names = dict(

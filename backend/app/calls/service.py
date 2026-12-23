@@ -14,7 +14,7 @@ from app.calls.models import CALL_FINAL, Device, ReminderCall
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.medications.models import DoseLog, Medication
-from app.patients.models import UserConsent
+from app.patients.service import has_consent
 
 CALL_CONSENT = "reminder_call"
 _TICKET_SALT = "call-signalling-v1"
@@ -26,13 +26,7 @@ def not_found() -> AppError:
 
 # ------------------------------------------------------------------------------- consent
 def has_call_consent(db: Session, user_id: uuid.UUID) -> bool:
-    latest = db.scalar(
-        select(UserConsent.granted)
-        .where(UserConsent.user_id == user_id, UserConsent.consent_type == CALL_CONSENT)
-        .order_by(UserConsent.recorded_at.desc(), UserConsent.id)
-        .limit(1)
-    )
-    return bool(latest)
+    return has_consent(db, user_id, CALL_CONSENT)
 
 
 # ------------------------------------------------------------------------------- devices

@@ -10,7 +10,12 @@ from sqlalchemy import text
 
 from app.api.deps import SAFE_METHODS
 from app.api.v1 import api_v1
-from app.assistant.provider import FailoverProvider, LLMProvider, build_provider
+from app.assistant.provider import (
+    FailoverProvider,
+    LLMProvider,
+    build_provider,
+    outside_companies,
+)
 from app.core.config import Settings, get_settings
 from app.core.db import make_engine, make_sessionmaker
 from app.core.errors import error_body, install_error_handlers
@@ -112,6 +117,10 @@ def create_app(
 
     # No model unless configured: the assistant then lists matching records itself.
     app.state.llm = llm or build_provider(settings)
+    # Empty: AI needs only the consent to use records, as before.
+    app.state.ai_companies = (
+        outside_companies(settings) if settings.feature_ai_company_consent else ()
+    )
     if isinstance(app.state.llm, FailoverProvider):
         app.state.llm.observer = app.state.metrics.ai
 

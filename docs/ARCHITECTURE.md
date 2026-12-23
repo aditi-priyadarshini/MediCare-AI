@@ -274,6 +274,11 @@ Accepted (V3 phase 2). `app/exports` builds the ZIP after the response is sent, 
 ### ADR-022: Search reads the tables directly
 Accepted (V3 phase 2). `app/search/service.py` runs one `UNION ALL` of pattern matches over the caller's own rows, without a search index or a copy. Measured on a 2-core laptop for one account with 1,500 lab results, 500 records with notes and 4,000 chat messages: medians of 51 to 219 ms, slowest 344 ms. Matching is by the letters typed: no spelling correction and no matching between scripts. Text inside uploaded files is not stored, so it is not found; that can change with document reading in phase 3. The request is a `POST` and results link by id only, so health words stay out of addresses. Pages stay above health results in the search box, so Enter does not change its target when the answer arrives.
 
+### ADR-023: The server owns the consent texts
+Accepted (V3 phase 2). Setup and Settings used to show different words for the same consent, and nothing recorded which. Texts now live in `app/patients/consent_texts.py`, versioned and in three languages; clients display them and return the hash. Released texts never change: a test pins their hashes, and new words mean a new version. A new version switches the old yes off until the person answers again: required ones through a short review page, optional ones through a notice. `patients.service.has_consent` is the only place that decides, also for reminder emails and calls.
+
+Consent to outside AI companies is separate from consent to AI use of records and lists the companies, so adding one asks again and removing one does not. It is behind `FEATURE_AI_COMPANY_CONSENT`, because switching it on stops AI use of records for everybody until they answer. It covers what is taken from the records, not what a person types or attaches to a question. A company behind a router such as OpenRouter is not visible to us; the router is what is named.
+
 ## 12. Operational requirements
 
 - `/health/live` and `/health/ready` endpoints.
