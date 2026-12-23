@@ -9,7 +9,8 @@ type Status = "loading" | "anonymous" | "authenticated";
 interface AuthValue {
   status: Status;
   user: User | null;
-  login: (email: string, password: string) => Promise<User>;
+  /** `code` is the second step: an authenticator or recovery code, asked for after MFA_REQUIRED. */
+  login: (email: string, password: string, code?: string) => Promise<User>;
   register: (email: string, password: string, displayName: string) => Promise<User>;
   verifyEmail: (code: string) => Promise<User>;
   logout: () => Promise<void>;
@@ -47,8 +48,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       status,
       user,
-      login: async (email, password) =>
-        adopt(await api<AuthState>("/auth/login", { method: "POST", body: { email, password } })),
+      login: async (email, password, code) =>
+        adopt(await api<AuthState>("/auth/login", { method: "POST", body: { email, password, ...(code ? { mfa_code: code } : {}) } })),
       register: async (email, password, display_name) =>
         adopt(
           await api<AuthState>("/auth/register", {

@@ -4,15 +4,25 @@ import { Check, Clock, SkipForward } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { DashboardWidget } from "@/components/dashboard/DashboardWidget";
-import { Alert, Button, EmptyState } from "@/components/ui/primitives";
+import { Alert, Button, buttonClass, EmptyState } from "@/components/ui/primitives";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { api, errorMessage } from "@/lib/api-client";
 import { todaysDoses } from "@/lib/dashboard";
 import type { AsyncState } from "@/lib/hooks";
 import { useT, type MessageKey } from "@/lib/i18n";
+import { cn } from "@/lib/cn";
 import { doseState, doseWhen, formatInstant, type DoseState } from "@/lib/medications";
 import { useProfile } from "@/lib/profile-context";
 import type { Dose, Page } from "@/lib/types";
+
+/** Marker on the day's rail. It repeats the badge beside it, so it is decorative. */
+const DOT: Record<DoseState, string> = {
+  overdue: "border-amber-fill bg-amber-fill",
+  due: "border-teal-700 bg-surface",
+  upcoming: "border-line-strong bg-surface",
+  taken: "border-teal-700 bg-teal-700",
+  skipped: "border-line-strong bg-line",
+};
 
 const STATE: Record<DoseState, { key: MessageKey; tone: StatusTone }> = {
   overdue: { key: "dash.dose.overdue", tone: "caution" },
@@ -74,7 +84,7 @@ export function TodayCard({ doses }: { doses: AsyncState<Page<Dose>> }) {
           action={
             <Link
               href="/medications"
-              className="inline-flex min-h-control items-center rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-brand-900"
+              className={buttonClass({})}
             >
               {t("dash.today.add")}
             </Link>
@@ -83,24 +93,25 @@ export function TodayCard({ doses }: { doses: AsyncState<Page<Dose>> }) {
           {t("dash.today.emptyHint")}
         </EmptyState>
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line">
-          {today.map((d) => {
+        <ol>
+          {today.map((d, i) => {
             const state = doseState(d, now);
             const s = STATE[state];
             const busy = busyId === d.id;
             const name = d.medication_name ?? "";
             return (
-              <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
-                <div className="min-w-0">
-                  <p className="font-medium text-ink">
-                    <span className="tnum">{formatInstant(doseWhen(d), tz)}</span>
-                    <span className="mx-2 text-ink-soft" aria-hidden>
-                      ·
-                    </span>
+              <li key={d.id} className="relative flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pb-6 pl-8 last:pb-1">
+                {i < today.length - 1 && <span aria-hidden className="absolute bottom-0 left-[7px] top-5 w-0.5 bg-line" />}
+                <span aria-hidden className={cn("absolute left-0 top-1 flex h-4 w-4 items-center justify-center rounded-full border-2 text-white", DOT[state])}>
+                  {state === "taken" && <Check className="h-3 w-3" strokeWidth={3} />}
+                </span>
+                <div className="min-w-0 flex-1 basis-48">
+                  <p className="text-sm font-medium text-ink-soft tnum">{formatInstant(doseWhen(d), tz)}</p>
+                  <p className="mt-0.5 text-base font-semibold text-ink">
                     <span className="break-words">{name}</span>
-                    {d.dose_text && <span className="ml-1 text-ink-soft">{d.dose_text}</span>}
+                    {d.dose_text && <span className="ml-1.5 font-normal text-ink-soft">{d.dose_text}</span>}
                   </p>
-                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
+                  <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
                     <StatusBadge tone={s.tone}>{t(s.key)}</StatusBadge>
                     {d.status === "taken" && d.taken_at && <span className="tnum">{t("dash.today.at", { time: formatInstant(d.taken_at, tz) })}</span>}
                   </p>
@@ -118,7 +129,7 @@ export function TodayCard({ doses }: { doses: AsyncState<Page<Dose>> }) {
               </li>
             );
           })}
-        </ul>
+        </ol>
       )}
       <p className="mt-3 text-xs text-ink-soft">{t("dash.today.note")}</p>
     </DashboardWidget>

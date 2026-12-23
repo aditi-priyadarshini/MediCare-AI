@@ -149,7 +149,7 @@ export function LabsSection() {
 
       <Card aria-labelledby="your-labs">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="your-labs" className="text-h3 font-semibold text-navy-900">
+          <h2 id="your-labs" className="text-h3 text-navy-900">
             Your tests
           </h2>
           <div role="group" aria-label="View" className="inline-flex rounded-lg border border-line p-0.5">
@@ -251,7 +251,7 @@ export function LabsSection() {
                 <Skeleton className="h-48 w-full" />
               ) : detail.data ? (
                 <>
-                  <h3 className="text-h3 font-semibold text-navy-900">{name}</h3>
+                  <h3 className="text-h3 text-navy-900">{name}</h3>
                   {chartable ? (
                     <TrendChart trend={comparable.trend} />
                   ) : hasNumeric ? (

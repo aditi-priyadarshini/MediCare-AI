@@ -44,10 +44,10 @@ export function DashboardWidget({
     <Card
       aria-labelledby={headingId}
       data-widget={id}
-      className={cn("h-full min-w-0", tone === "ai" && "border-lavender-700/20 bg-lavender-100", className)}
+      className={cn("h-full min-w-0", tone === "ai" && "border-lavender-700/15 bg-lavender-100 shadow-none", className)}
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 id={headingId} className="flex min-w-0 items-center gap-2 text-h3 font-semibold text-navy-900">
+      <div className="mb-4 flex min-h-[44px] flex-wrap items-center justify-between gap-2">
+        <h2 id={headingId} className="flex min-w-0 items-center gap-2.5 text-h3 text-navy-900">
           {Icon && <Icon className={cn("h-5 w-5 shrink-0", tone === "ai" ? "text-lavender-700" : "text-ink-soft")} aria-hidden />}
           <span className="min-w-0 break-words">{title}</span>
         </h2>
@@ -88,7 +88,7 @@ export function MetricCard({
   className?: string;
 }) {
   return (
-    <div className={cn("min-w-0 rounded-lg border border-line bg-surface p-3", className)}>
+    <div className={cn("min-w-0 rounded-lg bg-sunken p-4", className)}>
       <p className="break-words text-sm font-medium text-ink-soft">{label}</p>
       <p className="mt-1 text-2xl font-semibold text-navy-900 tnum">
         {value}

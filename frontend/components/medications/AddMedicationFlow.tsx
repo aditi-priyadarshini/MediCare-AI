@@ -175,7 +175,7 @@ function Flow({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }
       className="space-y-5"
     >
       <StepProgress steps={STEPS} current={step} />
-      <h3 ref={heading} tabIndex={-1} className="text-h3 font-semibold text-navy-900 outline-none">
+      <h3 ref={heading} tabIndex={-1} className="text-h3 text-navy-900 outline-none">
         Step {step + 1} of {STEPS.length}: {STEPS[step]}
       </h3>
 

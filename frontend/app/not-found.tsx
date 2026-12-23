@@ -4,7 +4,7 @@ import { LinkButton } from "@/components/ui/LinkButton";
 
 export const metadata = { title: "Page not found" };
 
-/** "/" sends signed-in people to the dashboard and everyone else to sign in, so one link fits both. */
+/** "/" offers signed-in people their dashboard and everyone else sign-in, so one link fits both. */
 export default function NotFound() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center px-4 py-10 text-center">

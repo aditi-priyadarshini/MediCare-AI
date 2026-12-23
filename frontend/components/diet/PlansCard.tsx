@@ -39,7 +39,7 @@ function PlanView({ plan }: { plan: DietPlan }) {
             <dl className="mt-2 space-y-2">
               {d.meals.map((m, i) => (
                 <div key={i}>
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{SLOT_LABEL[m.slot]}</dt>
+                  <dt className="eyebrow">{SLOT_LABEL[m.slot]}</dt>
                   <dd className="text-sm">
                     {m.name ? (
                       <>

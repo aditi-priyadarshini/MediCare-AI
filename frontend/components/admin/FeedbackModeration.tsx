@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Card, EmptyState, PageLoading, SelectField } from "@/components/ui/primitives";
+import { AdminPage, Loaded } from "@/components/admin/ui";
+import { Alert, Button, EmptyState, SelectField } from "@/components/ui/primitives";
 import { api, errorMessage } from "@/lib/api-client";
 import { CATEGORY_LABEL, type AdminFeedbackRow, type FeedbackStatus } from "@/lib/admin";
 import { useAsync } from "@/lib/hooks";
@@ -35,7 +36,7 @@ function Item({ item, onDone }: { item: AdminFeedbackRow; onDone: () => void }) 
   }
 
   return (
-    <li className="rounded-lg border border-line p-4">
+    <li className="rounded-card border border-line bg-surface p-5 shadow-1">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-soft">
         <span>
           {CATEGORY_LABEL[item.category]}
@@ -54,7 +55,7 @@ function Item({ item, onDone }: { item: AdminFeedbackRow; onDone: () => void }) 
           value={note}
           maxLength={1000}
           onChange={(e) => setNote(e.target.value)}
-          className="min-h-[72px] w-full rounded-lg border border-line bg-surface px-3 py-2 text-base"
+          className="min-h-[72px] w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-base"
         />
         {failure && (
           <Alert tone="danger" title="Not saved">
@@ -93,32 +94,23 @@ export function FeedbackModeration() {
   const q = useAsync(() => api<Page<AdminFeedbackRow>>(`/admin/feedback?status=${status}&limit=50`), [status]);
 
   return (
-    <Card aria-labelledby="fb-h" className="space-y-4">
-      <div>
-        <h2 id="fb-h" className="text-lg font-semibold text-ink">
-          Feedback
-        </h2>
-        <p className="text-sm text-ink-soft">
-          Messages about the app itself. Names and emails are not shown. Reports of a medicine reaction are separate
-          and private to the patient.
-        </p>
+    <AdminPage title="Feedback" description="Messages about the app itself. Names and emails are not shown. Reports of a medicine reaction are separate and private to the patient.">
+      <div className="max-w-xs">
+        <SelectField label="Show" value={status} options={FILTERS} onChange={(e) => setStatus(e.target.value)} />
       </div>
-      <SelectField label="Show" value={status} options={FILTERS} onChange={(e) => setStatus(e.target.value)} />
-      {q.loading && !q.data ? (
-        <PageLoading label="Loading feedback" />
-      ) : !q.data ? (
-        <Alert tone="danger" title="Could not load feedback">
-          {errorMessage(q.error)}
-        </Alert>
-      ) : q.data.items.length === 0 ? (
-        <EmptyState title="Nothing here">No feedback with this status.</EmptyState>
-      ) : (
-        <ul className="space-y-3">
-          {q.data.items.map((f) => (
-            <Item key={f.id} item={f} onDone={() => void q.reload()} />
-          ))}
-        </ul>
-      )}
-    </Card>
+      <Loaded state={q} label="Loading feedback" errorTitle="Could not load feedback">
+        {(d) =>
+          d.items.length === 0 ? (
+            <EmptyState title="Nothing here">No feedback with this status.</EmptyState>
+          ) : (
+            <ul className="max-w-4xl space-y-3">
+              {d.items.map((f) => (
+                <Item key={f.id} item={f} onDone={() => void q.reload()} />
+              ))}
+            </ul>
+          )
+        }
+      </Loaded>
+    </AdminPage>
   );
 }

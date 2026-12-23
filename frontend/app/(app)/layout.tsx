@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { AdminShell } from "@/components/layout/AdminShell";
 import { AppShell } from "@/components/layout/AppShell";
 import { Alert, Button, PageLoading } from "@/components/ui/primitives";
 import { useAuth } from "@/lib/auth-context";
@@ -33,6 +34,7 @@ function LocaleBridge({ children }: { children: React.ReactNode }) {
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { status, user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (status === "anonymous") router.replace("/login");
@@ -40,6 +42,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [status, user, router]);
 
   if (status !== "authenticated" || !user?.email_verified) return <PageLoading />;
+
+  // The console has its own frame and needs no health profile, so it skips patient onboarding.
+  // This only picks a layout: the server refuses every /admin call from a non-administrator.
+  if (user.role === "admin" && (pathname === "/admin" || pathname.startsWith("/admin/"))) {
+    return (
+      <I18nProvider language="en">
+        <AdminShell>{children}</AdminShell>
+      </I18nProvider>
+    );
+  }
 
   return (
     <ProfileLoader

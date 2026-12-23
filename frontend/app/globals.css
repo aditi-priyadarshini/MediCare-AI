@@ -3,14 +3,19 @@
 @tailwind utilities;
 
 :root {
+  --brand-950: #0c292f; /* admin navigation and landing footer */
   --brand-900: #123b43;
+  --brand-800: #1b4d55;
   --navy-900: #172c3d;
   --teal-700: #157873; /* darkened from #167c78 so teal text on mint passes WCAG AA (4.74:1) */
   --teal-500: #38bfa7;
   --mint-100: #e9f5f2;
-  --canvas: #faf9f6; /* warm ivory (was #f5f7fa) */
+  --mint-200: #cfe7e1;
+  --canvas: #f8f7f3; /* warm neutral */
   --surface: #ffffff;
-  --border: #d5dde3;
+  --surface-sunken: #f3f2ec; /* wells, table heads, empty states */
+  --border: #e2e3dc; /* hairlines between things that are already separated by space */
+  --border-strong: #83918f; /* edges of form controls: at least 3:1 on white (WCAG 1.4.11) */
   --text-primary: #172b36;
   --text-secondary: #566874;
   --amber-600: #8f5d12;
@@ -30,11 +35,13 @@
 
   /* Radius, elevation, motion, z-index */
   --radius-sm: 8px;
-  --radius-card: 14px;
-  --radius-lg: 20px;
-  --shadow-1: 0 1px 2px rgb(23 44 61 / 0.06);
-  --shadow-2: 0 4px 12px rgb(23 44 61 / 0.08);
-  --shadow-3: 0 12px 32px rgb(23 44 61 / 0.14);
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-lg: 12px;
+  --radius-xl: 24px;
+  --shadow-1: 0 1px 2px rgb(18 42 47 / 0.05);
+  --shadow-2: 0 2px 4px rgb(18 42 47 / 0.04), 0 8px 20px -6px rgb(18 42 47 / 0.12);
+  --shadow-3: 0 24px 48px -12px rgb(18 42 47 / 0.24);
   --motion-fast: 120ms;
   --motion-base: 180ms;
   --motion-slow: 250ms;
@@ -49,6 +56,9 @@
 /* High-contrast mode (patient preference): stronger borders/text, darker actions. */
 html[data-contrast="high"] {
   --border: #172b36;
+  --border-strong: #172b36;
+  --mint-200: #172b36;
+  --surface-sunken: #ffffff;
   --text-secondary: #172b36;
   --teal-700: #0b4f4c;
   --mint-100: #ffffff;
@@ -95,6 +105,20 @@ html[data-experience="easy"] body {
 }
 html[data-experience="easy"] .xp-hide-easy {
   display: none;
+}
+
+/* Focused or linked content must not hide under the sticky bar. */
+html {
+  scroll-padding-top: 5rem;
+}
+
+/* Label above a group of content. */
+.eyebrow {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
 }
 
 /* Tabular numerals for medical values, dates and doses. */

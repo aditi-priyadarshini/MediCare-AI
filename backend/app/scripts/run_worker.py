@@ -43,7 +43,7 @@ def beat(sessions, stats: dict | None = None, error: str | None = None) -> None:
     values = (
         {"last_error_at": now, "last_error": error[:120]}
         if error
-        else {"last_tick_at": now, "stats": stats or {}}
+        else {"last_tick_at": now, "stats": stats or {}, "last_error_at": None, "last_error": None}
     )
     try:
         with sessions() as db:

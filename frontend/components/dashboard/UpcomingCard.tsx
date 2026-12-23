@@ -39,7 +39,7 @@ export function UpcomingCard() {
         {items.map((a) => {
           const badge = STATUS_BADGE[a.status];
           return (
-            <li key={a.id} className="rounded-lg border border-line p-3">
+            <li key={a.id} className="rounded-lg bg-sunken p-3.5">
               <p className="break-words font-medium text-ink">{a.doctor.display_name}</p>
               <p className="text-sm text-ink-soft tnum">
                 {formatDate(a.preferred_date)} · {WINDOWS.find((w) => w.value === a.preferred_window)?.label}

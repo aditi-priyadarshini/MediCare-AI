@@ -71,7 +71,7 @@ export function FeedbackForm() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               aria-describedby="fb-count"
-              className="min-h-[140px] w-full rounded-lg border border-line bg-surface px-3 py-2 text-base"
+              className="min-h-[140px] w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-base"
             />
             <p id="fb-count" className="text-sm text-ink-soft">
               {message.length} of 2000 characters

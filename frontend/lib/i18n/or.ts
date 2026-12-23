@@ -61,6 +61,7 @@ export const or: Dictionary = {
   "notif.title": "ବିଜ୍ଞପ୍ତି",
   "notif.open": "ବିଜ୍ଞପ୍ତି",
   "notif.openUnread": "ବିଜ୍ଞପ୍ତି, {count} ପଢ଼ା ହୋଇନାହିଁ",
+  "notif.viewAll": "ସମସ୍ତ ବିଜ୍ଞପ୍ତି ଦେଖନ୍ତୁ",
   "notif.empty": "ବର୍ତ୍ତମାନ କୌଣସି ବିଜ୍ଞପ୍ତି ନାହିଁ।",
   "notif.error": "ବିଜ୍ଞପ୍ତି ଲୋଡ ହୋଇପାରିଲା ନାହିଁ।",
   "notif.retry": "ପୁନର୍ବାର ଚେଷ୍ଟା କରନ୍ତୁ",

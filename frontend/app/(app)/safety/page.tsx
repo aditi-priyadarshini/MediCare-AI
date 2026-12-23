@@ -27,7 +27,7 @@ export default function SafetyPage() {
           <li key={href}>
             <Link
               href={href}
-              className="group flex h-full items-start gap-4 rounded-card border border-line bg-surface p-5 shadow-sm transition-colors hover:border-teal-700"
+              className="group flex h-full items-start gap-4 rounded-card border border-line bg-surface p-5 shadow-1 transition-colors hover:border-teal-700"
             >
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-mint-100 text-teal-700">
                 <Icon className="h-5 w-5" aria-hidden />

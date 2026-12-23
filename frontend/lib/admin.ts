@@ -17,6 +17,8 @@ export interface AdminUserRow {
   is_active: boolean;
   email_verified: boolean;
   created_at: string;
+  /** Seeded demonstration account; always labelled as such. */
+  is_synthetic?: boolean;
 }
 
 export interface AuditRow {
@@ -97,6 +99,8 @@ export interface AdminRule {
 export interface AdminIngredient {
   id: string;
   name: string;
+  drug_class: string | null;
+  allergy_terms: string[];
 }
 
 export interface AdminSource {
@@ -192,4 +196,40 @@ export function providerState(p: Pick<LlmProviderRow, "cooling_down" | "consecut
   if (p.cooling_down) return "Paused after repeated failures";
   if (p.consecutive_failures > 0) return "Last request failed";
   return p.calls === 0 ? "Not used yet" : "Working";
+}
+
+/* ------------------------------------------------------------------ system, directory, effects */
+export type CheckState = "ok" | "warning" | "error" | "off";
+export interface SystemReport {
+  environment: string;
+  checked_at: string;
+  checks: Array<{ id: string; label: string; state: CheckState; detail: string }>;
+  settings: Array<{ name: string; value: string; note: string | null }>;
+  features: Record<string, boolean>;
+}
+
+export interface ProviderSource {
+  id: string;
+  name: string;
+  publisher: string | null;
+  url: string | null;
+  licence: string | null;
+  jurisdiction: string;
+  retrieved_on: string;
+  kind: "directory" | "inventory" | "credential";
+  stale_after_hours: number;
+}
+
+export interface AdminEffect {
+  id: string;
+  ingredient_id: string;
+  effect: string;
+  frequency: "very_common" | "common" | "uncommon" | "rare" | "unknown";
+  seriousness: "mild" | "moderate" | "serious";
+  when_to_get_help: string | null;
+  source_id: string;
+  source_version: string;
+  reviewed_at: string;
+  jurisdiction: string;
+  status: "active" | "retired";
 }

@@ -89,7 +89,7 @@ def _worker(db, settings) -> CheckOut:
         return _check(
             "worker", label, "error", f"Last finished {when}. Reminders are not going out."
         )
-    if row.last_error_at and row.last_error_at > row.last_tick_at:
+    if row.last_error_at:  # a good round clears it
         return _check("worker", label, "warning", f"The latest round failed ({row.last_error}).")
     return _check("worker", label, "ok", f"Last finished {when}.")
 

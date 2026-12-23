@@ -68,7 +68,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={api}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-toast flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2">
+      <div className="pointer-events-none fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 lg:bottom-4 z-toast flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2">
         {items.map((t) => (
           <div key={t.id} className="pointer-events-auto">
             <ToastView item={t} onDismiss={dismiss} />

@@ -22,7 +22,7 @@ interface Props {
   onCancel: () => void;
 }
 
-const area = "min-h-[72px] w-full rounded-lg border border-line bg-surface px-3 py-2 text-base";
+const area = "min-h-[72px] w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-base";
 
 export function RuleForm({ ingredients, sources, replacing, onSaved, onCancel }: Props) {
   const today = new Date().toISOString().slice(0, 10);
@@ -81,7 +81,7 @@ export function RuleForm({ ingredients, sources, replacing, onSaved, onCancel }:
 
   return (
     <form onSubmit={(e) => void submit(e)} className="space-y-4 rounded-lg border border-line p-4">
-      <h3 className="text-base font-semibold text-ink">{replacing ? "Write a new version of this rule" : "Add a rule"}</h3>
+      <h2 className="text-h3 text-navy-900">{replacing ? "Write a new version of this rule" : "Add a rule"}</h2>
       {replacing && (
         <Alert tone="info" title="Nothing is overwritten">
           The current version is kept and marked as replaced. The new version starts without a second-person review.

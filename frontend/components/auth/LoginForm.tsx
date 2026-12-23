@@ -6,13 +6,14 @@ import { useState } from "react";
 import { AuthHeading } from "@/components/auth/AuthHeading";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { Alert, Button, PasswordField, TextField } from "@/components/ui/primitives";
-import { errorMessage, fieldErrors } from "@/lib/api-client";
+import { ApiError, errorMessage, fieldErrors } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { isEmail } from "@/lib/validation";
 
 const OAUTH_ERRORS: Record<string, string> = {
   oauth_state: "Google sign-in couldn’t be verified. Please try again.",
   oauth_failed: "Google sign-in didn’t complete. Please try again.",
+  oauth_mfa: "This account uses two-step sign-in. Sign in with your email and password, then enter your code.",
   oauth_unverified: "Your Google email address isn’t verified, so we can’t use it to sign in.",
 };
 
@@ -25,6 +26,8 @@ export function LoginForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [codeStep, setCodeStep] = useState(false);
+  const [code, setCode] = useState("");
 
   const oauthError = OAUTH_ERRORS[params.get("error") ?? ""];
   const justReset = params.get("reset") === "1";
@@ -34,19 +37,67 @@ export function LoginForm() {
     const next: Record<string, string> = {};
     if (!isEmail(email)) next.email = "Enter a valid email address.";
     if (!password) next.password = "Enter your password.";
+    if (codeStep && !code.trim()) next.code = "Enter the code from your app.";
     setErrors(next);
     setFormError(null);
     if (Object.keys(next).length) return;
 
     setBusy(true);
     try {
-      const user = await login(email.trim(), password);
+      const user = await (codeStep ? login(email.trim(), password, code.trim()) : login(email.trim(), password));
       router.replace(user.email_verified ? "/dashboard" : "/verify-email");
     } catch (err) {
+      setBusy(false);
+      if (err instanceof ApiError && err.code === "MFA_REQUIRED") {
+        setCodeStep(true);
+        return;
+      }
+      if (err instanceof ApiError && err.code === "MFA_INVALID") {
+        setCode("");
+        setErrors({ code: err.message });
+        return;
+      }
       setErrors(fieldErrors(err));
       setFormError(errorMessage(err));
-      setBusy(false);
     }
+  }
+
+  if (codeStep) {
+    return (
+      <div className="space-y-5">
+        <AuthHeading title="Enter your code">Open your authenticator app and type the 6-digit code for MediCare AI.</AuthHeading>
+        {formError && <Alert tone="danger" title="Couldn’t sign in">{formError}</Alert>}
+        <form onSubmit={onSubmit} noValidate className="space-y-4">
+          <TextField
+            label="Code"
+            autoComplete="one-time-code"
+            autoCapitalize="none"
+            spellCheck={false}
+            autoFocus
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            error={errors.code}
+            hint="Lost your phone? Type one of your recovery codes instead."
+          />
+          <Button type="submit" fullWidth loading={busy}>
+            Sign in
+          </Button>
+          <Button
+            variant="ghost"
+            fullWidth
+            onClick={() => {
+              setCodeStep(false);
+              setCode("");
+              setPassword("");
+              setErrors({});
+              setFormError(null);
+            }}
+          >
+            Use a different account
+          </Button>
+        </form>
+      </div>
+    );
   }
 
   return (

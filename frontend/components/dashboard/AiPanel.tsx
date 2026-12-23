@@ -44,7 +44,7 @@ export function AiPanel({ simple = false }: { simple?: boolean }) {
       )}
       <Link
         href="/assistant"
-        className="mt-4 inline-flex min-h-control items-center rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-brand-900"
+        className="mt-4 inline-flex min-h-control items-center rounded-control bg-lavender-700 px-4 text-sm font-semibold text-white hover:opacity-90"
       >
         {t("dash.ai.open")}
       </Link>

@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Card, EmptyState, PageLoading, SelectField, TextField } from "@/components/ui/primitives";
-import { api, errorMessage } from "@/lib/api-client";
+import { AdminPage, DataTable, FilterBar, Loaded, Td } from "@/components/admin/ui";
+import { Pagination } from "@/components/ui/Pagination";
+import { EmptyState, SelectField, TextField } from "@/components/ui/primitives";
+import { api } from "@/lib/api-client";
 import { actionLabel, dayEndIso, dayStartIso, type AuditRow } from "@/lib/admin";
 import { useAsync } from "@/lib/hooks";
 import type { Page } from "@/lib/types";
@@ -12,6 +14,7 @@ const GROUPS = [
   { value: "", label: "All visible events" },
   { value: "admin.", label: "Administration" },
   { value: "auth.", label: "Sign-in and accounts" },
+  { value: "security.", label: "Account security changes" },
   { value: "feedback.", label: "Feedback" },
 ];
 
@@ -31,94 +34,43 @@ export function AuditLogView() {
     return api<Page<AuditRow>>(`/admin/audit-logs?${q}`);
   }, [group, from, to, offset]);
 
-  const total = log.data?.total ?? 0;
-  const first = total === 0 ? 0 : offset + 1;
-  const last = Math.min(offset + PAGE, total);
-
   return (
-    <Card aria-labelledby="audit-h" className="space-y-4">
-      <div>
-        <h2 id="audit-h" className="text-lg font-semibold text-ink">
-          Audit log
-        </h2>
-        <p className="text-sm text-ink-soft">
-          Administration, sign-in and feedback events, newest first. Events about patients’ own health data are not
-          shown here. Entries cannot be edited or deleted. Opening this page is itself recorded.
-        </p>
-      </div>
-      <form className="grid gap-3 sm:grid-cols-3" onSubmit={(e) => e.preventDefault()}>
-        <SelectField
-          label="Type of event"
-          value={group}
-          options={GROUPS}
-          onChange={(e) => {
-            setGroup(e.target.value);
-            setOffset(0);
-          }}
-        />
+    <AdminPage
+      title="Audit log"
+      description="Newest first. Events about patients’ own health data are not shown here. Entries cannot be edited or deleted, and opening this page is recorded too."
+    >
+      <FilterBar>
+        <SelectField label="Type of event" value={group} options={GROUPS} onChange={(e) => { setGroup(e.target.value); setOffset(0); }} />
         <TextField label="From" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setOffset(0); }} />
         <TextField label="To" type="date" value={to} onChange={(e) => { setTo(e.target.value); setOffset(0); }} />
-      </form>
-
-      {log.loading && !log.data ? (
-        <PageLoading label="Loading audit log" />
-      ) : !log.data ? (
-        <Alert tone="danger" title="Could not load the audit log">
-          {errorMessage(log.error)}
-        </Alert>
-      ) : log.data.items.length === 0 ? (
-        <EmptyState title="No events match">Try a wider date range or another type of event.</EmptyState>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <caption className="sr-only">Audit events, newest first</caption>
-            <thead>
-              <tr className="border-b border-line text-ink-soft">
-                <th scope="col" className="py-2 pr-3 font-medium">When</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Event</th>
-                <th scope="col" className="py-2 pr-3 font-medium">By</th>
-                <th scope="col" className="py-2 pr-3 font-medium">About</th>
-                <th scope="col" className="py-2 font-medium">Details</th>
-              </tr>
-            </thead>
-            <tbody>
-              {log.data.items.map((e) => (
-                <tr key={e.id} className="border-b border-line/60 align-top">
-                  <td className="py-2 pr-3 whitespace-nowrap">
-                    <time dateTime={e.created_at}>{new Date(e.created_at).toLocaleString()}</time>
-                  </td>
-                  <td className="py-2 pr-3">
-                    <span className="font-medium text-ink">{actionLabel(e.action)}</span>
-                    <span className="block text-xs text-ink-soft">{e.action}</span>
-                  </td>
-                  <td className="py-2 pr-3 font-mono text-xs break-all">{e.actor_user_id?.slice(0, 8) ?? "system"}</td>
-                  <td className="py-2 pr-3 text-xs break-all">
-                    {e.resource_type ?? "—"}
-                    {e.resource_id ? ` ${e.resource_id.slice(0, 8)}` : ""}
-                  </td>
-                  <td className="py-2 font-mono text-xs break-all">
-                    {Object.keys(e.metadata).length ? JSON.stringify(e.metadata) : "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p role="status" aria-live="polite" className="text-sm text-ink-soft">
-          {total === 0 ? "No events" : `Showing ${first}–${last} of ${total}`}
-        </p>
-        <div className="flex gap-2">
-          <Button variant="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
-            Newer
-          </Button>
-          <Button variant="secondary" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>
-            Older
-          </Button>
-        </div>
-      </div>
-    </Card>
+      </FilterBar>
+      <Loaded state={log} label="Loading audit log" errorTitle="Could not load the audit log">
+        {(d) =>
+          d.items.length === 0 ? (
+            <EmptyState title="No events match">Try a wider date range or another type of event.</EmptyState>
+          ) : (
+            <>
+              <p role="status" className="text-sm text-ink-soft tnum">Showing {offset + 1}–{Math.min(offset + PAGE, d.total)} of {d.total}</p>
+              <DataTable caption="Audit events, newest first" head={["When", "Event", "By", "About", "Details"]}>
+                {d.items.map((e) => (
+                  <tr key={e.id}>
+                    <Td className="whitespace-nowrap tnum"><time dateTime={e.created_at}>{new Date(e.created_at).toLocaleString("en-IN")}</time></Td>
+                    <Td><span className="font-medium">{actionLabel(e.action)}</span><span className="block text-xs text-ink-soft">{e.action}</span></Td>
+                    <Td className="font-mono text-xs">{e.actor_user_id?.slice(0, 8) ?? "system"}</Td>
+                    <Td className="text-xs">{e.resource_type ? e.resource_type.replace(/_/g, " ") : "None"}{e.resource_id ? <span className="block font-mono text-ink-soft">{e.resource_id.slice(0, 8)}</span> : ""}</Td>
+                    <Td className="text-xs">
+                      {Object.entries(e.metadata).map(([k, v]) => (
+                        <span key={k} className="block break-all"><span className="text-ink-soft">{k.replace(/_/g, " ")}:</span> {typeof v === "object" ? JSON.stringify(v) : String(v)}</span>
+                      ))}
+                    </Td>
+                  </tr>
+                ))}
+              </DataTable>
+              <Pagination total={d.total} limit={PAGE} offset={offset} onChange={setOffset} busy={log.loading} />
+            </>
+          )
+        }
+      </Loaded>
+    </AdminPage>
   );
 }

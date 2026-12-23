@@ -63,6 +63,7 @@ export const en = {
   "notif.title": "Notifications",
   "notif.open": "Notifications",
   "notif.openUnread": "Notifications, {count} unread",
+  "notif.viewAll": "See all notifications",
   "notif.empty": "No notifications yet.",
   "notif.error": "Notifications could not be loaded.",
   "notif.retry": "Try again",

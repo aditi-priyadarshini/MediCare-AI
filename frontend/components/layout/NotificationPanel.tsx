@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell, CheckCheck } from "lucide-react";
+import Link from "next/link";
 import { Button, Skeleton } from "@/components/ui/primitives";
 import { Popover } from "@/components/ui/Popover";
 import { useT } from "@/lib/i18n";
@@ -30,6 +31,8 @@ export function NotificationPanel() {
         </>
       }
     >
+      {({ close }) => (
+      <>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-h3 text-navy-900">{t("notif.title")}</h2>
         {n.unread > 0 && (
@@ -81,6 +84,11 @@ export function NotificationPanel() {
             );
           })}
         </ul>
+      )}
+      <Link href="/notifications" onClick={() => close(false)} className="mt-3 inline-flex min-h-control items-center text-sm font-semibold text-teal-700 underline">
+        {t("notif.viewAll")}
+      </Link>
+      </>
       )}
     </Popover>
   );

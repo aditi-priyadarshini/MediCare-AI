@@ -22,7 +22,7 @@ export function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
 
   useEffect(() => setOpen(false), [pathname]);
 
-  const item = "flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 px-1 text-center text-[0.68rem] font-medium leading-tight";
+  const item = "flex min-h-[64px] flex-1 flex-col items-center justify-center gap-1 px-1 text-center text-[0.6875rem] font-medium leading-tight";
 
   return (
     <>
@@ -33,14 +33,18 @@ export function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
         {MOBILE_PRIMARY.map(({ href, icon: Icon, label, shortLabel }) => {
           const active = isActive(pathname, href);
           return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn(item, active ? "text-teal-700" : "text-ink-soft")}>
-              <Icon className="h-5 w-5" aria-hidden />
+            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn(item, active ? "font-semibold text-brand-900" : "text-ink-soft")}>
+              <span aria-hidden className={cn("flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-fast", active && "bg-mint-200 text-brand-900")}>
+                <Icon className="h-5 w-5" />
+              </span>
               <span>{labelText(shortLabel ?? label, t)}</span>
             </Link>
           );
         })}
         <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} className={cn(item, "text-ink-soft")}>
-          <MoreHorizontal className="h-5 w-5" aria-hidden />
+          <span aria-hidden className="flex h-7 w-14 items-center justify-center">
+            <MoreHorizontal className="h-5 w-5" />
+          </span>
           <span>{t("nav.more")}</span>
         </button>
       </nav>
@@ -49,7 +53,7 @@ export function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
         <nav aria-label={t("nav.moreTitle")} className="space-y-4">
           {groupedRoutes(isAdmin).map((g) => (
             <div key={g.id} role="group" aria-label={labelText(g.label, t)}>
-              <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">{labelText(g.label, t)}</p>
+              <p className="eyebrow px-2 pb-1">{labelText(g.label, t)}</p>
               <ul>
                 {g.routes.map(({ href, icon: Icon, label }) => (
                   <li key={href}>

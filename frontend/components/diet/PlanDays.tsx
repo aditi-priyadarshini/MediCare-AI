@@ -26,11 +26,11 @@ function MealCard({ meal }: { meal: PlanMeal }) {
   return (
     <article
       className={cn(
-        "flex h-full flex-col gap-3 rounded-card border p-5 shadow-sm",
+        "flex h-full flex-col gap-3 rounded-card border p-5 shadow-1",
         meal.name ? "border-line bg-surface" : "border-dashed border-line bg-canvas",
       )}
     >
-      <header className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">
+      <header className="flex items-center gap-2 eyebrow">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-mint-100 text-teal-700">
           <Icon className="h-4 w-4" aria-hidden />
         </span>
@@ -165,7 +165,7 @@ export function ActivePlan({ plan, timeZone }: { plan: DietPlan; timeZone?: stri
                   }}
                   aria-label={`Show day ${d.day}, ${l.long}`}
                   className={cn(
-                    "h-full w-full rounded-card border bg-surface p-4 text-left shadow-sm transition-colors hover:bg-mint-100",
+                    "h-full w-full rounded-card border bg-surface p-4 text-left shadow-1 transition-colors hover:bg-mint-100",
                     active ? "border-teal-700 ring-1 ring-teal-700" : "border-line",
                   )}
                 >
@@ -180,7 +180,7 @@ export function ActivePlan({ plan, timeZone }: { plan: DietPlan; timeZone?: stri
                   <span className="mt-2 block space-y-1 text-sm">
                     {d.meals.map((m, i) => (
                       <span key={i} className="flex gap-2">
-                        <span className="w-20 shrink-0 text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                        <span className="w-20 shrink-0 eyebrow">
                           {SLOT_LABEL[m.slot]}
                         </span>
                         <span className="min-w-0 text-ink">{m.name ?? "–"}</span>

@@ -65,7 +65,7 @@ const rule = (over: Partial<AdminRule> = {}): AdminRule => ({
 });
 
 const refs = (path: string) => {
-  if (path.startsWith("/admin/ingredients")) return page([{ id: "i1", name: "Alpha" }, { id: "i2", name: "Beta" }]);
+  if (path.startsWith("/admin/ingredients")) return page([{ id: "i1", name: "Alpha", drug_class: null, allergy_terms: [] }, { id: "i2", name: "Beta", drug_class: null, allergy_terms: [] }]);
   if (path.startsWith("/admin/sources"))
     return page([{ id: "s1", name: "Rulebook", publisher: null, url: null, licence: null, jurisdiction: "IN", version: "v1", reviewed_at: "2026-11-01" }]);
   return undefined;
@@ -97,7 +97,9 @@ describe("overview", () => {
     api.mockResolvedValue({ users: 5, inactive_users: 1, feedback_new: 2, rules_active: 14, rules_unreviewed: 14, sources: 1, medicines: 20 });
     const { container } = render(<AdminOverviewCard />);
     expect(await screen.findByText("Rules awaiting second-person review")).toBeInTheDocument();
-    expect(screen.getAllByText("Needs attention")).toHaveLength(2);
+    const waiting = screen.getByRole("region", { name: "Waiting for you" });
+    expect(within(waiting).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/admin/rules", "/admin/feedback"]);
+    expect(within(waiting).getByText("14")).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -245,9 +247,10 @@ describe("reference data", () => {
       refs(path) ?? page([{ id: "m1", name: "Zorbex", form: "tablet", strength_text: "5 mg", source: "admin" }]),
     );
     const { container } = render(<ReferenceData />);
-    expect(await screen.findByText("Rulebook")).toBeInTheDocument();
     expect(await screen.findByText("Zorbex")).toBeInTheDocument();
     expect(screen.getByText(/No dosing or advice/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Sources" }));
+    expect(await screen.findByText("Rulebook")).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 });

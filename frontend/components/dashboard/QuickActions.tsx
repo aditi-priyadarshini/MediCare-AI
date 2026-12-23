@@ -18,7 +18,7 @@ export function QuickActions() {
   const { t } = useT();
   return (
     <section aria-labelledby="qa-heading" data-widget="quick-actions">
-      <h2 id="qa-heading" className="mb-3 text-h3 font-semibold text-navy-900">
+      <h2 id="qa-heading" className="mb-3 text-h3 text-navy-900">
         {t("dash.qa.title")}
       </h2>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -26,9 +26,11 @@ export function QuickActions() {
           <li key={href + label}>
             <Link
               href={href}
-              className="flex min-h-[72px] flex-col items-start justify-between gap-2 rounded-card border border-line bg-surface p-3 text-sm font-semibold text-ink shadow-sm hover:bg-mint-100"
+              className="group flex h-full min-h-[96px] flex-col items-start justify-between gap-3 rounded-card border border-line bg-surface p-4 text-sm font-semibold text-ink shadow-1 transition-shadow duration-base hover:shadow-2"
             >
-              <Icon className="h-5 w-5 text-teal-700" aria-hidden />
+              <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-control bg-mint-100 text-teal-700">
+                <Icon className="h-5 w-5" />
+              </span>
               {t(label)}
             </Link>
           </li>

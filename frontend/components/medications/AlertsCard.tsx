@@ -21,7 +21,7 @@ export function AlertsCard({ alerts }: { alerts: AsyncState<MedAlert[]> }) {
   if (!alerts.data || alerts.data.length === 0) return null;
   return (
     <Card aria-labelledby="alerts-heading" className="space-y-2">
-      <h2 id="alerts-heading" className="text-h3 font-semibold text-navy-900">
+      <h2 id="alerts-heading" className="text-h3 text-navy-900">
         Supply alerts
       </h2>
       {alerts.data.map((a) => (

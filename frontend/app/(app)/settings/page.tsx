@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ConsentCard } from "@/components/settings/ConsentCard";
+import { SecuritySection } from "@/components/settings/SecuritySection";
 import { ExperienceChoice, PreferenceSwitches } from "@/components/settings/PreferenceControls";
 import { Card, SelectField } from "@/components/ui/primitives";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -17,7 +18,7 @@ export default function SettingsPage() {
   const { language, setLanguage, failed, saving } = usePreferences();
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader title={t("settings.title")} description={t("settings.desc")} />
 
       <Card aria-labelledby="set-lang" className="space-y-3">
@@ -43,6 +44,8 @@ export default function SettingsPage() {
       </Card>
 
       <ConsentCard />
+
+      <SecuritySection />
 
       <Card aria-labelledby="set-voice" className="space-y-3">
         <h2 id="set-voice" className="text-h3 text-navy-900">{t("settings.voice.title")}</h2>

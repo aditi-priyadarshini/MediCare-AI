@@ -12,3 +12,4 @@ export * from "./Drawer";
 export * from "./Popover";
 export * from "./LinkButton";
 export * from "./FormPage";
+export * from "./Pagination";

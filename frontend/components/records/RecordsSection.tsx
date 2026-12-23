@@ -133,7 +133,7 @@ export function RecordsSection() {
       )}
 
       <Card aria-labelledby="your-records">
-        <h2 id="your-records" className="mb-4 text-h3 font-semibold text-navy-900">
+        <h2 id="your-records" className="mb-4 text-h3 text-navy-900">
           Your records
         </h2>
         <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

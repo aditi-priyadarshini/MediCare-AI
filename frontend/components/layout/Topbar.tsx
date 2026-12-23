@@ -19,7 +19,7 @@ import { useT } from "@/lib/i18n";
 export function Topbar() {
   const { t } = useT();
   return (
-    <header className="sticky top-0 z-nav flex min-h-16 items-center gap-2 border-b border-line bg-surface px-3 sm:gap-3 sm:px-6">
+    <header className="sticky top-0 z-nav flex min-h-16 items-center gap-2 border-b border-line bg-surface/95 px-3 sm:gap-3 sm:px-6">
       <div className="lg:hidden">
         <Logo compact />
       </div>
@@ -30,7 +30,7 @@ export function Topbar() {
         <SearchCommand />
         <Link
           href="/emergency"
-          className="inline-flex min-h-control items-center gap-1.5 rounded-lg bg-danger-700 px-3 text-sm font-semibold text-white hover:opacity-90"
+          className="inline-flex min-h-control items-center gap-1.5 rounded-control bg-danger-700 px-3 text-sm font-semibold text-white hover:opacity-90"
         >
           <Siren className="h-4 w-4" aria-hidden /> {t("nav.emergency")}
         </Link>

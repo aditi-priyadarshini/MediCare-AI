@@ -1,5 +1,8 @@
 import {
+  Activity,
   Apple,
+  BookOpen,
+  ClipboardList,
   FileText,
   FlaskConical,
   HeartPulse,
@@ -8,7 +11,10 @@ import {
   MessageSquare,
   MessageSquarePlus,
   Pill,
+  ScrollText,
   Settings,
+  Sparkles,
+  Users,
   ShieldCheck,
   Share2,
   ShieldAlert,
@@ -69,16 +75,20 @@ export const NAV_ROUTES: NavRoute[] = [
   { href: "/admin", icon: ShieldCheck, label: { text: "Admin" }, group: "admin", adminOnly: true, keywords: ["administration", "rules", "accounts", "audit"] },
 ];
 
-/** Sub-pages of /admin: used for breadcrumbs and for the admin tab strip. */
-export const ADMIN_PAGES: Array<{ href: string; label: string }> = [
-  { href: "/admin", label: "Overview" },
-  { href: "/admin/rules", label: "Safety rules" },
-  { href: "/admin/reference", label: "Sources & catalogue" },
-  { href: "/admin/ai", label: "AI providers" },
-  { href: "/admin/feedback", label: "Feedback" },
-  { href: "/admin/accounts", label: "Accounts" },
-  { href: "/admin/audit", label: "Audit log" },
+/** Pages of the admin console: its sidebar, phone menu and breadcrumbs all read this list. */
+export type AdminGroup = "Operations" | "Clinical content" | "Platform";
+export const ADMIN_PAGES: Array<{ href: string; label: string; icon: LucideIcon; group: AdminGroup }> = [
+  { href: "/admin", label: "Overview", icon: LayoutDashboard, group: "Operations" },
+  { href: "/admin/accounts", label: "Accounts", icon: Users, group: "Operations" },
+  { href: "/admin/feedback", label: "Feedback", icon: ClipboardList, group: "Operations" },
+  { href: "/admin/rules", label: "Safety rules", icon: ShieldAlert, group: "Clinical content" },
+  { href: "/admin/reference", label: "Sources & catalogue", icon: BookOpen, group: "Clinical content" },
+  { href: "/admin/directory", label: "Care directory", icon: MapPin, group: "Clinical content" },
+  { href: "/admin/ai", label: "AI providers", icon: Sparkles, group: "Platform" },
+  { href: "/admin/system", label: "System status", icon: Activity, group: "Platform" },
+  { href: "/admin/audit", label: "Audit log", icon: ScrollText, group: "Platform" },
 ];
+export const ADMIN_GROUPS: AdminGroup[] = ["Operations", "Clinical content", "Platform"];
 
 /** Shortcuts that only navigate: the palette never performs an action on health data. */
 export interface QuickAction {

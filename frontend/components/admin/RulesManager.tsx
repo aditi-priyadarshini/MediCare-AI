@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { RuleForm } from "@/components/admin/RuleForm";
-import { Alert, Button, Card, EmptyState, PageLoading, SelectField } from "@/components/ui/primitives";
+import { AdminPage, Loaded } from "@/components/admin/ui";
+import { Alert, Button, Card, EmptyState, SelectField } from "@/components/ui/primitives";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { api, errorMessage } from "@/lib/api-client";
 import { canReview, reviewLabel, RULE_KIND_LABEL, type AdminIngredient, type AdminRule, type AdminSource } from "@/lib/admin";
 import { useAuth } from "@/lib/auth-context";
@@ -61,22 +63,15 @@ export function RulesManager() {
   }
 
   return (
-    <Card aria-labelledby="rules-h" className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id="rules-h" className="text-lg font-semibold text-ink">Safety rules</h2>
-          <p className="text-sm text-ink-soft">
-            Rules are never edited. A change is a new version that replaces the old one, which stays on record. A rule
-            should be reviewed by a different administrator from the one who wrote it.
-          </p>
-        </div>
-        {!form && refs.data && (
-          <Button onClick={() => setForm({})}>Add a rule</Button>
-        )}
-      </div>
+    <AdminPage
+      title="Safety rules"
+      description="Rules are never edited. A change is a new version, and the old one stays on record. A different administrator from the author should review each rule."
+      actions={!form && refs.data && <Button onClick={() => setForm({})}>Add a rule</Button>}
+    >
 
+      {Boolean(refs.error) && <Alert tone="danger" title="Could not load ingredients and sources">Names may show as codes, and rules cannot be added until this loads.</Alert>}
       {form && refs.data && (
-        <RuleForm
+        <Card><RuleForm
           ingredients={refs.data.ingredients}
           sources={refs.data.sources}
           replacing={form.replacing}
@@ -85,10 +80,10 @@ export function RulesManager() {
             setForm(null);
             void rules.reload();
           }}
-        />
+        /></Card>
       )}
 
-      <SelectField
+      <div className="max-w-xs"><SelectField
         label="Show"
         value={status}
         onChange={(e) => setStatus(e.target.value)}
@@ -97,29 +92,26 @@ export function RulesManager() {
           { value: "retired", label: "Replaced or retired" },
           { value: "all", label: "Everything" },
         ]}
-      />
+      /></div>
       {failure && (
         <Alert tone="danger" title="Not changed">
           {failure}
         </Alert>
       )}
 
-      {rules.loading && !rules.data ? (
-        <PageLoading label="Loading rules" />
-      ) : !rules.data ? (
-        <Alert tone="danger" title="Could not load rules">{errorMessage(rules.error)}</Alert>
-      ) : rules.data.items.length === 0 ? (
+      <Loaded state={rules} label="Loading rules" errorTitle="Could not load rules">
+      {(d) => d.items.length === 0 ? (
         <EmptyState title="No rules" />
       ) : (
         <ul className="space-y-3">
-          {rules.data.items.map((r) => (
-            <li key={r.id} className="rounded-lg border border-line p-4">
+          {d.items.map((r) => (
+            <li key={r.id} className="rounded-card border border-line bg-surface p-5 shadow-1">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="font-medium text-ink">
                   {ingName(r.ingredient_id)} + {r.counterpart_ingredient_id ? ingName(r.counterpart_ingredient_id) : r.counterpart_term}
                   <span className="ml-2 text-sm font-normal text-ink-soft">{RULE_KIND_LABEL[r.kind]}</span>
                 </p>
-                <span className="rounded-full bg-mint-100 px-2 py-0.5 text-xs font-medium text-teal-700">{r.severity}</span>
+                <StatusBadge tone={r.severity === "major" || r.severity === "contraindicated" ? "danger" : r.severity === "moderate" ? "caution" : "neutral"}>{r.severity}</StatusBadge>
               </div>
               <p className="mt-1 text-sm text-ink">{r.description}</p>
               <p className="mt-1 text-xs text-ink-soft">
@@ -163,6 +155,7 @@ export function RulesManager() {
           ))}
         </ul>
       )}
-    </Card>
+      </Loaded>
+    </AdminPage>
   );
 }

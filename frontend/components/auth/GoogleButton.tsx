@@ -17,7 +17,7 @@ export function GoogleButton() {
       {/* Full navigation (not fetch): the OAuth flow redirects the browser to Google. */}
       <a
         href="/api/v1/auth/google/start"
-        className="flex min-h-control w-full items-center justify-center gap-2 rounded-lg border border-line bg-surface text-sm font-semibold text-ink transition-colors duration-fast hover:bg-mint-100"
+        className="flex min-h-control w-full items-center justify-center gap-2 rounded-control border border-line-strong/60 bg-surface text-sm font-semibold text-ink transition-colors duration-fast hover:bg-sunken"
       >
         Continue with Google
       </a>

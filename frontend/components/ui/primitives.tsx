@@ -26,10 +26,10 @@ const SIZES: Record<Size, string> = {
 };
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-teal-700 text-white hover:bg-brand-900 active:bg-brand-900 active:scale-[0.98] disabled:bg-teal-700/50",
-  secondary: "bg-surface text-ink border border-line hover:bg-mint-100 active:bg-mint-100 active:scale-[0.98] disabled:opacity-60",
+  primary: "bg-teal-700 text-white shadow-1 hover:bg-brand-800 active:bg-brand-900 disabled:opacity-55",
+  secondary: "bg-surface text-ink border border-line-strong/60 hover:border-line-strong hover:bg-sunken active:bg-mint-100 disabled:opacity-60",
   ghost: "text-teal-700 hover:bg-mint-100 active:bg-mint-100 disabled:opacity-60",
-  danger: "bg-danger-700 text-white hover:opacity-90 active:scale-[0.98] disabled:opacity-50",
+  danger: "bg-danger-700 text-white hover:opacity-90 disabled:opacity-50",
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -52,8 +52,8 @@ export function buttonClass({
   className?: string;
 }) {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-lg font-semibold",
-    "transition-[colors,transform] duration-fast disabled:cursor-not-allowed",
+    "inline-flex items-center justify-center gap-2 rounded-control font-semibold",
+    "transition-colors duration-fast disabled:cursor-not-allowed",
     SIZES[size],
     VARIANTS[variant],
     fullWidth && "w-full",
@@ -122,8 +122,9 @@ export function FieldShell({ label, error, hint, optional, children }: FieldShel
 
 const inputClass = (invalid: boolean) =>
   cn(
-    "min-h-control w-full rounded-lg border bg-surface px-3 text-base text-ink placeholder:text-ink-soft/70",
-    invalid ? "border-danger-700" : "border-line",
+    "min-h-control w-full rounded-control border bg-surface px-3 text-base text-ink placeholder:text-ink-soft/70",
+    "transition-colors duration-fast disabled:bg-sunken disabled:text-ink-soft",
+    invalid ? "border-danger-700" : "border-line-strong hover:border-ink-soft",
   );
 
 type InputProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, "id"> & {
@@ -254,7 +255,7 @@ export function Card({
   ...rest
 }: React.HTMLAttributes<HTMLElement>) {
   return (
-    <section className={cn("rounded-card border border-line bg-surface p-5 shadow-sm", className)} {...rest}>
+    <section className={cn("rounded-card border border-line bg-surface p-5 shadow-1 sm:p-6", className)} {...rest}>
       {children}
     </section>
   );
@@ -284,7 +285,7 @@ export function Alert({
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
-      className={cn("flex gap-3 rounded-lg border p-3 text-sm", t.box, className)}
+      className={cn("flex gap-3 rounded-lg border p-3.5 text-sm", t.box, className)}
     >
       <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
       <div>
@@ -344,11 +345,15 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-dashed border-line px-4 py-6 text-center">
-      {Icon && <Icon className="mx-auto mb-2 h-6 w-6 text-ink-soft" aria-hidden />}
-      <p className="text-sm font-medium text-ink">{title}</p>
-      {children && <p className="mt-1 text-sm text-ink-soft">{children}</p>}
-      {action && <div className="mt-3 flex justify-center">{action}</div>}
+    <div className="rounded-lg bg-sunken px-5 py-8 text-center">
+      {Icon && (
+        <span aria-hidden className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-surface text-teal-700 shadow-1">
+          <Icon className="h-5 w-5" />
+        </span>
+      )}
+      <p className="text-base font-semibold text-ink">{title}</p>
+      {children && <p className="mx-auto mt-1 max-w-md text-sm text-ink-soft">{children}</p>}
+      {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>
   );
 }

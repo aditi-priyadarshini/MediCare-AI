@@ -37,6 +37,7 @@ def test_admin_can_list_users_without_health_data(make_actor, db):
         "is_active",
         "email_verified",
         "created_at",
+        "is_synthetic",
     }
     assert "password_hash" not in resp.text
     assert db.scalar(select(AuditLog).where(AuditLog.action == "admin.users_listed")) is not None

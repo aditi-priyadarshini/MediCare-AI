@@ -53,7 +53,7 @@ export function ProfileCompletion({ percent, missing }: { percent: number; missi
             </span>
           </div>
           <div className="min-w-0">
-            <h2 id="completion-heading" className="text-h3 font-semibold text-navy-900">
+            <h2 id="completion-heading" className="text-h3 text-navy-900">
               {t("dash.complete.title")}
             </h2>
             <p className="mt-0.5 max-w-sm text-xs text-ink-soft">{t("dash.complete.note")}</p>

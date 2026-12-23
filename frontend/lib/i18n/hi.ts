@@ -61,6 +61,7 @@ export const hi: Dictionary = {
   "notif.title": "सूचनाएँ",
   "notif.open": "सूचनाएँ",
   "notif.openUnread": "सूचनाएँ, {count} अपठित",
+  "notif.viewAll": "सभी सूचनाएँ देखें",
   "notif.empty": "अभी कोई सूचना नहीं है।",
   "notif.error": "सूचनाएँ लोड नहीं हो सकीं।",
   "notif.retry": "फिर कोशिश करें",
