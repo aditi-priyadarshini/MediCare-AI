@@ -1,0 +1,121 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { configureAxe } from "vitest-axe";
+import { beforeEach, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api-client";
+import type { GrantGiven, GrantReceived } from "@/lib/family";
+
+const axe = configureAxe({ rules: { region: { enabled: false } } });
+const apiMock = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api-client", async (orig) => ({ ...(await orig<typeof import("@/lib/api-client")>()), api: apiMock }));
+
+import { FamilyView } from "@/components/family/FamilyView";
+
+const mine: GrantGiven = {
+  id: "g1", caregiver_name: "Ravi", caregiver_email: "ravi@example.com", permissions: ["view_medications"],
+  status: "active", expires_at: null, accepted_at: "2026-12-20T08:00:00Z", created_at: "2026-12-20T08:00:00Z",
+};
+const theirs: GrantReceived = {
+  id: "g2", patient_id: null, patient_name: "Meera", permissions: ["view_profile", "view_appointments"], status: "waiting", expires_at: null,
+};
+let given: GrantGiven[];
+let received: GrantReceived[];
+let onSend: (path: string, opts: { method?: string; body?: Record<string, unknown> }) => unknown;
+
+beforeEach(() => {
+  given = [];
+  received = [];
+  onSend = () => undefined;
+  apiMock.mockReset().mockImplementation(async (path: string, opts?: { method?: string; body?: Record<string, unknown> }) => {
+    if (opts?.method) return onSend(path, opts);
+    if (path.startsWith("/family/grants")) return { given, received, consent: { language: "en", label: "I agree", description: "They see it.", hash: "h".repeat(64) } };
+    if (path.startsWith("/family/access-logs"))
+      return {
+        items: given.length ? [{ id: "l1", caregiver_name: "Ravi", resource_type: "view_medications", action: "viewed", created_at: "2026-12-21T08:00:00Z" }] : [],
+        total: given.length, limit: 20, offset: 0,
+      };
+    return {
+      patient_name: "Meera", timezone: "Asia/Kolkata", permissions: theirs.permissions,
+      summary: {
+        generated_at: "2026-12-21T08:00:00Z", categories: ["conditions"], date_from: null, date_to: null, profile: null,
+        conditions: [{ display_name: "Asthma", status: "active", onset_date: null, verification_status: "patient_reported" }],
+        allergies: null, medications: null, labs: null, records: null, limitations: [],
+      },
+      appointments: [{ doctor_name: "Dr Rao", preferred_date: "2027-01-05", preferred_window: "morning", status: "request_only" }],
+    };
+  });
+});
+
+it("gives access only to what was ticked, after agreeing", async () => {
+  const user = userEvent.setup();
+  const sent = vi.fn(() => ({ ...mine, status: "waiting" }));
+  onSend = sent;
+  const { container } = render(<FamilyView />);
+  expect(await screen.findByText(/Being family gives nobody access/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Give someone access" }));
+  for (const box of screen.getAllByRole("checkbox")) expect(box).not.toBeChecked();
+  expect((await axe(container)).violations).toEqual([]);
+  await user.type(screen.getByRole("textbox", { name: /Their name/ }), "Ravi");
+  await user.type(screen.getByRole("textbox", { name: /Their email/ }), "ravi@example.com");
+  await user.click(screen.getByRole("button", { name: "Give access" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Choose at least one thing");
+  await user.click(screen.getByRole("checkbox", { name: /^Medicines/ }));
+  await user.click(screen.getByRole("checkbox", { name: /^I agree/ }));
+  await user.click(screen.getByRole("checkbox", { name: /^Appointments/ })); // another choice needs another yes
+  expect(screen.getByRole("checkbox", { name: /^I agree/ })).not.toBeChecked();
+  await user.click(screen.getByRole("button", { name: "Give access" }));
+  expect(sent).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("checkbox", { name: /^I agree/ }));
+  await user.click(screen.getByRole("button", { name: "Give access" }));
+  expect(await screen.findByText(/sees nothing until they accept/)).toBeInTheDocument();
+  expect(sent).toHaveBeenCalledWith("/family/grants", {
+    method: "POST",
+    body: {
+      caregiver_name: "Ravi", caregiver_email: "ravi@example.com", permissions: ["view_medications", "view_appointments"],
+      expires_in_days: 90, text_hash: "h".repeat(64),
+    },
+  });
+});
+
+it("ends access after asking, and shows who looked", async () => {
+  const user = userEvent.setup();
+  given = [mine];
+  const sent = vi.fn(() => void (given = [{ ...mine, status: "ended" }]));
+  onSend = sent;
+  render(<FamilyView />);
+  expect(await screen.findByText(/Ravi looked at: Medicines/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "End access for Ravi" }));
+  expect(sent).not.toHaveBeenCalled();
+  await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "End access" }));
+  expect(sent).toHaveBeenCalledWith("/family/grants/g1", { method: "DELETE" });
+  expect(await screen.findByText("Ended")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "End access for Ravi" })).toBeNull();
+});
+
+it("accepts, then shows the other person's information under their name", async () => {
+  const user = userEvent.setup();
+  received = [theirs];
+  onSend = () => void (received = [{ ...theirs, status: "active", patient_id: "p1" }]);
+  const { container } = render(<FamilyView />);
+  expect(await screen.findByText("Meera")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Open Meera" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Accept" }));
+  await user.click(await screen.findByRole("button", { name: "Open Meera" }));
+  expect(await screen.findByText(/information, not yours/)).toHaveTextContent("Meera");
+  expect(screen.getByText("Asthma")).toBeInTheDocument();
+  expect(screen.getByText(/Dr Rao/)).toHaveTextContent("Noted here, not sent to the clinic");
+  expect((await axe(container)).violations).toEqual([]);
+});
+
+it("says so when access was ended meanwhile", async () => {
+  const user = userEvent.setup();
+  received = [{ ...theirs, status: "active", patient_id: "p1" }];
+  const normal = apiMock.getMockImplementation()!;
+  apiMock.mockImplementation(async (path: string, opts?: object) => {
+    if (path.startsWith("/family/patients")) throw new ApiError(403, "GRANT_REVOKED", "You no longer have access to this person's records.");
+    return normal(path, opts);
+  });
+  render(<FamilyView />);
+  await user.click(await screen.findByRole("button", { name: "Open Meera" }));
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("no longer have access"));
+});

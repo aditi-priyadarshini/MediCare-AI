@@ -93,6 +93,10 @@ ERROR_CODES: dict[str, str] = {
     "SIMULATION_FINISHED": "The practice run has ended.",
     # Sharing
     "SHARE_LIMIT_REACHED": "Too many active shares.",
+    "GRANT_EXISTS": "This person already has access or an open request.",
+    "GRANT_LIMIT_REACHED": "Too many people have access.",
+    "GRANT_REVOKED": "Caregiver access was ended or ran out.",
+    "GRANT_PERMISSION_MISSING": "The caregiver may not do this; details name the permission.",
     "SHARE_NOT_ACTIVE": "The share expired or was withdrawn.",
     "SHARE_CODE_INVALID": "The access code is wrong or too old.",
     "SHARE_SESSION_INVALID": "The viewing session ended; open the link again.",

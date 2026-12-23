@@ -1,0 +1,69 @@
+"""The one place that decides whether somebody may see another person's data.
+
+Every route that serves a patient to a caregiver calls `require`. It reads the grant from the
+database each time, so ending access works from the next request on.
+"""
+
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.errors import AppError
+from app.family.models import CaregiverAccessLog, CaregiverGrant
+from app.identity.models import User
+
+
+def status(grant: CaregiverGrant, at: datetime | None = None) -> str:
+    if grant.revoked_at is not None:
+        return "ended"
+    if grant.expires_at is not None and grant.expires_at <= (at or datetime.now(UTC)):
+        return "expired"
+    return "active" if grant.accepted_at is not None else "waiting"
+
+
+def log(db: Session, grant: CaregiverGrant, actor_id: uuid.UUID, what: str, action: str) -> None:
+    """The caller commits, together with (never after) handing out the data."""
+    db.add(
+        CaregiverAccessLog(
+            patient_user_id=grant.patient_user_id,
+            actor_user_id=actor_id,
+            grant_id=grant.id,
+            resource_type=what,
+            action=action,
+        )
+    )
+
+
+def require(
+    db: Session, patient_id: uuid.UUID, actor: User, permission: str | None = None
+) -> CaregiverGrant:
+    """The active grant, or an error. `None` asks only for an active grant."""
+    grants = db.scalars(
+        select(CaregiverGrant)
+        .join(User, User.id == CaregiverGrant.patient_user_id)
+        .where(
+            CaregiverGrant.patient_user_id == patient_id,
+            CaregiverGrant.caregiver_user_id == actor.id,
+            User.is_active.is_(True),
+        )
+        .order_by(CaregiverGrant.created_at.desc())
+    ).all()
+    if not grants:  # the same answer as for a person who does not exist
+        raise AppError(404, "RESOURCE_NOT_FOUND", "The requested resource was not found.")
+    grant = next((g for g in grants if status(g) == "active"), None)
+    if grant is None:
+        log(db, grants[0], actor.id, permission or "summary", "blocked")
+        db.commit()
+        raise AppError(403, "GRANT_REVOKED", "You no longer have access to this person's records.")
+    if permission is not None and permission not in grant.permissions:
+        log(db, grant, actor.id, permission, "blocked")
+        db.commit()
+        raise AppError(
+            403,
+            "GRANT_PERMISSION_MISSING",
+            "This person has not given you permission for that.",
+            details=[{"permission": permission}],
+        )
+    return grant

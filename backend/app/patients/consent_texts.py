@@ -202,6 +202,32 @@ CATALOGUE: dict[str, tuple[Version, ...]] = {
             },
         ),
     ),
+    # Asked per person on the Family page, so it is not in the list of general consents.
+    "caregiver_grant": (
+        Version(
+            "2026-12-23",
+            {
+                "en": (
+                    "I agree that this person sees what I ticked",
+                    "They see it in their own account, as it is now and as it changes, after they "
+                    "accept. You can see when they looked and end this any time. What they have "
+                    "already seen cannot be taken back.",
+                ),
+                "hi": (
+                    "मैं सहमत हूँ कि यह व्यक्ति मेरी चुनी हुई जानकारी देखे",
+                    "स्वीकार करने के बाद वे इसे अपने खाते में देखते हैं, अभी की और आगे बदलने वाली जानकारी भी। "
+                    "आप देख सकते हैं कि उन्होंने कब देखा और इसे कभी भी बंद कर सकते हैं। जो वे देख चुके हैं, "
+                    "उसे वापस नहीं लिया जा सकता।",
+                ),
+                "or": (
+                    "ମୁଁ ବାଛିଥିବା ସୂଚନା ଏହି ବ୍ୟକ୍ତି ଦେଖିବାରେ ମୁଁ ସହମତ",
+                    "ଗ୍ରହଣ କରିବା ପରେ ସେ ଏହାକୁ ନିଜ ଖାତାରେ ଦେଖନ୍ତି, ଏବର ଏବଂ ପରେ ବଦଳୁଥିବା ସୂଚନା ମଧ୍ୟ। "
+                    "ସେ କେବେ ଦେଖିଲେ ଆପଣ ଜାଣିପାରିବେ ଏବଂ ଯେକୌଣସି ସମୟରେ ଏହାକୁ ବନ୍ଦ କରିପାରିବେ। ସେ ଦେଖିସାରିଥିବା "
+                    "ସୂଚନା ଫେରାଇ ନିଆଯାଇପାରିବ ନାହିଁ।",
+                ),
+            },
+        ),
+    ),
 }
 
 

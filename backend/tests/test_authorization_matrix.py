@@ -29,6 +29,7 @@ def settings(settings):
             "feature_data_export": True,
             "feature_search": True,
             "feature_documents": True,
+            "feature_family": True,
         }
     )
 

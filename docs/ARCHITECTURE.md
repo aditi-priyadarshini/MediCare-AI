@@ -288,6 +288,9 @@ Accepted (V3 phase 3). The job row holds the draft and the review row what the p
 ### ADR-026: Documents are shown as pictures drawn by the server
 Accepted (V3 phase 3). The preview never sends the original for display: a PDF can carry scripts, links and forms, and a photo its place and time. The server draws one page at a time as a new JPEG, keeps nothing, and logs the first page as access. The original is still available as a download. PDF drawing holds a lock, because the library is not safe in two threads; the scan uses the same lock.
 
+### ADR-027: Caregivers read through one check, on their own account
+Accepted (V3 phase 4, core). A patient names an address and ticks what that person may see; the person accepts from their own account with that verified address. `app/family/access.py` is the only place that decides, and it reads the grant from the database on every request, so ending access works at once. A grant is never edited: another choice is a new grant with its own consent. Caregivers get a separate read-only view instead of the patient's own routes, so those keep their simple owner check. Every look and every refusal goes to `caregiver_access_logs`, which a trigger keeps append-only and the patient can read. `family_groups` and `family_members` wait for dependants (V3.1), because nothing would use them yet.
+
 ## 12. Operational requirements
 
 - `/health/live` and `/health/ready` endpoints.

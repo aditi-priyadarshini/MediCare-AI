@@ -1,0 +1,247 @@
+"""Caregiver access: nobody sees anything unless the patient said so, and only while they do."""
+
+import uuid
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+from sqlalchemy import select, text, update
+from sqlalchemy.exc import DBAPIError
+
+from app.audit.models import AuditLog
+from app.family.models import CaregiverAccessLog, CaregiverGrant
+from app.identity.models import User
+from app.patients.models import UserConsent
+
+
+@pytest.fixture
+def settings(settings):
+    return settings.model_copy(update={"feature_family": True})
+
+
+def code(resp):
+    return resp.status_code, resp.json()["error"]["code"]
+
+
+def grants(actor):
+    resp = actor.get("/family/grants")
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+def give(patient, caregiver_email, *permissions, **extra):
+    body = {
+        "caregiver_name": "Bob",
+        "caregiver_email": caregiver_email,
+        "permissions": list(permissions) or ["view_profile"],
+        "text_hash": grants(patient)["consent"]["hash"],
+        **extra,
+    }
+    return patient.post("/family/grants", json=body)
+
+
+def give_and_accept(patient, caregiver, *permissions, **extra) -> tuple[str, str]:
+    resp = give(patient, caregiver.email, *permissions, **extra)
+    assert resp.status_code == 201, resp.text
+    gid = resp.json()["id"]
+    ok = caregiver.post(f"/family/grants/{gid}/accept")
+    assert ok.status_code == 200, ok.text
+    return gid, ok.json()["patient_id"]
+
+
+def uid(db, actor) -> str:
+    return str(db.scalar(select(User.id).where(User.email == actor.email)))
+
+
+@pytest.fixture
+def filled(alice):
+    """Alice with one of everything a caregiver could be allowed to see."""
+    for path, body in (
+        ("/conditions", {"display_name": "Asthma"}),
+        ("/allergies", {"substance": "Penicillin", "severity": "severe"}),
+        ("/medications", {"display_name": "Metformin", "strength_text": "500 mg"}),
+        (
+            "/labs",
+            {
+                "test_name": "HbA1c",
+                "value_numeric": 7.1,
+                "unit": "%",
+                "observed_on": date.today().isoformat(),
+            },
+        ),
+    ):
+        resp = alice.post(path, json=body)
+        assert resp.status_code == 201, (path, resp.text)
+    return alice
+
+
+def test_off_means_not_there(alice, app):
+    app.state.settings.feature_family = False
+    assert alice.get("/family/grants").status_code == 404
+
+
+def test_nothing_is_visible_before_the_person_accepts(filled, bob, make_actor, db, outbox):
+    pid = uid(db, filled)
+    gid = give(filled, bob.email, "view_profile").json()["id"]
+    assert bob.get(f"/family/patients/{pid}/summary").status_code == 404
+    waiting = grants(bob)["received"]
+    assert [(g["id"], g["status"], g["patient_id"]) for g in waiting] == [(gid, "waiting", None)]
+    mail = outbox.outbox[-1]
+    assert mail.to == bob.email and "/family" in mail.body
+    assert "Asthma" not in mail.body
+    # Somebody else can neither see nor take it.
+    carol = make_actor("carol@example.com")
+    assert grants(carol)["received"] == []
+    assert carol.post(f"/family/grants/{gid}/accept").status_code == 404
+    assert carol.delete(f"/family/grants/{gid}").status_code == 404
+    # The patient cannot accept in their name.
+    assert filled.post(f"/family/grants/{gid}/accept").status_code == 404
+
+
+def test_each_permission_shows_only_its_part(filled, bob, make_actor):
+    parts = {
+        "view_profile": {"profile", "conditions", "allergies"},
+        "view_medications": {"medications"},
+        "view_records": {"labs", "records"},
+        "view_appointments": set(),
+    }
+    for n, (permission, expected) in enumerate(parts.items()):
+        person = make_actor(f"carer{n}@example.com")
+        _, pid = give_and_accept(filled, person, permission)
+        body = person.get(f"/family/patients/{pid}/summary").json()
+        shown = {
+            k
+            for k in ("profile", "conditions", "allergies", "medications", "labs", "records")
+            if body["summary"][k] is not None
+        }
+        assert shown == expected, permission
+        assert (body["appointments"] is not None) == (permission == "view_appointments")
+        assert body["timezone"] == "Asia/Kolkata"
+
+
+def test_ending_access_works_at_once_for_both_sides(filled, bob, make_actor, db):
+    gid, pid = give_and_accept(filled, bob, "view_profile")
+    assert bob.get(f"/family/patients/{pid}/summary").status_code == 200
+    assert filled.delete(f"/family/grants/{gid}").status_code == 204
+    assert code(bob.get(f"/family/patients/{pid}/summary")) == (403, "GRANT_REVOKED")
+    assert bob.post(f"/family/grants/{gid}/accept").status_code == 404  # cannot be revived
+    assert grants(bob)["received"] == []
+    assert filled.delete(f"/family/grants/{gid}").status_code == 204  # twice is fine
+
+    carol = make_actor("carol@example.com")
+    gid, pid = give_and_accept(filled, carol, "view_profile")
+    assert carol.delete(f"/family/grants/{gid}").status_code == 204
+    assert code(carol.get(f"/family/patients/{pid}/summary")) == (403, "GRANT_REVOKED")
+    assert [g["status"] for g in grants(filled)["given"]] == ["ended", "ended"]
+
+
+def test_access_runs_out(filled, bob, db):
+    gid, pid = give_and_accept(filled, bob, "view_profile", expires_in_days=30)
+    db.execute(update(CaregiverGrant).values(expires_at=datetime.now(UTC) - timedelta(seconds=1)))
+    db.commit()
+    assert code(bob.get(f"/family/patients/{pid}/summary")) == (403, "GRANT_REVOKED")
+    assert grants(filled)["given"][0]["status"] == "expired"
+    assert give(filled, bob.email, "view_records").status_code == 201  # makes room for a new one
+    assert bob.get(f"/family/patients/{pid}/summary").status_code == 403  # not accepted yet
+
+
+def test_access_goes_one_way_and_to_one_person(filled, bob, db):
+    _, pid = give_and_accept(filled, bob, "view_profile")
+    assert filled.get(f"/family/patients/{uid(db, bob)}/summary").status_code == 404
+    assert bob.get(f"/family/patients/{uuid.uuid4()}/summary").status_code == 404
+    # It opens the family view and nothing else.
+    condition = filled.get("/conditions").json()
+    condition = (condition["items"] if isinstance(condition, dict) else condition)[0]
+    assert bob.delete(f"/conditions/{condition['id']}").status_code in (404, 405)
+    assert "Asthma" not in bob.get("/conditions").text
+
+
+def test_a_closed_account_is_not_shown(filled, bob, db):
+    _, pid = give_and_accept(filled, bob, "view_profile")
+    db.execute(update(User).where(User.email == filled.email).values(is_active=False))
+    db.commit()
+    assert bob.get(f"/family/patients/{pid}/summary").status_code == 404
+    assert grants(bob)["received"] == []
+
+
+def test_an_unverified_address_gets_nothing(alice, bob, db):
+    gid = give(alice, bob.email).json()["id"]
+    db.execute(update(User).where(User.email == bob.email).values(email_verified_at=None))
+    db.commit()
+    resp = bob.get("/family/grants")
+    assert resp.status_code == 403 or resp.json()["received"] == []
+    assert bob.post(f"/family/grants/{gid}/accept").status_code in (403, 404)
+
+
+def test_the_patient_is_not_told_whether_an_account_exists(alice, bob):
+    known, unknown = give(alice, bob.email), give(alice, "nobody@example.com")
+    drop = {"id", "caregiver_email", "created_at"}
+    assert {k: v for k, v in known.json().items() if k not in drop} == {
+        k: v for k, v in unknown.json().items() if k not in drop
+    }
+
+
+def test_consent_is_recorded_with_what_it_covers(alice, bob, db):
+    assert code(give(alice, bob.email, text_hash="0" * 64)) == (409, "CONSENT_TEXT_CHANGED")
+    assert grants(alice)["given"] == []
+    gid, _ = give_and_accept(alice, bob, "view_records", "view_profile")
+    alice.delete(f"/family/grants/{gid}")
+    rows = db.scalars(
+        select(UserConsent)
+        .where(UserConsent.consent_type == "caregiver_grant")
+        .order_by(UserConsent.recorded_at)
+    ).all()
+    scope = {"grant_id": gid, "permissions": ["view_profile", "view_records"]}
+    assert [(r.granted, r.scope) for r in rows] == [(True, scope), (False, scope)]
+    assert rows[0].consent_text_hash
+    assert "caregiver_grant" not in alice.get("/consents").text  # asked per person, not in general
+
+
+def test_the_patient_sees_who_looked(filled, bob, db):
+    _, pid = give_and_accept(filled, bob, "view_profile", "view_medications")
+    bob.get(f"/family/patients/{pid}/summary")
+    log = filled.get("/family/access-logs").json()
+    assert log["total"] == 2
+    assert {(r["caregiver_name"], r["resource_type"], r["action"]) for r in log["items"]} == {
+        ("Bob", "view_profile", "viewed"),
+        ("Bob", "view_medications", "viewed"),
+    }
+    assert bob.get("/family/access-logs").json()["total"] == 0
+    filled.delete(f"/family/grants/{grants(filled)['given'][0]['id']}")
+    bob.get(f"/family/patients/{pid}/summary")
+    assert filled.get("/family/access-logs").json()["items"][0]["action"] == "blocked"
+    row = db.scalars(select(CaregiverAccessLog)).first()
+    assert str(row.actor_user_id) == uid(db, bob)
+    for sql in (
+        "UPDATE caregiver_access_logs SET action='viewed'",
+        "DELETE FROM caregiver_access_logs",
+    ):
+        with pytest.raises(DBAPIError):
+            db.execute(text(sql))
+        db.rollback()
+
+
+def test_the_audit_log_has_no_address(alice, bob, db):
+    give_and_accept(alice, bob)
+    rows = db.scalars(select(AuditLog).where(AuditLog.action.like("family.%"))).all()
+    assert {r.action for r in rows} == {"family.grant_create", "family.grant_accept"}
+    assert all(bob.email not in str(r.__dict__) for r in rows)
+
+
+def test_bad_requests(alice, bob):
+    assert give(alice, alice.email.upper()).status_code == 422  # not to yourself
+    assert give(alice, bob.email, "manage_medications").status_code == 422  # not offered yet
+    assert give(alice, bob.email, permissions=[]).status_code == 422
+    assert give(alice, bob.email).status_code == 201
+    assert code(give(alice, bob.email.upper())) == (409, "GRANT_EXISTS")
+
+
+def test_require_checks_the_named_permission(alice, bob, db):
+    from app.core.errors import AppError
+    from app.family.access import require
+
+    _, pid = give_and_accept(alice, bob, "view_profile")
+    actor = db.scalar(select(User).where(User.email == bob.email))
+    assert require(db, uuid.UUID(pid), actor, "view_profile").permissions == ["view_profile"]
+    with pytest.raises(AppError) as err:
+        require(db, uuid.UUID(pid), actor, "view_records")
+    assert err.value.code == "GRANT_PERMISSION_MISSING"

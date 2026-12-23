@@ -31,6 +31,7 @@ export const hi: Dictionary = {
   "nav.dietWellness": "आहार और स्वास्थ्य-लाभ",
   "nav.aiAssistant": "AI स्वास्थ्य सहायक",
   "nav.safetyChecker": "सुरक्षा जाँच",
+  "nav.family": "परिवार",
   "nav.careSharing": "देखभाल और साझा करना",
   "nav.settings": "सेटिंग",
   "nav.askAi": "AI से पूछें",

@@ -51,6 +51,8 @@ TABLES: dict[str, str | tuple[str, str]] = {
     "chat_context_access_logs": "patient_user_id",
     "share_grants": "patient_user_id",
     "share_access_logs": ("grant_id", "share_grants"),
+    "caregiver_grants": "patient_user_id",
+    "caregiver_access_logs": "patient_user_id",
     "user_consents": "user_id",
     "feedback": "user_id",
     "oauth_accounts": "user_id",
