@@ -20,13 +20,16 @@ compose=(sudo env IMAGE_TAG="$tag" IMAGE_PREFIX="$prefix" docker compose -f dock
 # `up` runs the one-shot migrate service first and only starts the app if it succeeds.
 "${compose[@]}" up -d --no-build --remove-orphans
 
+# "unhealthy" is not final: Docker keeps checking, and a slow start turns healthy later. So wait the
+# full time (8 minutes), and stop early only when the container keeps crashing.
 wait_healthy() {
-  local service=$1 cid status
+  local service=$1 cid status restarts
   cid=$("${compose[@]}" ps -q "$service")
-  for _ in $(seq 1 36); do
+  for _ in $(seq 1 96); do
     status=$(sudo docker inspect --format '{{.State.Health.Status}}' "$cid" 2>/dev/null || true)
     [ "$status" = "healthy" ] && return 0
-    [ "$status" = "unhealthy" ] && break
+    restarts=$(sudo docker inspect --format '{{.RestartCount}}' "$cid" 2>/dev/null || true)
+    [ "${restarts:-0}" -ge 3 ] && break
     sleep 5
   done
   echo "$service did not become healthy"

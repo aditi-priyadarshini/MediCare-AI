@@ -13,6 +13,9 @@ RUN apt-get update \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
+# Compile now: PYTHONDONTWRITEBYTECODE would make every start compile the whole app again, which
+# takes too long on a small server.
+RUN python -m compileall -q app alembic
 RUN useradd --create-home --uid 10001 app && mkdir -p /data/files && chown -R app /app /data
 USER app
 EXPOSE 8000
