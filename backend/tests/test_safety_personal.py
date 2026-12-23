@@ -308,6 +308,7 @@ def test_explain_with_consent_returns_a_validated_ai_answer(alice, ref, llm, db)
         "This is a serious problem [E9].",  # citation that does not exist
         "It is flagged but I made no citation at all.",  # patient evidence without a citation
         "Flagged as a major note [E1] and 42 people reported it.",  # invented number
+        "Leave a few hours between the two and all is well [E1].",  # advice in new words
     ],
 )
 def test_explain_rejects_unsafe_drafts_and_falls_back(alice, ref, llm, bad):
@@ -318,6 +319,14 @@ def test_explain_rejects_unsafe_drafts_and_falls_back(alice, ref, llm, bad):
     assert body["mode"] == "fallback"
     assert bad not in body["text"]
     assert "My ibuprofen" in body["text"]
+
+
+def test_explain_answers_in_the_language_that_was_asked_for(alice, ref, llm):
+    _two_interacting(alice, ref)
+    grant(alice)
+    llm.reply = "इन दो दवाओं के बारे में एक नोट दर्ज है [E1]।"
+    assert alice.post("/safety/explain", json={"language": "hi"}).json()["mode"] == "ai"
+    assert alice.post("/safety/explain", json={"language": "en"}).json()["mode"] == "fallback"
 
 
 def test_explain_falls_back_when_the_provider_fails(alice, ref, llm):
@@ -345,6 +354,7 @@ def test_explain_one_looked_up_medicine_includes_its_effects(alice, ref, llm, db
     add_med(alice, "My aspirin", ref["med"]["aspirin"])
     add_effect(db, ref, "ibu", "Stomach bleeding", "uncommon", "serious")
     grant(alice)
+    llm.reply = "Stomach bleeding is listed as a possible effect, reported as uncommon [E1]."
     body = alice.post(
         "/safety/explain", json={"medicine_id": str(ref["med"]["ibuprofen"].id)}
     ).json()

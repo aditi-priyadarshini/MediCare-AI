@@ -415,7 +415,7 @@ def explain(body: ExplainIn, request: Request, user: CurrentUser, db: DbDep):
 
     contacted = list(result.attempted) or [result.provider]
     _disclose(db, user, a, items, contacted)
-    checked = validate_answer(result.text, bundle, EXPLAIN_QUESTION)
+    checked = validate_answer(result.text, bundle, EXPLAIN_QUESTION, body.language)
     if checked.ok:
         return finish("ai", result.text.strip(), {"providers": contacted})
     return finish(
