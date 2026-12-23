@@ -15,6 +15,17 @@ export interface MfaStatus {
   available: boolean;
   required: boolean;
 }
+export interface DataExportState {
+  export: {
+    id: string;
+    status: "pending" | "running" | "ready" | "failed" | "expired";
+    created_at: string;
+    expires_at: string | null;
+    file_size: number | null;
+  } | null;
+  /** False for accounts that only sign in with Google. */
+  password_needed: boolean;
+}
 export interface ActivityRow {
   id: string;
   action: string;
@@ -35,6 +46,9 @@ const LABELS: Record<string, string> = {
   "auth.mfa_recovery_used": "Recovery code used to sign in",
   "auth.password_reset": "Password reset by email",
   "auth.password_reset_requested": "Password reset requested",
+  "security.data_export_downloaded": "Copy of your data downloaded",
+  "security.data_export_ready": "Copy of your data made",
+  "security.data_export_requested": "Copy of your data requested",
   "security.mfa_enabled": "Two-step sign-in turned on",
   "security.mfa_disabled": "Two-step sign-in turned off",
   "security.mfa_recovery_regenerated": "New recovery codes created",

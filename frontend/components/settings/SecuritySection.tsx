@@ -2,12 +2,14 @@
 
 import { KeyRound, Laptop, Smartphone } from "lucide-react";
 import { useState } from "react";
+import { DataExport } from "@/components/settings/DataExport";
 import { ConfirmationDialog, Dialog } from "@/components/ui/Dialog";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Pagination } from "@/components/ui/Pagination";
 import { Alert, Button, Card, PasswordField, Skeleton, TextField } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { api, errorMessage, fieldErrors, hasCode } from "@/lib/api-client";
+import { useFeatures } from "@/lib/features";
 import { useAuth } from "@/lib/auth-context";
 import { useAsync } from "@/lib/hooks";
 import { activityLabel, type ActivityRow, type MfaStatus, type SessionRow } from "@/lib/security";
@@ -296,6 +298,7 @@ function Activity() {
 
 /** Everything about who can get into this account. English only, like the rest of the account text. */
 export function SecuritySection() {
+  const features = useFeatures();
   return (
     <Card id="security" aria-labelledby="security-h" className="scroll-mt-24">
       <h2 id="security-h" className="mb-4 text-h3 text-navy-900">Sign-in and security</h2>
@@ -303,6 +306,7 @@ export function SecuritySection() {
         <TwoStep />
         <ChangePassword />
         <Devices />
+        {features.data_export && <DataExport />}
         <Activity />
       </div>
     </Card>

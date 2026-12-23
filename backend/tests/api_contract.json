@@ -1387,6 +1387,26 @@
    "total": "integer"
   }
  },
+ "GET /api/v1/security/data-export": {
+  "required": [],
+  "response": {
+   "export": "null|object",
+   "export.completed_at": "null|string",
+   "export.created_at": "string",
+   "export.expires_at": "null|string",
+   "export.file_size": "integer|null",
+   "export.id": "string",
+   "export.last_downloaded_at": "null|string",
+   "export.status": "string",
+   "password_needed": "boolean"
+  }
+ },
+ "GET /api/v1/security/data-export/download": {
+  "required": [
+   "query:token"
+  ],
+  "response": {}
+ },
  "GET /api/v1/security/mfa": {
   "required": [],
   "response": {
@@ -3360,6 +3380,28 @@
    "watch_for[].effects[].when_to_get_help": "null|string",
    "watch_for[].medication_id": "null|string",
    "watch_for[].medication_name": "string"
+  }
+ },
+ "POST /api/v1/security/data-export": {
+  "required": [],
+  "response": {
+   "completed_at": "null|string",
+   "created_at": "string",
+   "expires_at": "null|string",
+   "file_size": "integer|null",
+   "id": "string",
+   "last_downloaded_at": "null|string",
+   "status": "string"
+  }
+ },
+ "POST /api/v1/security/data-export/{export_id}/link": {
+  "required": [
+   "path:export_id"
+  ],
+  "response": {
+   "expires_at": "string",
+   "file_name": "string",
+   "path": "string"
   }
  },
  "POST /api/v1/security/mfa/disable": {

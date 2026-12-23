@@ -9,6 +9,7 @@ import app.audit.models  # noqa: F401
 import app.calls.models  # noqa: F401
 import app.discovery.models  # noqa: F401
 import app.emergency.models  # noqa: F401
+import app.exports.models  # noqa: F401
 import app.feedback.models  # noqa: F401
 import app.identity.models  # noqa: F401
 import app.medications.models  # noqa: F401
