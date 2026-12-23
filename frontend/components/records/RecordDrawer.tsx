@@ -11,6 +11,7 @@ import { apiUrl, IS_NATIVE } from "@/lib/platform";
 import { checkUpload, EDIT_RESETS_NOTICE, formatBytes, formatDate, RECORD_TYPES, recordTypeLabel, REPLACE_RESETS_NOTICE, todayISO } from "@/lib/records";
 import type { HealthRecord, RecordType } from "@/lib/types";
 import { uploadRecordFile } from "./AddRecordForm";
+import { useDuplicateCheck } from "./useDuplicateCheck";
 
 type Confirm = null | "remove" | "removeFile";
 
@@ -80,6 +81,8 @@ function Body({ record, onClose, onChanged }: { record: HealthRecord; onClose: (
     }
   }
 
+  const { mayAdd, dialog } = useDuplicateCheck();
+
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!form.title.trim()) return setErrors({ title: "Give this record a title." });
@@ -104,17 +107,19 @@ function Body({ record, onClose, onChanged }: { record: HealthRecord; onClose: (
     if (ok) setEditing(false);
   }
 
-  function onReplace(e: React.ChangeEvent<HTMLInputElement>) {
+  async function onReplace(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
     const problem = checkUpload(f);
     if (problem) return setError(problem);
+    if (!(await mayAdd(f, record.id))) return;
     void run(() => uploadRecordFile(record.id, f), "File attached.");
   }
 
   return (
     <div className="space-y-5">
+      {dialog}
       {error && <Alert tone="danger">{error}</Alert>}
 
       {!editing ? (

@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { FileDropzone } from "@/components/records/FileDropzone";
 import { ScanCapture } from "@/components/records/ScanCapture";
+import { useDuplicateCheck } from "@/components/records/useDuplicateCheck";
 import { Alert, Button, Card, SelectField, TextField } from "@/components/ui/primitives";
 import { api, errorMessage, fieldErrors } from "@/lib/api-client";
 import { RECORD_TYPES, todayISO } from "@/lib/records";
@@ -39,6 +40,7 @@ export function AddRecordForm({
   const [state, setState] = useState<"idle" | "saving" | "uploading">("idle");
   const [scan, setScan] = useState<ScanResult | null>(null);
   const [scanNote, setScanNote] = useState<string | null>(null);
+  const { mayAdd, dialog } = useDuplicateCheck();
 
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
   const reset = () => {
@@ -77,6 +79,7 @@ export function AddRecordForm({
     if (Object.keys(next).length) return;
 
     setState("saving");
+    if (file && !(await mayAdd(file))) return setState("idle"); // the form keeps what was typed
     let created: HealthRecord | null = null;
     try {
       created = await api<HealthRecord>("/records", {
@@ -158,6 +161,7 @@ export function AddRecordForm({
   return bare ? (
     <div className="space-y-4">
       {scanner}
+      {dialog}
       <div>
         {fields}
         {footnote}
@@ -169,6 +173,7 @@ export function AddRecordForm({
         Add a record
       </h2>
       <div className="mb-4">{scanner}</div>
+      {dialog}
       {fields}
       {footnote}
     </Card>

@@ -327,3 +327,7 @@ The ZIP holds `export.json` (everything, with `schema_version`), `fhir/bundle.js
 - `text_hash` may be left out, as apps released before it do. Such a yes counts for the first version of that text only.
 - `granted` is true only while the newest answer is yes **and** covers the current text. `needs_review` is true when a yes no longer covers it, or when `ai_external_provider` was never answered but AI use of records was already allowed. `GET /profile` lists these types in `consents_to_review`.
 - `ai_external_provider` names the outside AI companies in use. It exists only with `FEATURE_AI_COMPANY_CONSENT` on and at least one model that does not run on the server itself (otherwise `404 FEATURE_DISABLED`), and a yes always needs `text_hash`. When it is missing, switching records on answers `403 CONSENT_REQUIRED` with `details: [{"consent_type": "ai_external_provider"}]`. A missing `ai_context` is still `403 AI_CONTEXT_CONSENT_REQUIRED`.
+
+## 21. The same file twice
+
+`POST /records/duplicates` with `{"sha256": "<64 lowercase hex digits>"}` returns the caller's active records (newest first, at most five) that hold exactly this file. Apps ask before they save; the upload itself never refuses a copy, so older apps keep working and a person may keep both.

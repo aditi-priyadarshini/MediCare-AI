@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { uploadRecordFile } from "@/components/records/AddRecordForm";
+import { useDuplicateCheck } from "@/components/records/useDuplicateCheck";
 import { Alert, Button, CheckboxField, TextField } from "@/components/ui/primitives";
 import { api, errorMessage, fieldErrors } from "@/lib/api-client";
 import { todayISO } from "@/lib/records";
@@ -39,6 +40,8 @@ export function LabImport({
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<"idle" | "record" | "file" | "results">("idle");
 
+  const { mayAdd, dialog } = useDuplicateCheck();
+
   const problems = useMemo(() => reviewProblems(rows, observedOn), [rows, observedOn]);
   const picked = rows.filter((r) => r.include).length;
   const dateErr = tried ? dateProblem(observedOn) : null;
@@ -53,6 +56,15 @@ export function LabImport({
     setServerErrors({});
     if (picked === 0) return setFailure("Tick at least one result to save.");
     if (dateProblem(observedOn) || problems.size > 0 || (keepFile && !title.trim())) return;
+
+    if (keepFile && file && !recordId) {
+      setSaving("record");
+      if (!(await mayAdd(file))) {
+        setSaving("idle");
+        setKeepFile(false);
+        return setFailure("This report is already in Records, so it won’t be added again. Press Save to save only the results.");
+      }
+    }
 
     let linkTo = recordId;
     let created: HealthRecord | null = null;
@@ -106,6 +118,7 @@ export function LabImport({
 
   return (
     <div className="space-y-4">
+      {dialog}
       <Alert tone="warning" title="Check before saving">
         {SCAN_CHECK_NOTICE} Untick anything that isn’t a result you want to keep.
       </Alert>
