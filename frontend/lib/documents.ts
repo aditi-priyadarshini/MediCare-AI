@@ -112,5 +112,6 @@ export function listNote(m: DraftMedicine): string | null {
   if (!m.already_listed) return null;
   if (m.strength_differs) return `Already in your medicines, but there as ${m.listed_strengths.join(" and ")}`;
   if (m.strength_differs === false) return "Already in your medicines, with this strength";
-  return "Already in your medicines. The strengths could not be compared";
+  if (!m.strength_text) return "Already in your medicines. No strength was read here, so compare it yourself";
+  return "Already in your medicines, but no strength is saved there, so compare it yourself";
 }

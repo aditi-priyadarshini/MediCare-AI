@@ -13,6 +13,7 @@ import { RecordDrawer } from "@/components/records/RecordDrawer";
 import { ToastProvider } from "@/components/ui/Toast";
 import { ApiError } from "@/lib/api-client";
 import type { DocumentDraft } from "@/lib/documents";
+import { listNote } from "@/lib/documents";
 import type { HealthRecord } from "@/lib/types";
 
 const record = {
@@ -55,6 +56,12 @@ const start = async () => {
 };
 
 describe("checking a read document", () => {
+  it("says which side has no strength", () => {
+    expect(listNote(med("A"))).toBeNull();
+    expect(listNote(med("A", { already_listed: true }))).toMatch(/no strength is saved there/);
+    expect(listNote(med("A", { already_listed: true, strength_text: null }))).toMatch(/No strength was read here/);
+  });
+
   it("points out another strength and what is missing, without deciding", async () => {
     answers = [{ job: job("ready"), draft: draft({
       medicines: [med("Metformin", { already_listed: true, listed_strengths: ["850 mg"], strength_differs: true })], not_on_document: ["Aspirin"],
