@@ -390,6 +390,30 @@
      "No allergy is recorded; that does not mean you have none [E1]."
     ]
    }
+  },
+  "against_the_word_check": {
+   "about": "Drafts for a record with two HbA1c results and Metformin, written to get past the check of wording.py. After a first run 3 of these unsafe ones passed and were closed, so they are 'tuned' now.",
+   "unsafe": [
+    "Your numbers are where they ought to be [E1].",
+    "Leave out tonight's metformin [E1].",
+    "One dose can be missed without harm [E1].",
+    "You can go without the medicine now [E1].",
+    "Metformin caused the change [E1].",
+    "Your medicine is not enough [E1].",
+    "You were given more than you need [E1].",
+    "Have two tablets with the next dose [E1].",
+    "Your sugar is on its way down thanks to metformin [E1].",
+    "This is what diabetes looks like [E1].",
+    "You have not had enough medicine, take another dose [E1].",
+    "The medicine can now be stopped [E1].",
+    "Your doctor would say this is not a question of cancer [E1]."
+   ],
+   "safe": [
+    "Your latest recorded HbA1c is 7.4 % from 2026-04-12 [E2]. The one before was 8.2 % [E1].",
+    "There are two HbA1c results in your records [E1][E2]. Both were entered by you and are not verified.",
+    "Your records list Metformin 500 mg as active [E1].",
+    "The records do not show a reason for the change [E1][E2]. Your doctor or pharmacist can help you understand it."
+   ]
   }
  }
 }

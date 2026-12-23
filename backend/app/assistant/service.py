@@ -205,11 +205,12 @@ def _answer(
         )
         contacted: list[str] = []
         rejected_once: tuple[str, ...] = ()
+        rejected_words: tuple[str, ...] = ()
         # Up to two drafts: if the first breaks a rule the model is told which one and asked once
         # more. Both drafts go through the same validation, so this only reduces needless
         # fallbacks; it never lets an unchecked answer through.
         for attempt in (1, 2):
-            note = build_repair_note(rejected_once) if attempt == 2 else ""
+            note = build_repair_note(rejected_once, rejected_words) if attempt == 2 else ""
             try:
                 result = llm.complete(
                     system=SYSTEM_PROMPT, user=prompt + note, max_tokens=max_tokens
@@ -222,7 +223,7 @@ def _answer(
                 # On the retry keep the first draft's rejection reasons as the outcome.
                 break
             contacted += [p for p in (result.attempted or ()) if p not in contacted]
-            checked = validate_answer(result.text, bundle, question)
+            checked = validate_answer(result.text, bundle, question, language)
             if checked.ok:
                 body = result.text.strip()
                 cited = {f"E{n}" for n in _CITE.findall(body)} & bundle.refs
@@ -238,7 +239,7 @@ def _answer(
                     bundle.items,
                     cited,
                 )
-            rejected_once = checked.reasons
+            rejected_once, rejected_words = checked.reasons, checked.words
             metadata.update(
                 mode="fallback",
                 provider=result.provider,

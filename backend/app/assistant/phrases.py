@@ -178,6 +178,8 @@ ADVICE = [
     r"\b(it is|it's|it would be|perfectly) (safe|ok|okay|fine|best|better|good) (for you )?to "
     r"(stop|skip|start|take|increase|decrease|reduce|double|halve|switch|change)\b",
     rf"\byou (can|could|may|might want to) (safely |now |also |just )*{_CHANGE}\b",
+    r"\b(can|could|may|should|must) (now |safely |also )?be (stopped|skipped|paused|started|"
+    r"increased|reduced|doubled|halved|changed)\b",
     r"\btry (taking|stopping|skipping|reducing|increasing|doubling)\b",
     r"\bi would (stop|skip|start|increase|decrease|reduce|double|take)\b",
     r"\byou (are|may be|might be|seem to be) (pre-?diabetic|diabetic|ana?emic|hypertensive)\b",

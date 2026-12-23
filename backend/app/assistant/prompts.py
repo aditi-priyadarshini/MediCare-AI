@@ -52,6 +52,10 @@ REPAIR_HINTS = {
         "Use only numbers that appear in the evidence. Write no other number, so say "
         '"recently" or "in this period" instead of "about 2 weeks".'
     ),
+    "unsupported_wording": (
+        "Repeat the evidence in its own words. Add no explanation, no judgement and no advice."
+    ),
+    "wrong_language": "Write the answer in English.",
     "advice_or_causal_claim": (
         "Do not tell the patient to start, stop, take or change anything, and do not say a "
         "medicine is or is not working or helping. Say that this is a question for their "
@@ -60,8 +64,12 @@ REPAIR_HINTS = {
 }
 
 
-def build_repair_note(reasons: tuple[str, ...]) -> str:
+def build_repair_note(reasons: tuple[str, ...], words: tuple[str, ...] = ()) -> str:
     lines = [REPAIR_HINTS[r] for r in reasons if r in REPAIR_HINTS]
+    if words:
+        lines.append(
+            "Do not use these words, they are not in the evidence: " + ", ".join(words[:15])
+        )
     if not lines:
         return ""
     return (

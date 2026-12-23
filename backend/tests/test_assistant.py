@@ -669,7 +669,8 @@ def test_two_rejected_drafts_still_fall_back_to_the_records(alice, llm, db):
     m = answer(alice, chat, "my head hurts")
     assert m["mode"] == "fallback" and len(llm.calls) == 2
     assert "Paracetamol" in m["content"] and policy.SYMPTOM_NOTE in m["content"]
-    assert stored_assistant_message(db).model_metadata["rejected"] == ["no_citation"]
+    rejected = stored_assistant_message(db).model_metadata["rejected"]
+    assert rejected == ["no_citation", "unsupported_wording"]
 
 
 def test_provider_down_says_so_and_is_not_retried(alice, llm):
