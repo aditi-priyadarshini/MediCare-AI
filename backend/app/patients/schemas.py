@@ -65,6 +65,7 @@ class ProfileOut(BaseModel):
     blood_group_verification_status: str
     accessibility_preferences: AccessibilityPrefs
     onboarding_completed: bool
+    consents_to_review: list[str]
     completeness: int  # 0-100: share of optional profile sections filled in
 
 
@@ -172,6 +173,7 @@ ConsentType = Literal[
     "privacy_policy",
     "health_data_processing",
     "ai_context",
+    "ai_external_provider",
     "reminder_email",
     "reminder_call",
 ]
@@ -180,12 +182,20 @@ REQUIRED_CONSENTS: tuple[str, ...] = (
     "privacy_policy",
     "health_data_processing",
 )
-CURRENT_POLICY_VERSION = "2026-11-14"
 
 
 class ConsentIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     granted: bool
+    # Hash of the text that was on screen, from GET /consents. Older apps do not send it.
+    text_hash: str | None = Field(default=None, max_length=64)
+
+
+class ConsentTextOut(BaseModel):
+    language: str
+    label: str
+    description: str
+    hash: str
 
 
 class ConsentOut(BaseModel):
@@ -194,3 +204,7 @@ class ConsentOut(BaseModel):
     policy_version: str | None
     recorded_at: datetime | None
     required: bool
+    # Has to be answered (again): the text changed, or this permission is new and something the
+    # person already allowed depends on it. `granted` is false until then.
+    needs_review: bool
+    text: ConsentTextOut  # the current text, to be shown exactly as it is

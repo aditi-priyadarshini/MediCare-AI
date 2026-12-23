@@ -463,8 +463,12 @@ Implemented in migration `0001_initial_schema`. Differences from / additions to 
 - `patient_allergies` gained `status` (`active | entered_in_error`) for soft removal.
 - `emergency_contacts`: `id, patient_user_id, name, relationship, phone_e164, email, is_primary`,
   timestamps. Max 10 per patient (application rule); one primary (application rule).
-- `user_consents`: append-only ledger `id, user_id, consent_type, policy_version, granted, recorded_at`.
-  Types: `terms_of_service, privacy_policy, health_data_processing, ai_context`.
+- `user_consents`: append-only ledger `id, user_id, consent_type, policy_version, granted, recorded_at`,
+  and since migration 0015 `consent_text_hash, source, scope, patient_profile_id, actor_user_id` (all
+  nullable; the last two are for dependants and not used yet). A trigger refuses UPDATE and DELETE, so
+  correcting an answer means adding a row. The texts live in `app/patients/consent_texts.py`.
+  Types: `terms_of_service, privacy_policy, health_data_processing, ai_context, ai_external_provider,
+  reminder_email, reminder_call`.
 - `audit_logs`: `id, actor_user_id, action, resource_type, resource_id, ip, request_id, metadata(JSONB),
   created_at`. Stores identifiers and event names only, never health content, emails or secrets.
 - Not yet built: `caregiver_grants`, `conditions`/`allergies` reference catalogues.

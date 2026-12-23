@@ -116,7 +116,7 @@ def test_every_table_with_personal_data_is_exported_or_left_out_on_purpose():
 
 def test_no_secret_column_is_exported():
     risky = ("hash", "secret", "token", "password", "encrypted", "_key")
-    allowed = {"file_sha256", "excerpt_hash"}
+    allowed = {"file_sha256", "excerpt_hash", "consent_text_hash"}
     for name in content.TABLES:
         for column in Base.metadata.tables[name].columns:
             if any(word in column.name for word in risky) and column.name not in allowed:

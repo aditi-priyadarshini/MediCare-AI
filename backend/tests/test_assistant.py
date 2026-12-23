@@ -166,7 +166,7 @@ def test_revoking_consent_stops_record_use_even_if_toggles_stay_on(alice, llm):
     assert detail["consent_granted"] is False and detail["context"]["labs"] is True
     m = answer(alice, chat, "How has my HbA1c changed?")
     assert m["safety_classification"] == "no_data" and m["evidence"] == []
-    assert "switched off in My Health" in m["content"]
+    assert "not given in Settings" in m["content"]
     assert llm.calls == []
 
 

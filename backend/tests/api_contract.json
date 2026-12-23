@@ -558,9 +558,15 @@
   "response": {
    "[].consent_type": "string",
    "[].granted": "boolean",
+   "[].needs_review": "boolean",
    "[].policy_version": "null|string",
    "[].recorded_at": "null|string",
-   "[].required": "boolean"
+   "[].required": "boolean",
+   "[].text": "object",
+   "[].text.description": "string",
+   "[].text.hash": "string",
+   "[].text.label": "string",
+   "[].text.language": "string"
   }
  },
  "GET /api/v1/devices": {
@@ -1287,6 +1293,7 @@
    "blood_group": "null|string",
    "blood_group_verification_status": "string",
    "completeness": "integer",
+   "consents_to_review": "array<string>",
    "date_of_birth": "null|string",
    "display_name": "string",
    "height_cm": "null|number",
@@ -3618,9 +3625,15 @@
   "response": {
    "[].consent_type": "string",
    "[].granted": "boolean",
+   "[].needs_review": "boolean",
    "[].policy_version": "null|string",
    "[].recorded_at": "null|string",
-   "[].required": "boolean"
+   "[].required": "boolean",
+   "[].text": "object",
+   "[].text.description": "string",
+   "[].text.hash": "string",
+   "[].text.label": "string",
+   "[].text.language": "string"
   }
  },
  "PUT /api/v1/diet/preferences": {
@@ -3665,6 +3678,7 @@
    "blood_group": "null|string",
    "blood_group_verification_status": "string",
    "completeness": "integer",
+   "consents_to_review": "array<string>",
    "date_of_birth": "null|string",
    "display_name": "string",
    "height_cm": "null|number",

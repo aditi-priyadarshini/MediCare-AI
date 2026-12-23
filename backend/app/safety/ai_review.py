@@ -654,7 +654,7 @@ def ai_review(body: ReviewIn, request: Request, user: CurrentUser, db: DbDep):  
             "too_many",
             f"You have {len(meds)} medicines. Pick up to {MAX_MEDICINES} to review at once.",
         )
-    if not retrieval.ai_consent_granted(db, user):
+    if not retrieval.ai_consent_granted(db, user, request.app.state.ai_companies):
         return finish(
             "consent_required",
             "Allow AI use in Settings to review all factors with the AI. Only the "

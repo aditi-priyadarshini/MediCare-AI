@@ -395,7 +395,7 @@ def explain(body: ExplainIn, request: Request, user: CurrentUser, db: DbDep):
 
     if not items:
         return finish("evidence_only", summary)
-    if not retrieval.ai_consent_granted(db, user):
+    if not retrieval.ai_consent_granted(db, user, request.app.state.ai_companies):
         return finish("consent_required", f"{CONSENT_TEXT}\n\n{summary}")
     llm = request.app.state.llm
     if not llm.configured:

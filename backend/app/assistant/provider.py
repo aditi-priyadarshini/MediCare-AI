@@ -432,6 +432,8 @@ class ProviderSpec:
     api_key: str | None
     base_url: str | None = None
     headers: tuple[tuple[str, str], ...] = ()
+    company: str = ""  # the name in LLM_PROVIDER, without the "-2" of further models
+    local: bool = False  # runs on this machine: nothing leaves it
 
 
 # name -> (kind, default base URL, extra headers). Keys and models come from settings
@@ -536,8 +538,17 @@ def resolve_specs(settings) -> list[ProviderSpec]:
         for i, one in enumerate(models):
             # The first keeps the plain provider name; extras are "<name>-2", "<name>-3", ...
             member = name if i == 0 else f"{name}-{i + 1}"
-            specs.append(ProviderSpec(member, kind, one, key, url, tuple(headers.items())))
+            specs.append(
+                ProviderSpec(
+                    member, kind, one, key, url, tuple(headers.items()), company=name, local=local
+                )
+            )
     return specs
+
+
+def outside_companies(settings) -> tuple[str, ...]:
+    """Who receives data when AI is used. Models on this machine do not count."""
+    return tuple(sorted({s.company for s in resolve_specs(settings) if not s.local}))
 
 
 def _build_one(spec: ProviderSpec, timeout: float):

@@ -315,3 +315,15 @@ The ZIP holds `export.json` (everything, with `schema_version`), `fhir/bundle.js
 `POST /search` with `{"q": "..."}` (2 to 100 characters) searches the caller's own data: medicines, conditions, allergies, lab results, records, prescriptions, appointments, reaction reports, emergency contacts and chats. Every word has to appear in the same entry. `items` holds at most five of each type, `totals` the full count per type. `snippet` is the piece of a note or message that matched. Clients must skip `type` values they do not know. It is a `POST` so that what people search for stays out of addresses and logs.
 
 `GET /labs/{lab_id}` returns one of the caller's own lab results.
+
+## 20. Consents
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /consents?language=en` | Every consent type with its state and the current text (`en`, `hi` or `or`) |
+| `PUT /consents/{consent_type}` | Body `{"granted": true, "text_hash": "..."}`. Adds a row to the ledger; nothing is overwritten |
+
+- Clients show `text.label` and `text.description` exactly as they are, and send `text.hash` back. A yes to a text that is no longer current gets `409 CONSENT_TEXT_CHANGED`: load the texts and ask again. A no is always accepted.
+- `text_hash` may be left out, as apps released before it do. Such a yes counts for the first version of that text only.
+- `granted` is true only while the newest answer is yes **and** covers the current text. `needs_review` is true when a yes no longer covers it, or when `ai_external_provider` was never answered but AI use of records was already allowed. `GET /profile` lists these types in `consents_to_review`.
+- `ai_external_provider` names the outside AI companies in use. It exists only with `FEATURE_AI_COMPANY_CONSENT` on and at least one model that does not run on the server itself (otherwise `404 FEATURE_DISABLED`), and a yes always needs `text_hash`. When it is missing, switching records on answers `403 CONSENT_REQUIRED` with `details: [{"consent_type": "ai_external_provider"}]`. A missing `ai_context` is still `403 AI_CONTEXT_CONSENT_REQUIRED`.

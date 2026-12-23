@@ -184,7 +184,7 @@ export function AiSafetyPanel({ mode, autoRun = false, heading = true }: { mode:
         {mode !== "my_medicines" && (
           <CheckboxField
             label="Also use my medicines, conditions and allergies"
-            description="Sent to the AI without your name. Needs “AI uses my records” turned on in My Health."
+            description="Sent to the AI without your name. Needs your permission in Settings, under Privacy and consent."
             checked={useRecords}
             onChange={(e) => setUseRecords(e.target.checked)}
           />

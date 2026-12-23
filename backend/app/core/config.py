@@ -59,6 +59,7 @@ class Settings(BaseSettings):
     feature_timeline: bool = False
     feature_data_export: bool = False
     feature_search: bool = False
+    feature_ai_company_consent: bool = False
     feature_documents: bool = False
     feature_family: bool = False
     feature_health_devices: bool = False

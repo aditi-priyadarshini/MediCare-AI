@@ -226,7 +226,7 @@ def ai_pairs(body: PairsIn, request: Request, user: CurrentUser, db: DbDep):
     def ordered() -> list[PairOut]:
         return sorted(out.values(), key=_sort_key)
 
-    if not retrieval.ai_consent_granted(db, user):
+    if not retrieval.ai_consent_granted(db, user, request.app.state.ai_companies):
         return finish(
             "consent_required",
             "Allow AI use in Settings to check every pair with the AI. The reference-data "

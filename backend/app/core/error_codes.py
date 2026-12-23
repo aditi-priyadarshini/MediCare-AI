@@ -67,6 +67,8 @@ ERROR_CODES: dict[str, str] = {
     # AI
     "AI_NOT_CONFIGURED": "No AI model is connected to this server.",
     "AI_UNAVAILABLE": "Every configured AI model failed.",
+    "CONSENT_REQUIRED": "A permission is missing; details name the consent type.",
+    "CONSENT_TEXT_CHANGED": "The consent text changed since it was shown.",
     "AI_CONTEXT_CONSENT_REQUIRED": "The person has not allowed AI to use their records.",
     "IMAGE_NOT_AVAILABLE": "Questions about pictures are off on this server.",
     "SESSION_FULL": "The chat reached its message limit.",
