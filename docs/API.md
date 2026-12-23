@@ -422,3 +422,11 @@ A patient lets one named person see chosen parts of their information and, if th
 - `GET /appointments/{id}/documents`, and `PUT` or `DELETE /appointments/{id}/documents/{record_id}`, link stored health records to a visit. Nothing is copied, and taking a record off a visit keeps the record.
 - An open request also gets a reminder at 9 the morning before, which says whether the clinic knows of it or has confirmed. Both use the notification kind `appointment` and the consent for reminder emails; the email itself names nothing. They do not ring the phone or show a push message.
 - An installed Android app from before this version cannot show the new states and its appointments page fails. Set `ANDROID_MIN_VERSION` to a version that has them before switching this on.
+
+## 30. Reminder emails
+
+`GET` and `PUT /notifications/preferences`: `email_doses`, `email_supplies`, `email_appointments`, and `quiet_from` with `quiet_to` (wall-clock times in the time zone of the profile, both or none). `PUT` replaces all of them; what is left out goes back to its default.
+
+- They only choose among the emails. Consent to reminder emails stays separate, and `GET /notifications` always lists everything.
+- An email that falls into the quiet hours is sent when they end, unless the reminder was read by then. **Reminders to take a medicine are never held back.**
+- Phone calls and the reminders the Android app makes itself are not affected.

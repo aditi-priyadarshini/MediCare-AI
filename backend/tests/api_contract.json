@@ -1440,6 +1440,16 @@
    "total": "integer"
   }
  },
+ "GET /api/v1/notifications/preferences": {
+  "required": [],
+  "response": {
+   "email_appointments": "boolean",
+   "email_doses": "boolean",
+   "email_supplies": "boolean",
+   "quiet_from": "null|string",
+   "quiet_to": "null|string"
+  }
+ },
  "GET /api/v1/notifications/unread-count": {
   "required": [],
   "response": {}
@@ -4293,6 +4303,16 @@
    "include_conditions": "boolean",
    "include_contacts": "boolean",
    "include_medications": "boolean"
+  }
+ },
+ "PUT /api/v1/notifications/preferences": {
+  "required": [],
+  "response": {
+   "email_appointments": "boolean",
+   "email_doses": "boolean",
+   "email_supplies": "boolean",
+   "quiet_from": "null|string",
+   "quiet_to": "null|string"
   }
  },
  "PUT /api/v1/profile": {

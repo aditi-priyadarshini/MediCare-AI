@@ -13,7 +13,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import and_, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -29,7 +29,9 @@ from app.medications.models import (
     Medication,
     MedicationSchedule,
     Notification,
+    NotificationPreference,
 )
+from app.medications.preferences import to_email
 from app.patients.service import has_consent
 
 log = logging.getLogger("app.worker")
@@ -166,7 +168,18 @@ def send_emails(db: Session, now: datetime, email: EmailProvider, settings: Sett
             Notification.delivered_at.is_not(None),
             Notification.email_sent_at.is_(None),
             Notification.kind != "family_change",  # not a reminder, which is what they agreed to
-            Notification.due_at > now - EMAIL_RETRY_WINDOW,
+            or_(
+                Notification.due_at > now - EMAIL_RETRY_WINDOW,
+                # Held back by quiet hours, which last less than a day.
+                and_(
+                    Notification.due_at > now - timedelta(days=1) - EMAIL_RETRY_WINDOW,
+                    Notification.patient_user_id.in_(
+                        select(NotificationPreference.user_id).where(
+                            NotificationPreference.quiet_from.is_not(None)
+                        )
+                    ),
+                ),
+            ),
         )
     ).all()
     by_user: dict = defaultdict(list)
@@ -179,13 +192,19 @@ def send_emails(db: Session, now: datetime, email: EmailProvider, settings: Sett
             continue
         if not _has_email_consent(db, user_id):
             continue
+        prefs = db.scalar(
+            select(NotificationPreference).where(NotificationPreference.user_id == user_id)
+        )
+        items = to_email(items, prefs, svc.profile_timezone(db, user_id), now, EMAIL_RETRY_WINDOW)
+        if not items:
+            continue
         count = len(items)
         body = (
             f"You have {count} new reminder{'s' if count != 1 else ''} in MediCare AI.\n\n"
             f"Sign in to see {'them' if count != 1 else 'it'}: "
             f"{settings.frontend_base_url}/notifications\n\n"
             "You are receiving this because you turned on reminder emails. "
-            "You can turn them off in your account settings."
+            "You can turn them off or choose which ones you get in your account settings."
         )
         try:
             email.send(user.email, "You have a MediCare AI reminder", body)

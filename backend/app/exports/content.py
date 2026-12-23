@@ -8,7 +8,7 @@ import csv
 import html
 import io
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -41,6 +41,7 @@ TABLES: dict[str, str | tuple[str, str]] = {
     "dose_logs": "patient_user_id",
     "adverse_event_reports": "patient_user_id",
     "notifications": "patient_user_id",
+    "notification_preferences": "user_id",
     "reminder_calls": "patient_user_id",
     "appointments": "patient_user_id",
     "appointment_notes": "patient_user_id",
@@ -83,7 +84,7 @@ _HIDDEN = {
 def _plain(value):
     if isinstance(value, Decimal):
         return float(value)
-    if isinstance(value, datetime | date):
+    if isinstance(value, datetime | date | time):
         return value.isoformat()
     if isinstance(value, uuid.UUID):
         return str(value)

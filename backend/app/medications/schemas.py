@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -427,3 +427,23 @@ class NotificationOut(BaseModel):
     read_at: datetime | None
     dose_log_id: uuid.UUID | None
     medication_id: uuid.UUID | None
+
+
+class NotificationPreferences(BaseModel):
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
+    email_doses: bool = True
+    email_supplies: bool = True
+    email_appointments: bool = True
+    quiet_from: time | None = None
+    quiet_to: time | None = None
+
+    @model_validator(mode="after")
+    def _both_or_none(self):
+        if (self.quiet_from is None) != (self.quiet_to is None):
+            raise ValueError("Give both the start and the end of the quiet hours.")
+        for t in (self.quiet_from, self.quiet_to):
+            if t is not None and (t.tzinfo is not None or t.second or t.microsecond):
+                raise ValueError("Give the time as hours and minutes.")
+        if self.quiet_from is not None and self.quiet_from == self.quiet_to:
+            raise ValueError("The start and the end cannot be the same.")
+        return self

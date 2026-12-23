@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 from sqlalchemy import (
     Boolean,
@@ -12,6 +12,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    Time,
     UniqueConstraint,
     func,
     text,
@@ -275,4 +276,32 @@ class Notification(Base, TimestampMixin):
     )
     supply_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("medication_supplies.id", ondelete="RESTRICT"), index=True
+    )
+
+
+class NotificationPreference(Base):
+    """Which reminder emails a person wants, and when not to send them. No row means all of them
+    at any time. The list in the app is never cut down, and consent to emails stays separate."""
+
+    __tablename__ = "notification_preferences"
+    __table_args__ = (
+        CheckConstraint(
+            "(quiet_from IS NULL) = (quiet_to IS NULL) "
+            "AND (quiet_from IS NULL OR quiet_from <> quiet_to)",
+            name="quiet_hours_valid",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, unique=True
+    )
+    email_doses: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    email_supplies: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    email_appointments: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Wall-clock times in the time zone of the profile, as everywhere else for "today".
+    quiet_from: Mapped[time | None] = mapped_column(Time)
+    quiet_to: Mapped[time | None] = mapped_column(Time)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )
