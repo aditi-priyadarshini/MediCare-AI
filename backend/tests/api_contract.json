@@ -81,6 +81,12 @@
   ],
   "response": {}
  },
+ "DELETE /api/v1/vitals/{vital_id}": {
+  "required": [
+   "path:vital_id"
+  ],
+  "response": {}
+ },
  "GET /api/v1/admin/adverse-effects": {
   "required": [],
   "response": {
@@ -395,6 +401,24 @@
    "total.skipped": "integer",
    "total.taken": "integer",
    "unplanned_taken": "integer"
+  }
+ },
+ "GET /api/v1/analytics/vitals": {
+  "required": [
+   "query:kind"
+  ],
+  "response": {
+   "days": "integer",
+   "kind": "string",
+   "readings": "array<object>",
+   "readings[].diastolic": "null|number",
+   "readings[].id": "string",
+   "readings[].kind": "string",
+   "readings[].measured_at": "string",
+   "readings[].source": "string",
+   "readings[].value": "number",
+   "total": "integer",
+   "unit": "string"
   }
  },
  "GET /api/v1/appointments": {
@@ -4241,6 +4265,21 @@
    "recipient_name": "string",
    "revoked_at": "null|string",
    "status": "string"
+  }
+ },
+ "POST /api/v1/vitals": {
+  "required": [
+   "body:kind",
+   "body:measured_at",
+   "body:value"
+  ],
+  "response": {
+   "diastolic": "null|number",
+   "id": "string",
+   "kind": "string",
+   "measured_at": "string",
+   "source": "string",
+   "value": "number"
   }
  },
  "PUT /api/v1/admin/medicines/{medicine_id}/composition": {

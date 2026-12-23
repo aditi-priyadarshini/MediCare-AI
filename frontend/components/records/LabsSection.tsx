@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FlaskConical, Plus, ScanLine, Search, Info } from "lucide-react";
 import { useState } from "react";
 import { LabForm } from "@/components/records/LabForm";
@@ -12,6 +13,7 @@ import { Drawer } from "@/components/ui/Drawer";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/Toast";
+import { useFeatures } from "@/lib/features";
 import { useT } from "@/lib/i18n";
 import { Alert, Button, Card, EmptyState, Skeleton } from "@/components/ui/primitives";
 import { api, errorMessage } from "@/lib/api-client";
@@ -38,6 +40,7 @@ function ResultList({ items, showTest, onEdit, onRemove }: { items: LabResult[];
 
 export function LabsSection() {
   const { t } = useT();
+  const { analytics } = useFeatures();
   const { show } = useToast();
   const tests = useAsync(() => api<LabTestSummary[]>("/labs/tests"), []);
   const [view, setView] = useState<View>("test");
@@ -122,6 +125,11 @@ export function LabsSection() {
         Results are compared only with the range printed on your own lab report. MediCare AI does not interpret results or
         tell you whether a value is healthy. Talk to your doctor about what yours mean.
       </p>
+      {analytics && (
+        <Link href="/vitals" className="inline-flex min-h-control items-center font-semibold text-teal-700 underline">
+          Weight and blood pressure
+        </Link>
+      )}
 
       <Drawer
         open={scanning}

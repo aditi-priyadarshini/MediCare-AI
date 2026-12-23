@@ -33,6 +33,7 @@ from app.safety.router import router as safety_router
 from app.search.router import router as search_router
 from app.sharing.router import router as sharing_router
 from app.timeline.router import router as timeline_router
+from app.vitals.router import router as vitals_router
 
 api_v1 = APIRouter(prefix="/api/v1")
 api_v1.include_router(auth_router)
@@ -48,6 +49,7 @@ api_v1.include_router(medications_router)
 api_v1.include_router(timeline_router)
 api_v1.include_router(analytics_router)
 api_v1.include_router(preparation_router)
+api_v1.include_router(vitals_router)
 api_v1.include_router(search_router)
 api_v1.include_router(safety_router)
 api_v1.include_router(safety_personal_router)
