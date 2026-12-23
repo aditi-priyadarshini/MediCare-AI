@@ -43,6 +43,7 @@ android {
             // Without a keystore the release build is left unsigned; it is never signed with a debug key.
             if (keystorePath) signingConfig signingConfigs.release
             minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
