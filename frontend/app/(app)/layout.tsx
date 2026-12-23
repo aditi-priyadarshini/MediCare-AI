@@ -8,6 +8,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Unreachable } from "@/components/layout/Connection";
 import { Alert, Button, PageLoading } from "@/components/ui/primitives";
 import { useAuth } from "@/lib/auth-context";
+import { FeaturesProvider } from "@/lib/features";
 import { I18nProvider } from "@/lib/i18n";
 import { ProfileLoader, useProfile } from "@/lib/profile-context";
 
@@ -70,7 +71,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     >
       <LocaleBridge>
         <ReminderSync />
-        <OnboardingGate>{children}</OnboardingGate>
+        <FeaturesProvider>
+          <OnboardingGate>{children}</OnboardingGate>
+        </FeaturesProvider>
       </LocaleBridge>
     </ProfileLoader>
   );

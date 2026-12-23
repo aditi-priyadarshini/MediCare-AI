@@ -24,6 +24,7 @@ export const hi: Dictionary = {
 
   "nav.dashboard": "डैशबोर्ड",
   "nav.healthProfile": "स्वास्थ्य प्रोफ़ाइल",
+  "nav.timeline": "स्वास्थ्य टाइमलाइन",
   "nav.medicalRecords": "मेडिकल रिकॉर्ड",
   "nav.labResults": "लैब के नतीजे",
   "nav.medications": "दवाएँ",

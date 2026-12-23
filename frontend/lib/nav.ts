@@ -6,6 +6,7 @@ import {
   FileText,
   FlaskConical,
   HeartPulse,
+  History,
   LayoutDashboard,
   MapPin,
   MessageSquare,
@@ -20,6 +21,7 @@ import {
   ShieldAlert,
   type LucideIcon,
 } from "lucide-react";
+import type { Feature, Features } from "@/lib/features";
 import type { MessageKey } from "@/lib/i18n";
 
 /**
@@ -41,6 +43,8 @@ export interface NavRoute {
   shortLabel?: NavLabel;
   group: NavGroupId;
   adminOnly?: boolean;
+  /** Listed only while the server has this feature switched on. */
+  feature?: Feature;
   /** One of the four primary slots on the mobile bar (the fifth is "More"). */
   mobilePrimary?: boolean;
   /** Extra words the command palette matches, besides the label. */
@@ -59,6 +63,7 @@ export const NAV_ROUTES: NavRoute[] = [
   { href: "/dashboard", icon: LayoutDashboard, label: { key: "nav.dashboard" }, shortLabel: { key: "nav.home" }, group: "overview", mobilePrimary: true, keywords: ["home", "overview"] },
 
   { href: "/profile", icon: HeartPulse, label: { key: "nav.healthProfile" }, group: "health", keywords: ["profile", "allergies", "conditions", "emergency contacts", "consent"] },
+  { href: "/timeline", icon: History, label: { key: "nav.timeline" }, group: "health", feature: "timeline", keywords: ["history", "events", "past"] },
   { href: "/records", icon: FileText, label: { key: "nav.medicalRecords" }, shortLabel: { key: "nav.records" }, group: "health", mobilePrimary: true, keywords: ["documents", "reports", "upload"] },
   { href: "/labs", icon: FlaskConical, label: { key: "nav.labResults" }, group: "health", keywords: ["tests", "blood", "trends"] },
   { href: "/medications", icon: Pill, label: { key: "nav.medications" }, shortLabel: { key: "nav.medicines" }, group: "health", mobilePrimary: true, keywords: ["medicines", "doses", "reminders", "pills"] },
@@ -109,11 +114,12 @@ export const MOBILE_PRIMARY = NAV_ROUTES.filter((r) => r.mobilePrimary);
 
 export const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-export const routesFor = (isAdmin: boolean) => NAV_ROUTES.filter((r) => !r.adminOnly || isAdmin);
+export const routesFor = (isAdmin: boolean, features: Features = {}) =>
+  NAV_ROUTES.filter((r) => (!r.adminOnly || isAdmin) && (!r.feature || features[r.feature]));
 
-export function groupedRoutes(isAdmin: boolean) {
+export function groupedRoutes(isAdmin: boolean, features: Features = {}) {
   return NAV_GROUPS.filter((g) => !g.adminOnly || isAdmin)
-    .map((g) => ({ ...g, routes: routesFor(isAdmin).filter((r) => r.group === g.id) }))
+    .map((g) => ({ ...g, routes: routesFor(isAdmin, features).filter((r) => r.group === g.id) }))
     .filter((g) => g.routes.length > 0);
 }
 

@@ -24,6 +24,7 @@ export const or: Dictionary = {
 
   "nav.dashboard": "ଡ୍ୟାସବୋର୍ଡ",
   "nav.healthProfile": "ସ୍ୱାସ୍ଥ୍ୟ ପ୍ରୋଫାଇଲ",
+  "nav.timeline": "ସ୍ୱାସ୍ଥ୍ୟ ଟାଇମଲାଇନ",
   "nav.medicalRecords": "ମେଡିକାଲ ରେକର୍ଡ",
   "nav.labResults": "ଲ୍ୟାବ ଫଳାଫଳ",
   "nav.medications": "ଔଷଧ",

@@ -265,6 +265,9 @@ Accepted (V3 phase 1). `app/jobs/reminders.py` holds the round. The plain loop (
 ### ADR-019: Metrics are pulled, private and free of identities
 Accepted (V3 phase 1). `GET /metrics` serves Prometheus text on the backend port only (the web proxy forwards nothing but `/api/v1`), and answers 404 until `METRICS_TOKEN` is set. Labels are route templates, status codes and provider names. Worker health comes from the heartbeat table at scrape time, so the workers need no port. Consequence: counts restart with the process and are per process; run one backend process per scrape target. Tracing (OpenTelemetry) and the alert rules themselves are still to do and need a chosen monitoring host.
 
+### ADR-020: The health timeline is a query, not a table
+Accepted (V3 phase 2). `app/timeline/service.py` builds the timeline with one `UNION ALL` over the existing tables, limited to the patient's own rows. Nothing is copied, so corrections show at once and entries marked as errors disappear. Days are in the patient's timezone. If the date of an event is unknown, the day it was recorded is used and `date_basis` says `recorded`. Measured on a 2-core laptop with 5,000 events for one patient: p95 190 to 380 ms depending on the filter (target 500 ms), so the `health_events` table stays deferred. The list uses `limit` and `offset` like every other list, not the `page` parameter in spec 05 §7.1.
+
 ## 12. Operational requirements
 
 - `/health/live` and `/health/ready` endpoints.

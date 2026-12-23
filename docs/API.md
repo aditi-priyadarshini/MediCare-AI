@@ -289,3 +289,12 @@ Every version the Android app was built for keeps working: see `backend/tests/ap
 ## 16. Error codes
 
 Every code the API can return is listed with its meaning in `backend/app/core/error_codes.py`. The web client's typed copy, `frontend/lib/error-codes.ts`, is generated from it with `python -m app.scripts.error_codes`. A released code is never renamed, removed or reused.
+
+## 17. Health timeline (V3, behind `FEATURE_TIMELINE`)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /timeline` | The caller's own history, newest first. Filters: `from`, `to`, `category` (repeatable), `include_doses`, `q`, `limit`, `offset` |
+| `GET /timeline/{event_id}` | One event. The id is `{source}:{record id}`, as returned by the list |
+
+`date_basis` is `event` when `day` is when it happened, or `recorded` when that is unknown and `day` is when it was written down. Clients must show unknown `kind` values with a general label.

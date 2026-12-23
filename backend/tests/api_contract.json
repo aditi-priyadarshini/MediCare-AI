@@ -1503,6 +1503,45 @@
    "total": "integer"
   }
  },
+ "GET /api/v1/timeline": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].category": "string",
+   "items[].date_basis": "string",
+   "items[].day": "string",
+   "items[].detail": "null|string",
+   "items[].event_id": "string",
+   "items[].has_file": "boolean",
+   "items[].kind": "string",
+   "items[].occurred_at": "null|string",
+   "items[].resource_id": "string",
+   "items[].title": "string",
+   "items[].verification_status": "null|string",
+   "limit": "integer",
+   "offset": "integer",
+   "timezone": "string",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/timeline/{event_id}": {
+  "required": [
+   "path:event_id"
+  ],
+  "response": {
+   "category": "string",
+   "date_basis": "string",
+   "day": "string",
+   "detail": "null|string",
+   "event_id": "string",
+   "has_file": "boolean",
+   "kind": "string",
+   "occurred_at": "null|string",
+   "resource_id": "string",
+   "title": "string",
+   "verification_status": "null|string"
+  }
+ },
  "GET /health/live": {
   "required": [],
   "response": {}

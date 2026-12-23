@@ -9,6 +9,7 @@ import { Drawer } from "@/components/ui/Drawer";
 import { VoiceCommandBar } from "@/components/voice/VoiceCommandBar";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/cn";
+import { useFeatures } from "@/lib/features";
 import { useT } from "@/lib/i18n";
 import { groupedRoutes, isActive, labelText, MOBILE_PRIMARY } from "@/lib/nav";
 
@@ -16,6 +17,7 @@ import { groupedRoutes, isActive, labelText, MOBILE_PRIMARY } from "@/lib/nav";
 export function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useT();
   const pathname = usePathname();
+  const features = useFeatures();
   const router = useRouter();
   const { logout } = useAuth();
   const [open, setOpen] = useState(false);
@@ -51,7 +53,7 @@ export function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
 
       <Drawer open={open} onClose={() => setOpen(false)} title={t("nav.moreTitle")} closeLabel={t("nav.close")}>
         <nav aria-label={t("nav.moreTitle")} className="space-y-4">
-          {groupedRoutes(isAdmin).map((g) => (
+          {groupedRoutes(isAdmin, features).map((g) => (
             <div key={g.id} role="group" aria-label={labelText(g.label, t)}>
               <p className="eyebrow px-2 pb-1">{labelText(g.label, t)}</p>
               <ul>
