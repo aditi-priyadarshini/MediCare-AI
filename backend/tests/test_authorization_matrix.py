@@ -30,6 +30,7 @@ def settings(settings):
             "feature_search": True,
             "feature_documents": True,
             "feature_family": True,
+            "feature_analytics": True,
         }
     )
 

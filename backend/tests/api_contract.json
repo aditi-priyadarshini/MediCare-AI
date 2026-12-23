@@ -354,6 +354,32 @@
    "total": "integer"
   }
  },
+ "GET /api/v1/analytics/medication-adherence": {
+  "required": [],
+  "response": {
+   "date_from": "string",
+   "date_to": "string",
+   "days": "integer",
+   "days_with_doses": "integer",
+   "medicines": "array<object>",
+   "medicines[].display_name": "string",
+   "medicines[].medication_id": "string",
+   "medicines[].not_recorded": "integer",
+   "medicines[].planned": "integer",
+   "medicines[].skipped": "integer",
+   "medicines[].status": "string",
+   "medicines[].strength_text": "null|string",
+   "medicines[].taken": "integer",
+   "source": "string",
+   "timezone": "string",
+   "total": "object",
+   "total.not_recorded": "integer",
+   "total.planned": "integer",
+   "total.skipped": "integer",
+   "total.taken": "integer",
+   "unplanned_taken": "integer"
+  }
+ },
  "GET /api/v1/appointments": {
   "required": [],
   "response": {

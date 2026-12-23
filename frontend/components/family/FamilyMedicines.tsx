@@ -13,8 +13,7 @@ const STATUS = [
   { value: "paused", label: "Paused" },
   { value: "stopped", label: "Stopped" },
 ];
-const TEXTS = ["display_name", "strength_text", "dose_text", "instructions"] as const;
-type Draft = Record<(typeof TEXTS)[number] | "status", string>;
+type Draft = Record<"display_name" | "strength_text" | "dose_text" | "instructions" | "status", string>;
 const draftOf = (m: FamilyMedicine | null): Draft => ({
   display_name: m?.display_name ?? "",
   strength_text: m?.strength_text ?? "",
