@@ -50,13 +50,13 @@ function Event({ event, timezone, onOpenRecord, opening }: { event: TimelineEven
         </div>
       </div>
       {event.category === "documents" ? (
-        <Button variant="secondary" size="sm" loading={opening} aria-label={`Open ${title}`} onClick={() => onOpenRecord(event.resource_id)}>
+        <Button variant="secondary" size="sm" className="shrink-0 self-center" loading={opening} aria-label={`Open ${title}`} onClick={() => onOpenRecord(event.resource_id)}>
           Open
         </Button>
       ) : (
         href && (
-          <Link href={href} aria-label={`Go to ${title}, ${kindLabel(event.kind).toLowerCase()}`} className={buttonClass({ variant: "secondary", size: "sm" })}>
-            Go to
+          <Link href={href} aria-label={`View ${title}, ${kindLabel(event.kind).toLowerCase()}`} className={buttonClass({ variant: "secondary", size: "sm", className: "shrink-0 self-center" })}>
+            View
           </Link>
         )
       )}
