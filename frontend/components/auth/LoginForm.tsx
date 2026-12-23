@@ -6,7 +6,7 @@ import { useState } from "react";
 import { AuthHeading } from "@/components/auth/AuthHeading";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { Alert, Button, PasswordField, TextField } from "@/components/ui/primitives";
-import { ApiError, errorMessage, fieldErrors } from "@/lib/api-client";
+import { errorMessage, fieldErrors, hasCode } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { isEmail } from "@/lib/validation";
 
@@ -48,11 +48,11 @@ export function LoginForm() {
       router.replace(user.email_verified ? "/dashboard" : "/verify-email");
     } catch (err) {
       setBusy(false);
-      if (err instanceof ApiError && err.code === "MFA_REQUIRED") {
+      if (hasCode(err, "MFA_REQUIRED")) {
         setCodeStep(true);
         return;
       }
-      if (err instanceof ApiError && err.code === "MFA_INVALID") {
+      if (hasCode(err, "MFA_INVALID")) {
         setCode("");
         setErrors({ code: err.message });
         return;

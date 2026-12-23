@@ -16,7 +16,8 @@
 - Two-factor sign-in (authenticator app) is optional. `ADMIN_MFA_REQUIRED=true` makes it compulsory for the admin area; it is off by default. Rotating `SECRET_KEY` invalidates enrolled authenticators. There are no passkeys.
 - Administrators are created on the server (`create_admin`), not in the UI.
 - Backup and restore scripts exist (`deploy/backup.sh`, `deploy/restore.sh`), but **no backup has been restored on a real server yet**. CI restores a dump of an empty schema only.
-- Error tracking, metrics and alerting are not set up. There are structured logs, health endpoints and the admin System page.
+- **Nobody is alerted when something breaks.** The backend offers metrics (`/metrics`, needs `METRICS_TOKEN`), but no scraper, alert rules, tracing or error tracking are set up. There are structured logs, health endpoints and the admin System page.
+- The job queue (`QUEUE_REMINDERS`) is off by default and has no service in the production compose file yet.
 - `npm audit` reports moderate issues in development tooling (ESLint chain); none ship in the production build.
 
 ## Product

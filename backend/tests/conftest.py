@@ -49,15 +49,12 @@ def _migrated_database():
 @pytest.fixture(autouse=True)
 def _clean_tables():
     engine = create_engine(TEST_DB_URL)
-    # Only tables that hold rows: truncating every empty table costs more than most tests.
-    filled = " UNION ALL ".join(
-        f"SELECT '{t.name}' WHERE EXISTS (SELECT 1 FROM {t.name})"  # noqa: S608 - our own tables
-        for t in Base.metadata.sorted_tables
-    )
+    # DELETE, not TRUNCATE: with this many tables a TRUNCATE costs more than most tests. The
+    # replica role skips foreign keys and the append-only audit trigger, for this transaction only.
     with engine.begin() as conn:
-        names = ", ".join(conn.scalars(text(filled)))
-        if names:
-            conn.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+        conn.execute(text("SET LOCAL session_replication_role = replica"))
+        for table in Base.metadata.sorted_tables:
+            conn.execute(table.delete())
     engine.dispose()
     yield
 

@@ -7,7 +7,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Pagination } from "@/components/ui/Pagination";
 import { Alert, Button, Card, PasswordField, Skeleton, TextField } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { ApiError, api, errorMessage, fieldErrors } from "@/lib/api-client";
+import { api, errorMessage, fieldErrors, hasCode } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { useAsync } from "@/lib/hooks";
 import { activityLabel, type ActivityRow, type MfaStatus, type SessionRow } from "@/lib/security";
@@ -163,7 +163,7 @@ function ChangePassword() {
       setCurrent("");
       setNext("");
     } catch (err) {
-      if (err instanceof ApiError && err.code === "REAUTH_FAILED") setErrors({ current_password: err.message });
+      if (hasCode(err, "REAUTH_FAILED")) setErrors({ current_password: err.message });
       else {
         setErrors(fieldErrors(err));
         setFormError(errorMessage(err));
