@@ -7,7 +7,13 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
 
-PERMISSIONS = ("view_profile", "view_medications", "view_records", "view_appointments")
+PERMISSIONS = (
+    "view_profile",
+    "view_medications",
+    "manage_medications",
+    "view_records",
+    "view_appointments",
+)
 
 
 class CaregiverGrant(Base):
@@ -63,7 +69,7 @@ class CaregiverAccessLog(Base):
 
     __tablename__ = "caregiver_access_logs"
     __table_args__ = (
-        CheckConstraint("action IN ('viewed','blocked')", name="action_valid"),
+        CheckConstraint("action IN ('viewed','blocked','changed')", name="action_valid"),
         Index("ix_caregiver_access_logs_patient_created", "patient_user_id", "created_at"),
     )
 

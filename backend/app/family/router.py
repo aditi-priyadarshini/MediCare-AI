@@ -27,12 +27,18 @@ from app.family.schemas import (
     AppointmentLine,
     CaregiverView,
     FamilyAccessOut,
+    FamilyMedicineIn,
+    FamilyMedicineOut,
+    FamilyMedicinePatch,
     GrantGiven,
     GrantIn,
     GrantReceived,
     GrantsOut,
 )
 from app.identity.models import User
+from app.medications import service as medicines
+from app.medications.models import Medication, Notification
+from app.medications.router import MAX_MEDICATIONS, apply_medication_changes
 from app.patients import consent_texts as texts
 from app.patients.models import PatientProfile
 from app.patients.schemas import ConsentTextOut
@@ -50,6 +56,7 @@ CONSENT = "caregiver_grant"
 SEES = {  # permission -> parts of the shared summary
     "view_profile": ["profile", "conditions", "allergies"],
     "view_medications": ["medications"],
+    "manage_medications": [],
     "view_records": ["labs", "records"],
     "view_appointments": [],
 }
@@ -279,9 +286,114 @@ def look(patient_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
         appointments=appointments,
     )
     for p in allowed:
+        if p == "manage_medications":  # nothing of its own to see
+            continue
         access.log(db, grant, user.id, p, "viewed")
     db.commit()
     return out
+
+
+# ------------------------------------------------------------------ medicines of the patient
+_LABEL = {
+    "display_name": "name",
+    "strength_text": "strength",
+    "dose_text": "dose",
+    "instructions": "directions",
+    "status": "status",
+}
+
+
+def _tell_patient(db: Session, grant: CaregiverGrant, med: Medication, text_: str) -> None:
+    """In the app only: what changed, from what to what, so the patient can undo it."""
+    at = now()
+    db.add(
+        Notification(
+            patient_user_id=grant.patient_user_id,
+            kind="family_change",
+            dedupe_key=f"family:{uuid.uuid4()}",
+            title=f"{grant.caregiver_name} changed your medicines",
+            body=text_,
+            due_at=at,
+            delivered_at=at,
+            medication_id=med.id,
+        )
+    )
+
+
+@router.get("/patients/{patient_id}/medications", response_model=list[FamilyMedicineOut])
+def list_medicines(patient_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
+    """For changing them. Stopped ones too, so that a stop can be undone."""
+    enforce(request, "family-view", str(user.id), 60, 60)
+    grant = access.require(db, patient_id, user, "manage_medications")
+    rows = db.scalars(
+        select(Medication)
+        .where(Medication.patient_user_id == patient_id, Medication.status != "entered_in_error")
+        .order_by(func.lower(Medication.display_name), Medication.created_at)
+    ).all()
+    out = [FamilyMedicineOut.model_validate(r) for r in rows]
+    access.log(db, grant, user.id, "view_medications", "viewed")
+    db.commit()
+    return out
+
+
+@router.post(
+    "/patients/{patient_id}/medications", response_model=FamilyMedicineOut, status_code=201
+)
+def add_medicine(
+    patient_id: uuid.UUID, body: FamilyMedicineIn, request: Request, user: CurrentUser, db: DbDep
+):
+    enforce(request, "family-change", str(user.id), 30, 600)
+    grant = access.require(db, patient_id, user, "manage_medications")
+    if medicines.count_for(db, Medication, patient_id) >= MAX_MEDICATIONS:
+        raise AppError(409, "LIMIT_REACHED", f"You can track up to {MAX_MEDICATIONS} medications.")
+    med = Medication(patient_user_id=patient_id, **body.model_dump())
+    db.add(med)
+    db.flush()
+    name = " ".join(filter(None, (med.display_name, med.strength_text)))
+    _tell_patient(db, grant, med, f"Added {name}. If this is wrong, stop it under Medicines.")
+    access.log(db, grant, user.id, "manage_medications", "changed", med.id)
+    record(db, "family.medication_create", request, user.id, "medication", med.id)
+    db.commit()
+    return med
+
+
+@router.patch(
+    "/patients/{patient_id}/medications/{medication_id}", response_model=FamilyMedicineOut
+)
+def change_medicine(
+    patient_id: uuid.UUID,
+    medication_id: uuid.UUID,
+    body: FamilyMedicinePatch,
+    request: Request,
+    user: CurrentUser,
+    db: DbDep,
+):
+    enforce(request, "family-change", str(user.id), 30, 600)
+    grant = access.require(db, patient_id, user, "manage_medications")
+    med = db.scalar(
+        select(Medication)
+        .where(
+            Medication.id == medication_id,
+            Medication.patient_user_id == patient_id,
+            Medication.status != "entered_in_error",
+        )
+        .with_for_update()
+    )
+    if med is None:
+        raise _not_found()
+    data = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v != getattr(med, k)}
+    if not data:
+        return med
+    old_name = med.display_name
+    before = {k: getattr(med, k) for k in data}
+    apply_medication_changes(db, med, data)
+    lines = [f"{_LABEL[k]} from “{before[k] or 'empty'}” to “{data[k] or 'empty'}”" for k in data]
+    _tell_patient(db, grant, med, f"{old_name}: {'; '.join(lines)}.")
+    access.log(db, grant, user.id, "manage_medications", "changed", med.id)
+    record(db, "family.medication_update", request, user.id, "medication", med.id,
+           {"fields": sorted(data)})  # fmt: skip
+    db.commit()
+    return med
 
 
 @router.get("/access-logs", response_model=Page[FamilyAccessOut])
@@ -289,8 +401,9 @@ def who_looked(user: CurrentUser, db: DbDep, page: PageDep):
     """For the patient: every time somebody looked, or was stopped."""
     mine = CaregiverAccessLog.patient_user_id == user.id
     rows = db.execute(
-        select(CaregiverAccessLog, CaregiverGrant.caregiver_name)
+        select(CaregiverAccessLog, CaregiverGrant.caregiver_name, Medication.display_name)
         .join(CaregiverGrant, CaregiverGrant.id == CaregiverAccessLog.grant_id)
+        .outerjoin(Medication, Medication.id == CaregiverAccessLog.resource_id)
         .where(mine)
         .order_by(CaregiverAccessLog.created_at.desc(), CaregiverAccessLog.id)
         .limit(page.limit)
@@ -303,9 +416,10 @@ def who_looked(user: CurrentUser, db: DbDep, page: PageDep):
                 caregiver_name=name,
                 resource_type=r.resource_type,
                 action=r.action,
+                medicine=medicine,
                 created_at=r.created_at,
             )
-            for r, name in rows
+            for r, name, medicine in rows
         ],
         "total": db.scalar(select(func.count()).select_from(CaregiverAccessLog).where(mine)) or 0,
         "limit": page.limit,

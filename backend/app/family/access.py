@@ -23,7 +23,14 @@ def status(grant: CaregiverGrant, at: datetime | None = None) -> str:
     return "active" if grant.accepted_at is not None else "waiting"
 
 
-def log(db: Session, grant: CaregiverGrant, actor_id: uuid.UUID, what: str, action: str) -> None:
+def log(
+    db: Session,
+    grant: CaregiverGrant,
+    actor_id: uuid.UUID,
+    what: str,
+    action: str,
+    resource_id: uuid.UUID | None = None,
+) -> None:
     """The caller commits, together with (never after) handing out the data."""
     db.add(
         CaregiverAccessLog(
@@ -31,6 +38,7 @@ def log(db: Session, grant: CaregiverGrant, actor_id: uuid.UUID, what: str, acti
             actor_user_id=actor_id,
             grant_id=grant.id,
             resource_type=what,
+            resource_id=resource_id,
             action=action,
         )
     )

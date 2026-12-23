@@ -2,12 +2,24 @@ import uuid
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
+from app.medications.schemas import _clean, _squash
 from app.patients.schemas import ConsentTextOut
 from app.sharing.schemas import SharedSummary
 
-Permission = Literal["view_profile", "view_medications", "view_records", "view_appointments"]
+Permission = Literal[
+    "view_profile", "view_medications", "manage_medications", "view_records", "view_appointments"
+]
 GrantStatus = Literal["waiting", "active", "expired", "ended"]
 
 
@@ -18,9 +30,15 @@ class GrantIn(BaseModel):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
     ]
     caregiver_email: EmailStr
-    permissions: Annotated[list[Permission], Field(min_length=1, max_length=4)]
+    permissions: Annotated[list[Permission], Field(min_length=1, max_length=5)]
     expires_in_days: Annotated[int, Field(ge=1, le=730)] | None = None  # None: until stopped
     text_hash: Annotated[str, Field(min_length=64, max_length=64)]  # the consent text shown
+
+    @model_validator(mode="after")
+    def _see_before_change(self):
+        if "manage_medications" in self.permissions and "view_medications" not in self.permissions:
+            raise ValueError("Someone who changes medicines must also be able to see them.")
+        return self
 
 
 class GrantGiven(BaseModel):
@@ -70,5 +88,50 @@ class FamilyAccessOut(BaseModel):
     id: uuid.UUID
     caregiver_name: str
     resource_type: str
-    action: Literal["viewed", "blocked"]
+    action: Literal["viewed", "blocked", "changed"]
+    medicine: str | None  # which one, for "changed"
     created_at: datetime
+
+
+# What a caregiver may touch, with the limits and clean-up of the patient's own form. Not:
+# prescriptions, dates, stock, reminders, doses, or the private reason.
+class _MedicineText(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    strength_text: str | None = Field(default=None, max_length=64)
+    dose_text: str | None = Field(default=None, max_length=120)
+    instructions: str | None = Field(default=None, max_length=1000)
+
+    _tidy = field_validator("strength_text", "dose_text", "instructions")(_clean)
+
+
+def _name(v: str) -> str:
+    v = _squash(v)
+    if not v:
+        raise ValueError("Medication name is required.")
+    return v
+
+
+MedicineName = Annotated[str, Field(min_length=1, max_length=120), AfterValidator(_name)]
+
+
+class FamilyMedicineIn(_MedicineText):
+    display_name: MedicineName
+
+
+class FamilyMedicinePatch(_MedicineText):
+    """Only the fields that are sent change. A name or status cannot be emptied."""
+
+    display_name: MedicineName = ""
+    status: Literal["active", "paused", "stopped"] = "active"
+
+
+class FamilyMedicineOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    display_name: str
+    strength_text: str | None
+    dose_text: str | None
+    instructions: str | None
+    status: Literal["active", "paused", "stopped"]

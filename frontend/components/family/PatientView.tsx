@@ -1,5 +1,6 @@
 "use client";
 
+import { FamilyMedicines } from "@/components/family/FamilyMedicines";
 import { SharedSummaryView } from "@/components/sharing/SharedSummaryView";
 import { Alert, PageLoading } from "@/components/ui/primitives";
 import { api, errorMessage } from "@/lib/api-client";
@@ -17,13 +18,15 @@ export function PatientView({ patientId }: { patientId: string }) {
     );
   }
   if (!view.data) return <PageLoading label="Loading their information" />;
-  const { patient_name, appointments, summary, timezone } = view.data;
+  const { patient_name, appointments, summary, timezone, permissions } = view.data;
+  const canChange = permissions.includes("manage_medications");
   return (
     <div className="space-y-5">
       <p className="rounded-lg bg-info-100 p-3 text-sm text-info-700">
-        This is <strong>{patient_name}</strong>’s information, not yours. You can look but not change it. They can see that you looked.
+        This is <strong>{patient_name}</strong>’s information, not yours. {canChange ? "You can change only their medicines, and they are told each time." : "You can look but not change it."} They can see that you looked.
       </p>
       <SharedSummaryView summary={summary} />
+      {canChange && <FamilyMedicines patientId={patientId} patientName={patient_name} onChanged={() => void view.reload()} />}
       {appointments && (
         <section aria-label="Appointments" className="space-y-2">
           <h3 className="text-sm font-semibold uppercase tracking-wide text-ink-soft">Appointments</h3>

@@ -30,7 +30,7 @@ function AccessLog({ version }: { version: number }) {
   return (
     <Card aria-labelledby="family-log-h" className="space-y-3">
       <h2 id="family-log-h" className="text-lg font-semibold text-ink">
-        Who looked
+        What they did
       </h2>
       {log.error ? (
         <p className="text-sm text-danger-700">Could not load this list. Try again later.</p>
@@ -46,7 +46,9 @@ function AccessLog({ version }: { version: number }) {
                 <time dateTime={r.created_at} className="block text-ink-soft sm:inline sm:pr-3">
                   {new Date(r.created_at).toLocaleString()}
                 </time>
-                {r.caregiver_name} {r.action === "viewed" ? "looked at" : "was stopped from seeing"}: {permissionLabel(r.resource_type)}
+                {r.action === "changed"
+                  ? `${r.caregiver_name} changed: ${r.medicine ?? "a medicine"}`
+                  : `${r.caregiver_name} ${r.action === "viewed" ? "looked at" : "was stopped from opening"}: ${permissionLabel(r.resource_type)}`}
               </li>
             ))}
           </ul>

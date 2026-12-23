@@ -24,7 +24,9 @@ from app.core.db import Base, TimestampMixin
 MEDICATION_STATUSES = ("active", "paused", "stopped", "entered_in_error")
 MEDICATION_BASES = ("prescribed", "self_reported")
 DOSE_STATUSES = ("pending", "taken", "skipped")
-NOTIFICATION_KINDS = ("dose_due", "refill_soon", "out_of_stock", "expiring_soon", "expired")
+NOTIFICATION_KINDS = (
+    "dose_due", "refill_soon", "out_of_stock", "expiring_soon", "expired", "family_change",
+)  # fmt: skip
 
 _VERIFICATION = (
     "verification_status IN ('patient_reported','clinician_confirmed','imported','unverified')"
@@ -241,7 +243,8 @@ class Notification(Base, TimestampMixin):
     __tablename__ = "notifications"
     __table_args__ = (
         CheckConstraint(
-            "kind IN ('dose_due','refill_soon','out_of_stock','expiring_soon','expired')",
+            "kind IN ('dose_due','refill_soon','out_of_stock','expiring_soon','expired',"
+            "'family_change')",
             name="kind_valid",
         ),
         UniqueConstraint("patient_user_id", "dedupe_key", name="uq_notifications_dedupe"),

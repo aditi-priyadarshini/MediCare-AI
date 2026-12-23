@@ -227,6 +227,33 @@ CATALOGUE: dict[str, tuple[Version, ...]] = {
                 ),
             },
         ),
+        # Now also covers changing medicines.
+        Version(
+            "2026-12-23.2",
+            {
+                "en": (
+                    "I agree that this person gets the access I ticked",
+                    "They see it in their own account, as it is now and as it changes, after they "
+                    "accept. If I ticked it, they can also add, change and stop my medicines; I am "
+                    "told each time. You can see when they looked and end this any time. What they "
+                    "have already seen cannot be taken back.",
+                ),
+                "hi": (
+                    "मैं सहमत हूँ कि इस व्यक्ति को मेरी चुनी हुई पहुँच मिले",
+                    "स्वीकार करने के बाद वे इसे अपने खाते में देखते हैं, अभी की और आगे बदलने वाली जानकारी भी। "
+                    "यदि मैंने चुना है, तो वे मेरी दवाइयाँ जोड़, बदल और बंद भी कर सकते हैं; हर बार मुझे बताया "
+                    "जाता है। आप देख सकते हैं कि उन्होंने कब देखा और इसे कभी भी बंद कर सकते हैं। जो वे देख "
+                    "चुके हैं, उसे वापस नहीं लिया जा सकता।",
+                ),
+                "or": (
+                    "ମୁଁ ବାଛିଥିବା ଅନୁମତି ଏହି ବ୍ୟକ୍ତିଙ୍କୁ ଦେବାକୁ ମୁଁ ସହମତ",
+                    "ଗ୍ରହଣ କରିବା ପରେ ସେ ଏହାକୁ ନିଜ ଖାତାରେ ଦେଖନ୍ତି, ଏବର ଏବଂ ପରେ ବଦଳୁଥିବା ସୂଚନା ମଧ୍ୟ। "
+                    "ମୁଁ ବାଛିଥିଲେ ସେ ମୋ ଔଷଧ ଯୋଡ଼ି, ବଦଳାଇ ଓ ବନ୍ଦ ମଧ୍ୟ କରିପାରିବେ; ପ୍ରତ୍ୟେକ ଥର ମୋତେ ଜଣାଯାଏ। "
+                    "ସେ କେବେ ଦେଖିଲେ ଆପଣ ଜାଣିପାରିବେ ଏବଂ ଯେକୌଣସି ସମୟରେ ଏହାକୁ ବନ୍ଦ କରିପାରିବେ। ସେ ଦେଖିସାରିଥିବା "
+                    "ସୂଚନା ଫେରାଇ ନିଆଯାଇପାରିବ ନାହିଁ।",
+                ),
+            },
+        ),
     ),
 }
 

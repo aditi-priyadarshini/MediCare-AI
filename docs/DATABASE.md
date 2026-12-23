@@ -531,6 +531,9 @@ CI undoes and re-applies the newest migration, and restores a dump into an empty
 - `caregiver_grants`: `id, patient_user_id, caregiver_name, caregiver_email, caregiver_user_id, permissions (JSONB), granted_by, expires_at, accepted_at, revoked_at, revoked_by, created_at`. One open grant per patient and address (partial unique index). `caregiver_user_id` is set only on acceptance.
 - `caregiver_access_logs`: `id, patient_user_id, actor_user_id, grant_id, resource_type, resource_id, action (viewed, blocked), created_at`. Append-only by trigger; no health content.
 
+### Caregivers changing medicines (migration 0018)
+- `caregiver_access_logs.action` also allows `changed`; `resource_id` is then the medicine. `notifications.kind` also allows `family_change`.
+
 ### Document reading (migration 0016)
 - `document_processing_jobs`: `id, patient_user_id, record_id, file_sha256, status, method, extracted_fields (JSONB), error_code, completed_at`, timestamps. At most one job in progress per record.
 - `document_extraction_reviews`: `id, job_id (unique), reviewer_user_id, corrected_fields (JSONB), review_status, reviewed_at`, timestamps.

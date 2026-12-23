@@ -263,7 +263,7 @@ export interface MedAlert {
 
 export interface AppNotification {
   id: string;
-  kind: "dose_due" | AlertKind;
+  kind: "dose_due" | "family_change" | AlertKind;
   title: string;
   body: string;
   due_at: string;
