@@ -534,6 +534,9 @@ CI undoes and re-applies the newest migration, and restores a dump into an empty
 ### Caregivers changing medicines (migration 0018)
 - `caregiver_access_logs.action` also allows `changed`; `resource_id` is then the medicine. `notifications.kind` also allows `family_change`.
 
+### Purchases (migration 0019)
+- `medication_supplies` gained optional `seller` and `price_paid_inr` (not negative).
+
 ### Document reading (migration 0016)
 - `document_processing_jobs`: `id, patient_user_id, record_id, file_sha256, status, method, extracted_fields (JSONB), error_code, completed_at`, timestamps. At most one job in progress per record.
 - `document_extraction_reviews`: `id, job_id (unique), reviewer_user_id, corrected_fields (JSONB), review_status, reviewed_at`, timestamps.

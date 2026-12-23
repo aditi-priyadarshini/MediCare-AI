@@ -383,3 +383,8 @@ A patient lets one named person see chosen parts of their information and, if th
 - Days are the patient's own (`timezone`), today included. A dose counts once it was marked, or an hour after its time.
 - `days_with_doses` is the coverage: on how many of the days anything was planned. Doses without a reminder time are only in `unplanned_taken`.
 - Medicines marked as entered by mistake are left out.
+
+## 25. Purchases
+
+- A supply also takes `seller` and `price_paid_inr` (for the whole pack, in rupees). `received_on` is shown as "Bought on". All three are optional.
+- `GET /medications/purchases` lists every pack, newest first, used up and thrown away ones too; packs or medicines entered by mistake are left out. `sum_paid_inr` covers all of them, not only the page, and `without_price` says how many have no price in that sum.

@@ -7,11 +7,11 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Alert, Button, EmptyState, Skeleton, TextField } from "@/components/ui/primitives";
 import { api, errorMessage, fieldErrors } from "@/lib/api-client";
 import { useAsync } from "@/lib/hooks";
-import { formatDate, parseNumber } from "@/lib/records";
+import { formatDate, parseNumber, todayISO } from "@/lib/records";
 import type { Medication, Supply } from "@/lib/types";
 
 function SupplyForm({ med, onDone }: { med: Medication; onDone: () => void }) {
-  const [form, setForm] = useState({ lot: "", maker: "", expiry: "", qty: "", unit: "" });
+  const [form, setForm] = useState({ lot: "", maker: "", expiry: "", qty: "", unit: "", bought: "", seller: "", price: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -22,6 +22,8 @@ function SupplyForm({ med, onDone }: { med: Medication; onDone: () => void }) {
     const qty = parseNumber(form.qty);
     const next: Record<string, string> = {};
     if (qty === null || Number.isNaN(qty) || qty <= 0) next.quantity_initial = "Enter how many you have, such as 30.";
+    const price = parseNumber(form.price);
+    if (price !== null && (Number.isNaN(price) || price < 0)) next.price_paid_inr = "Enter an amount, such as 120.50, or leave it empty.";
     setErrors(next);
     setFailure(null);
     if (Object.keys(next).length) return;
@@ -35,6 +37,9 @@ function SupplyForm({ med, onDone }: { med: Medication; onDone: () => void }) {
           expiry_date: form.expiry || null,
           quantity_initial: qty,
           unit: form.unit.trim() || null,
+          received_on: form.bought || null,
+          seller: form.seller.trim() || null,
+          price_paid_inr: price,
         },
       });
       onDone();
@@ -54,6 +59,11 @@ function SupplyForm({ med, onDone }: { med: Medication; onDone: () => void }) {
       <TextField label="Batch or lot number" optional value={form.lot} onChange={(e) => set("lot", e.target.value)} maxLength={64} hint="Printed on the pack" />
       <div className="sm:col-span-2">
         <TextField label="Maker" optional value={form.maker} onChange={(e) => set("maker", e.target.value)} maxLength={200} />
+      </div>
+      <TextField label="Bought on" optional type="date" max={todayISO()} value={form.bought} onChange={(e) => set("bought", e.target.value)} error={errors.received_on} />
+      <TextField label="Price paid (₹)" optional inputMode="decimal" value={form.price} onChange={(e) => set("price", e.target.value)} error={errors.price_paid_inr} hint="For the whole pack" />
+      <div className="sm:col-span-2">
+        <TextField label="Bought from" optional value={form.seller} onChange={(e) => set("seller", e.target.value)} maxLength={200} error={errors.seller} />
       </div>
       {failure && (
         <div className="sm:col-span-2">

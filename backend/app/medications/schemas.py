@@ -289,12 +289,14 @@ class SupplyIn(BaseModel):
     expiry_date: date | None = None
     received_on: date | None = None
     unit: str | None = Field(default=None, max_length=16)
+    seller: str | None = Field(default=None, max_length=200)
+    price_paid_inr: float | None = Field(default=None, ge=0, le=10_000_000, allow_inf_nan=False)
     quantity_initial: float = Field(gt=0, le=100000)
     quantity_remaining: float | None = Field(default=None, ge=0, le=100000)
 
     _dates = field_validator("expiry_date")(_sane_date)
     _received = field_validator("received_on")(_not_future)
-    _clean_text = field_validator("lot_number", "manufacturer", "unit")(_clean)
+    _clean_text = field_validator("lot_number", "manufacturer", "unit", "seller")(_clean)
 
 
 class SupplyPatch(BaseModel):
@@ -304,12 +306,14 @@ class SupplyPatch(BaseModel):
     expiry_date: date | None = None
     received_on: date | None = None
     unit: str | None = Field(default=None, max_length=16)
+    seller: str | None = Field(default=None, max_length=200)
+    price_paid_inr: float | None = Field(default=None, ge=0, le=10_000_000, allow_inf_nan=False)
     quantity_remaining: float | None = Field(default=None, ge=0, le=100000)
     status: SupplyStatus | None = None
 
     _dates = field_validator("expiry_date")(_sane_date)
     _received = field_validator("received_on")(_not_future)
-    _clean_text = field_validator("lot_number", "manufacturer", "unit")(_clean)
+    _clean_text = field_validator("lot_number", "manufacturer", "unit", "seller")(_clean)
 
 
 class SupplyOut(BaseModel):
@@ -324,6 +328,30 @@ class SupplyOut(BaseModel):
     quantity_initial: float
     quantity_remaining: float
     status: SupplyStatus
+    seller: str | None
+    price_paid_inr: float | None
+
+
+class PurchaseOut(BaseModel):
+    id: uuid.UUID
+    medication_id: uuid.UUID
+    medication_name: str
+    strength_text: str | None
+    bought_on: date | None  # None: the date was not entered; those come last
+    quantity: float
+    unit: str | None
+    seller: str | None
+    price_paid_inr: float | None
+
+
+class PurchasesOut(BaseModel):
+    items: list[PurchaseOut]
+    total: int
+    limit: int
+    offset: int
+    # Over all purchases, not only this page.
+    sum_paid_inr: float
+    without_price: int
 
 
 # --------------------------------------------------------------------------------- doses

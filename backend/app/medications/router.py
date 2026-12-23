@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, Response
-from sqlalchemy import func, select, update
+from sqlalchemy import and_, func, select, update
 from sqlalchemy.orm import Session
 
 from app.api.deps import AdminUser, CurrentUser, DbDep
@@ -38,6 +38,8 @@ from app.medications.schemas import (
     PrescriptionIn,
     PrescriptionOut,
     PrescriptionPatch,
+    PurchaseOut,
+    PurchasesOut,
     ScheduleIn,
     ScheduleOut,
     SchedulePatch,
@@ -247,6 +249,59 @@ def create_medication(body: MedicationIn, request: Request, user: CurrentUser, d
     _audit(db, "medication.create", request, user, "medication", row.id)
     db.commit()
     return row
+
+
+@router.get("/medications/purchases", response_model=PurchasesOut)
+def list_purchases(user: CurrentUser, db: DbDep, params: PageDep):
+    """Every pack ever added, used up and thrown away ones too. Mistakes are left out."""
+    mine = and_(
+        MedicationSupply.patient_user_id == user.id,
+        MedicationSupply.status != "entered_in_error",
+        Medication.status != "entered_in_error",
+    )
+    joined = Medication.id == MedicationSupply.medication_id
+    total, paid, priced = db.execute(
+        select(
+            func.count(MedicationSupply.id),
+            func.coalesce(func.sum(MedicationSupply.price_paid_inr), 0),
+            func.count(MedicationSupply.price_paid_inr),
+        )
+        .join(Medication, joined)
+        .where(mine)
+    ).one()
+    rows = db.execute(
+        select(MedicationSupply, Medication.display_name, Medication.strength_text)
+        .join(Medication, joined)
+        .where(mine)
+        .order_by(
+            MedicationSupply.received_on.desc().nulls_last(),
+            MedicationSupply.created_at.desc(),
+            MedicationSupply.id,
+        )
+        .limit(params.limit)
+        .offset(params.offset)
+    ).all()
+    return PurchasesOut(
+        items=[
+            PurchaseOut(
+                id=s.id,
+                medication_id=s.medication_id,
+                medication_name=name,
+                strength_text=strength,
+                bought_on=s.received_on,
+                quantity=s.quantity_initial,
+                unit=s.unit,
+                seller=s.seller,
+                price_paid_inr=s.price_paid_inr,
+            )
+            for s, name, strength in rows
+        ],
+        total=total,
+        limit=params.limit,
+        offset=params.offset,
+        sum_paid_inr=paid,
+        without_price=total - priced,
+    )
 
 
 @router.get("/medications/{medication_id}", response_model=MedicationOut)
