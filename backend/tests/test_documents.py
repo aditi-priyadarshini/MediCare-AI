@@ -385,3 +385,33 @@ def test_an_enormous_photo_is_refused(alice, app):
     rid = document(alice, data=raw.getvalue())
     app.state.settings.scan_max_pixels = 1000
     assert alice.get(f"/documents/{rid}/preview").status_code == 422
+
+
+# ------------------------------------------------------------------- compared with the current list
+@pytest.mark.parametrize(
+    ("strengths", "expected"),
+    [
+        (["500 MG"], (True, ["500 MG"], False)),
+        (["850 mg"], (True, ["850 mg"], True)),
+        (["500 mcg"], (True, ["500 mcg"], True)),  # another unit is another strength
+        ([None], (True, [], None)),  # cannot be compared
+        (["850 mg", "500mg"], (True, ["850 mg", "500mg"], False)),  # takes both
+        (["850 mg", None], (True, ["850 mg"], None)),
+        ([], (False, [], None)),
+    ],
+)
+def test_a_different_strength_is_pointed_out(alice, strengths, expected):
+    for s in strengths:
+        alice.post("/medications", json={"display_name": "metformin", "strength_text": s})
+    med = read(alice, document(alice, RX))["draft"]["medicines"][0]
+    assert med["display_name"] == "Metformin" and med["strength_text"] == "500 mg"
+    assert (med["already_listed"], med["listed_strengths"], med["strength_differs"]) == expected
+
+
+def test_current_medicines_missing_from_a_prescription(alice, bob):
+    alice.post("/medications", json={"display_name": "Aspirin"})
+    alice.post("/medications", json={"display_name": "Metformin"})
+    old = alice.post("/medications", json={"display_name": "Old one"}).json()["id"]
+    alice.patch(f"/medications/{old}", json={"status": "stopped"})
+    bob.post("/medications", json={"display_name": "Insulin"})
+    assert read(alice, document(alice, RX))["draft"]["not_on_document"] == ["Aspirin"]

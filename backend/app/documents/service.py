@@ -13,6 +13,7 @@ from app.core.config import Settings
 from app.core.storage import LocalFileStore
 from app.documents.models import DocumentJob
 from app.documents.parse import read_fields
+from app.documents.schemas import DraftOut
 from app.patients.models import PatientProfile
 from app.records import extract
 from app.records.models import HealthRecord
@@ -127,3 +128,31 @@ def run(sessions: sessionmaker[Session], settings: Settings, job_id: uuid.UUID) 
                 },
             )
         db.commit()
+
+
+def _plain(text_: str) -> str:
+    """'500 MG' and '500mg' are the same strength; '5 mg' and '5 mcg' are not."""
+    return "".join(text_.split()).casefold()
+
+
+def compare_with_list(draft: DraftOut, current: list[tuple[str, str | None]]) -> None:
+    """Points out differences between a document and the medicines the person takes now. Names and
+    strengths are compared as written: nothing is converted, and nothing is decided."""
+    by_name: dict[str, list[str | None]] = {}
+    for name, strength in current:
+        by_name.setdefault(_plain(name), []).append(strength)
+    for m in draft.medicines:
+        strengths = by_name.get(_plain(m.display_name))
+        if strengths is None:
+            continue
+        m.already_listed = True
+        m.listed_strengths = [s for s in strengths if s]
+        if m.strength_text and any(
+            _plain(s) == _plain(m.strength_text) for s in m.listed_strengths
+        ):
+            m.strength_differs = False
+        elif m.strength_text and all(strengths):
+            m.strength_differs = True
+    if draft.medicines and draft.record.record_type == "prescription":
+        found = {_plain(m.display_name) for m in draft.medicines}
+        draft.not_on_document = [name for name, _ in current if _plain(name) not in found]

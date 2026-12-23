@@ -20,6 +20,9 @@ export interface DraftMedicine {
   confidence: ScanConfidence;
   source_line: string;
   already_listed: boolean;
+  listed_strengths: string[];
+  /** null: one of the two gives no strength, so they cannot be compared. */
+  strength_differs: boolean | null;
 }
 
 export interface DocumentDraft {
@@ -27,6 +30,8 @@ export interface DocumentDraft {
   diagnosis: string | null;
   labs: ScanLabRow[];
   medicines: DraftMedicine[];
+  /** Current medicines a prescription does not mention. */
+  not_on_document: string[];
   /** false: the name on the page does not look like the account's name. null: no name found. */
   name_fits: boolean | null;
   method: "pdf_text" | "ocr" | "pdf_ocr" | null;
@@ -101,3 +106,12 @@ const FAILURES: Record<string, string> = {
   INTERRUPTED: "Reading was interrupted.",
 };
 export const failureText = (code: string | null) => FAILURES[code ?? ""] ?? "This document could not be read.";
+
+/** How a medicine on the page relates to the person's current list. */
+export function listNote(m: DraftMedicine): string | null {
+  if (!m.already_listed) return null;
+  if (m.strength_differs) return `Already in your medicines, but there as ${m.listed_strengths.join(" and ")}`;
+  if (m.strength_differs === false) return "Already in your medicines, with this strength";
+  if (!m.strength_text) return "Already in your medicines. No strength was read here, so compare it yourself";
+  return "Already in your medicines, but no strength is saved there, so compare it yourself";
+}

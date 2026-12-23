@@ -347,6 +347,7 @@ A document is a health record with a file; its id is the record id.
 
 - Before `confirm`, nothing that was read is used anywhere. Without a review it answers `409 EXTRACTION_UNCONFIRMED`; a second time `409 ALREADY_CONFIRMED`; after the file, the record or the reading changed `409 DOCUMENT_CHANGED`.
 - Medicines are saved without a schedule, with the directions as written. A diagnosis is only shown, never added to the conditions.
+- Each read medicine says how it relates to the current list: `already_listed`, `listed_strengths` and `strength_differs` (`null` when one side gives no strength). They are compared as written; no unit is converted. For a prescription, `not_on_document` names current medicines it does not mention, which is no sign that they should stop. Nothing on the list is changed.
 - `name_fits` is `false` when the name on the page does not look like the account's. The name itself is neither stored nor returned.
 - A record field that `review` does not mention keeps its value.
 - `medical_certificate` is a new `record_type`, also outside this feature.
