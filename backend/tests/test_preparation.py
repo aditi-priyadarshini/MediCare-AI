@@ -1,13 +1,13 @@
 """The visit sheet: only facts from the records, in the right comparison, nobody else's."""
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
 
 @pytest.fixture
 def settings(settings):
-    return settings.model_copy(update={"feature_preparation": True})
+    return settings.model_copy(update={"feature_preparation": True, "feature_analytics": True})
 
 
 def ago(days: int) -> str:
@@ -91,3 +91,27 @@ def test_reports_and_allergies_of_the_period(alice):
     assert [r["title"] for r in body["reports"]] == ["New scan"]
     assert len(sheet(alice, "?days=365")["reports"]) == 2
     assert alice.get("/preparation?days=9999").status_code == 422
+
+
+def test_home_readings_are_listed_and_not_judged(alice, bob):
+    def reading(actor, value, days, **extra):
+        when = (datetime.now(UTC) - timedelta(days=days)).isoformat()
+        body = {"kind": "weight", "value": value, "measured_at": when} | extra
+        return add(actor, "/vitals", **body)
+
+    assert sheet(alice)["vitals"] == []
+    for days, (high, low) in enumerate([(131, 84), (136, 91), (142, 88)], start=1):
+        reading(alice, high, days, kind="blood_pressure", diastolic=low)
+    for days in range(1, 10):
+        reading(alice, 70, days)
+    reading(alice, 95, 200)  # before the period
+    wrong = reading(alice, 200, 1)
+    assert alice.delete(f"/vitals/{wrong}").status_code == 204
+    reading(bob, 99, 1)
+    body = sheet(alice)
+    got = {v["kind"]: v for v in body["vitals"]}
+    pressure, weight = got["blood_pressure"], got["weight"]
+    assert pressure["spread"] == "upper 131 to 142, lower 84 to 91" and pressure["count"] == 3
+    assert [r["text"] for r in pressure["newest"]] == ["131/84", "136/91", "142/88"]
+    assert (weight["spread"], weight["count"], len(weight["newest"])) == ("70", 9, 7)
+    assert body["questions"] == []

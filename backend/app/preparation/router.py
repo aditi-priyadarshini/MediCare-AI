@@ -4,7 +4,7 @@ nothing is sent anywhere or stored. Questions ask; they never state a cause or a
 
 import uuid
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
@@ -20,11 +20,14 @@ from app.patients.models import PatientAllergy, PatientCondition, PatientProfile
 from app.records.lab_tests import test_key
 from app.records.models import HealthRecord, LabResult
 from app.records.units import norm_unit
+from app.vitals.models import KINDS as VITAL_KINDS
+from app.vitals.models import VitalReading
 
 router = APIRouter(tags=["preparation"], dependencies=[Depends(require_feature("preparation"))])
 
 MAX_LABS = 40
 MAX_REPORTS = 20
+MAX_READINGS = 7
 Source = Literal["lab_result", "medication"]
 
 
@@ -57,6 +60,21 @@ class PrepReport(BaseModel):
     record_date: date
 
 
+class PrepReading(BaseModel):
+    text: str  # "128/82"
+    measured_at: datetime
+
+
+class PrepVital(BaseModel):
+    """Counted and listed, not judged: there is no range to compare a home reading with."""
+
+    kind: str
+    unit: str
+    count: int
+    spread: str  # lowest to highest in the period
+    newest: list[PrepReading]
+
+
 class PrepQuestion(BaseModel):
     text: str
     source: Source
@@ -72,6 +90,7 @@ class PreparationOut(BaseModel):
     allergies: list[str]
     medicines: list[PrepMedicine]
     labs: list[PrepLab]
+    vitals: list[PrepVital]
     reports: list[PrepReport]
     questions: list[PrepQuestion]
     missing: list[str]
@@ -121,6 +140,40 @@ def _latest_labs(rows: list[LabResult], first: date) -> list[PrepLab]:
     # Outside the range first, then the newest.
     out.sort(key=lambda x: (x.flag not in ("low", "high"), -x.observed_on.toordinal(), x.test_name))
     return out[:MAX_LABS]
+
+
+def _vitals(rows: list[VitalReading]) -> list[PrepVital]:
+    out = []
+    for kind, (unit, _, _) in VITAL_KINDS.items():
+        mine = [r for r in rows if r.kind == kind]  # newest first
+        if not mine:
+            continue
+
+        def spread(values: list) -> str:
+            low, high = _number(min(values)), _number(max(values))
+            return low if low == high else f"{low} to {high}"
+
+        text_ = spread([r.value for r in mine])
+        if kind == "blood_pressure":
+            lower = spread([r.diastolic for r in mine if r.diastolic is not None])
+            text_ = f"upper {text_}, lower {lower}"
+        out.append(
+            PrepVital(
+                kind=kind,
+                unit=unit,
+                count=len(mine),
+                spread=text_,
+                newest=[
+                    PrepReading(
+                        text=_number(r.value)
+                        + (f"/{_number(r.diastolic)}" if r.diastolic is not None else ""),
+                        measured_at=r.measured_at,
+                    )
+                    for r in mine[:MAX_READINGS]
+                ],
+            )
+        )
+    return out
 
 
 def _questions(labs: list[PrepLab], meds: list[Medication], skipped: dict) -> list[PrepQuestion]:
@@ -173,6 +226,15 @@ def prepare(user: CurrentUser, db: DbDep, days: Annotated[int, Query(ge=7, le=73
         .limit(1000)
     ).all()
     labs = _latest_labs(list(lab_rows), first)
+    readings = db.scalars(
+        select(VitalReading)
+        .where(
+            VitalReading.patient_user_id == user.id,
+            VitalReading.status == "active",
+            VitalReading.measured_at >= now - timedelta(days=days),
+        )
+        .order_by(VitalReading.measured_at.desc(), VitalReading.id)
+    ).all()
     reports = db.scalars(
         select(HealthRecord)
         .where(
@@ -237,6 +299,7 @@ def prepare(user: CurrentUser, db: DbDep, days: Annotated[int, Query(ge=7, le=73
             for m in meds
         ],
         labs=labs,
+        vitals=_vitals(list(readings)),
         reports=[
             PrepReport(id=r.id, title=r.title, record_type=r.record_type, record_date=r.record_date)
             for r in reports

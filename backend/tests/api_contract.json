@@ -1639,7 +1639,15 @@
    "reports[].id": "string",
    "reports[].record_date": "string",
    "reports[].record_type": "string",
-   "reports[].title": "string"
+   "reports[].title": "string",
+   "vitals": "array<object>",
+   "vitals[].count": "integer",
+   "vitals[].kind": "string",
+   "vitals[].newest": "array<object>",
+   "vitals[].newest[].measured_at": "string",
+   "vitals[].newest[].text": "string",
+   "vitals[].spread": "string",
+   "vitals[].unit": "string"
   }
  },
  "GET /api/v1/prescriptions": {

@@ -14,6 +14,7 @@ const sheet: Preparation = {
   conditions: [], allergies: ["Penicillin (Rash)"],
   medicines: [{ id: "m1", display_name: "Aspirin", strength_text: null, dose_text: null, instructions: null, status: "paused", started_in_period: false }],
   labs: [{ id: "l1", test_name: "HbA1c", value: "7.2", unit: "%", flag: "high", observed_on: "2026-12-19", previous_value: "6.5", previous_on: "2026-06-01" }],
+  vitals: [{ kind: "blood_pressure", unit: "mmHg", count: 2, spread: "upper 124 to 130, lower 80 to 85", newest: [{ text: "124/80", measured_at: "2026-12-11T02:00:00Z" }, { text: "130/85", measured_at: "2026-12-01T02:00:00Z" }] }],
   reports: [], questions: [{ text: "I have paused Aspirin. Should I take it again?", source: "medication", source_id: "m1" }],
   missing: ["No strength is saved for Aspirin. Bring the pack."],
 };
@@ -26,6 +27,7 @@ it("shows the sheet, adds the person's own questions without sending them, and p
   expect(await screen.findByText(/Should I take it again/)).toBeInTheDocument();
   expect(screen.getByText(/Before: 6\.5 on 1 Jun 2026/)).toHaveTextContent("Above report range");
   expect(screen.getByText(/Bring the pack/)).toBeInTheDocument();
+  expect(screen.getByText(/upper 124 to 130, lower 80 to 85 mmHg \(2 readings\)/)).toHaveTextContent("124/80 on 11 Dec 2026");
   await user.type(screen.getByLabelText(/Your own questions/), "Can I travel?{enter}{enter}  Next visit?");
   expect(screen.getByText("Can I travel?", { selector: "li" })).toBeInTheDocument();
   expect(screen.getByText("Next visit?", { selector: "li" })).toBeInTheDocument();
