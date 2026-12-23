@@ -65,6 +65,7 @@ def test_medicines_give_questions_but_no_advice(alice, db):
     add(alice, "/medications", display_name="metformin", strength_text="850 mg")
     paused = add(alice, "/medications", display_name="Aspirin")
     alice.patch(f"/medications/{paused}", json={"status": "paused"})
+    add(alice, "/medications", display_name="Zinc", dose_text="20 mg")
     gone = add(alice, "/medications", display_name="Stopped one")
     alice.patch(f"/medications/{gone}", json={"status": "stopped"})
     body = sheet(alice)
@@ -76,8 +77,9 @@ def test_medicines_give_questions_but_no_advice(alice, db):
         ("Aspirin", False),
         ("Metformin", True),
         ("metformin", False),
+        ("Zinc", False),
     ]
-    assert any("No strength is saved for Aspirin" in m for m in body["missing"])
+    assert any("No strength or dose is saved for Aspirin." in m for m in body["missing"])
 
 
 def test_reports_and_allergies_of_the_period(alice):

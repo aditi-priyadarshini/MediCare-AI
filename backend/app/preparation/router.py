@@ -138,7 +138,7 @@ def _questions(labs: list[PrepLab], meds: list[Medication], skipped: dict) -> li
         names["".join(m.display_name.split()).casefold()].append(m)
     for same in names.values():
         if len(same) > 1:
-            how = " and ".join(m.strength_text or "no strength" for m in same)
+            how = " and ".join(m.strength_text or m.dose_text or "no strength" for m in same)
             text_ = (
                 f"{same[0].display_name} is on my list {len(same)} times ({how}). Which is right?"
             )
@@ -209,8 +209,8 @@ def prepare(user: CurrentUser, db: DbDep, days: Annotated[int, Query(ge=7, le=73
         missing.append("No allergies are saved. If you have none, tell the doctor that.")
     if not meds:
         missing.append("No current medicines are saved.")
-    if bare := [m.display_name for m in meds if not m.strength_text]:
-        missing.append(f"No strength is saved for {', '.join(bare)}. Bring the pack.")
+    if bare := [m.display_name for m in meds if not (m.strength_text or m.dose_text)]:
+        missing.append(f"No strength or dose is saved for {', '.join(bare)}. Bring the pack.")
     if not any(x.observed_on >= first for x in labs):
         missing.append(f"No lab results are saved since {_day(first)}.")
 
