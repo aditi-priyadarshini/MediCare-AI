@@ -86,6 +86,11 @@ class RecordOut(BaseModel):
     created_at: datetime
 
 
+class FileHashIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class LabIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     record_id: uuid.UUID | None = None

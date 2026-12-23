@@ -2891,6 +2891,26 @@
    "verification_status": "string"
   }
  },
+ "POST /api/v1/records/duplicates": {
+  "required": [
+   "body:sha256"
+  ],
+  "response": {
+   "[].created_at": "string",
+   "[].file_content_type": "null|string",
+   "[].file_name": "null|string",
+   "[].file_size": "integer|null",
+   "[].has_file": "boolean",
+   "[].id": "string",
+   "[].notes": "null|string",
+   "[].provider_name": "null|string",
+   "[].record_date": "null|string",
+   "[].record_type": "string",
+   "[].status": "string",
+   "[].title": "string",
+   "[].verification_status": "string"
+  }
+ },
  "POST /api/v1/records/scan": {
   "required": [
    "body:file"

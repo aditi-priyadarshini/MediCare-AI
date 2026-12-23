@@ -279,6 +279,9 @@ Accepted (V3 phase 2). Setup and Settings used to show different words for the s
 
 Consent to outside AI companies is separate from consent to AI use of records and lists the companies, so adding one asks again and removing one does not. It is behind `FEATURE_AI_COMPANY_CONSENT`, because switching it on stops AI use of records for everybody until they answer. It covers what is taken from the records, not what a person types or attaches to a question. A company behind a router such as OpenRouter is not visible to us; the router is what is named.
 
+### ADR-024: Duplicate files are looked up before saving
+Accepted (V3 phase 3). The app computes the SHA-256 of a chosen file and asks the server whether the person already has it, before it creates a record. Spec `05` §15.8 describes a `409 DUPLICATE_DOCUMENT` on upload instead; in today's flow the record is created before its file is sent, so that answer would leave an empty record behind. The existing `file_sha256` column is used as it is, without a new index: a person has at most 100 files. Only identical files are found, not a second photo of the same page. If the check cannot run, saving goes on.
+
 ## 12. Operational requirements
 
 - `/health/live` and `/health/ready` endpoints.

@@ -1,5 +1,6 @@
 """Records, file uploads and lab results: ownership, upload safety, server-computed fields."""
 
+import hashlib
 import uuid
 
 import pytest
@@ -115,6 +116,31 @@ def test_replace_and_remove_delete_old_bytes(alice, settings):
     assert len(files()) == 1 and alice.get(f"/records/{rid}/file").content == PNG
     assert alice.delete(f"/records/{rid}/file").json()["has_file"] is False
     assert files() == [] and alice.get(f"/records/{rid}/file").status_code == 404
+
+
+def test_the_same_file_is_found_before_it_is_stored_again(alice, bob):
+    def same(actor, data=PDF):
+        r = actor.post("/records/duplicates", json={"sha256": hashlib.sha256(data).hexdigest()})
+        assert r.status_code == 200, r.text
+        return [x["id"] for x in r.json()]
+
+    first = alice.post("/records", json={"record_type": "other", "title": "First"}).json()["id"]
+    assert same(alice) == []
+    upload(alice, first)
+    assert same(alice) == [first]
+    assert same(alice, PNG) == []
+    assert same(bob) == []  # nobody learns that somebody else has a file
+    second = alice.post("/records", json={"record_type": "other", "title": "Copy"}).json()["id"]
+    assert upload(alice, second).status_code == 200  # keeping both is allowed
+    assert same(alice) == [second, first]
+    alice.patch(f"/records/{second}", json={"status": "entered_in_error"})
+    alice.delete(f"/records/{first}/file")
+    assert same(alice) == []
+
+
+@pytest.mark.parametrize("value", ["", "abc", "Z" * 64, "%" * 64])
+def test_the_file_fingerprint_is_checked(alice, value):
+    assert alice.post("/records/duplicates", json={"sha256": value}).status_code == 422
 
 
 def test_file_isolation_between_patients(alice, bob):
