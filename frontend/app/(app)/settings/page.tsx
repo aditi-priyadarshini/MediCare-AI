@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { PhoneRemindersCard } from "@/components/native/PhoneRemindersCard";
 import { ConsentCard } from "@/components/settings/ConsentCard";
+import { ReminderEmailCard } from "@/components/settings/ReminderEmailCard";
 import { SecuritySection } from "@/components/settings/SecuritySection";
 import { ExperienceChoice, PreferenceSwitches } from "@/components/settings/PreferenceControls";
 import { Card, SelectField } from "@/components/ui/primitives";
@@ -47,6 +48,8 @@ export default function SettingsPage() {
       <PhoneRemindersCard />
 
       <ConsentCard />
+
+      <ReminderEmailCard />
 
       <SecuritySection />
 

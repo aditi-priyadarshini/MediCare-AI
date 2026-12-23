@@ -5,6 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, Response
 from sqlalchemy import and_, func, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.api.deps import AdminUser, CurrentUser, DbDep
@@ -19,6 +20,7 @@ from app.medications.models import (
     MedicationSupply,
     Medicine,
     Notification,
+    NotificationPreference,
     Prescription,
 )
 from app.medications.schemas import (
@@ -35,6 +37,7 @@ from app.medications.schemas import (
     MedicineIn,
     MedicineOut,
     NotificationOut,
+    NotificationPreferences,
     PrescriptionIn,
     PrescriptionOut,
     PrescriptionPatch,
@@ -625,6 +628,30 @@ def list_notifications(
         .offset(params.offset)
     ).all()
     return {"items": items, "total": total, "limit": params.limit, "offset": params.offset}
+
+
+def _preferences(db: Session, user) -> NotificationPreference | None:
+    return db.scalar(
+        select(NotificationPreference).where(NotificationPreference.user_id == user.id)
+    )
+
+
+@router.get("/notifications/preferences", response_model=NotificationPreferences)
+def get_notification_preferences(user: CurrentUser, db: DbDep):
+    """What applies when nothing was chosen: every reminder email, at any time."""
+    return _preferences(db, user) or NotificationPreferences()
+
+
+@router.put("/notifications/preferences", response_model=NotificationPreferences)
+def set_notification_preferences(body: NotificationPreferences, user: CurrentUser, db: DbDep):
+    values = body.model_dump()
+    db.execute(
+        insert(NotificationPreference)
+        .values(id=uuid.uuid4(), user_id=user.id, **values)
+        .on_conflict_do_update(index_elements=["user_id"], set_=values | {"updated_at": func.now()})
+    )
+    db.commit()
+    return body
 
 
 @router.post("/notifications/read-all", status_code=204)
