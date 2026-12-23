@@ -4,6 +4,7 @@ from app.admin.router import router as admin_router
 from app.assistant.admin import router as llm_admin_router
 from app.assistant.router import router as assistant_router
 from app.calls.router import router as calls_router
+from app.core.features import router as meta_router
 from app.discovery.admin import router as discovery_admin_router
 from app.discovery.router import router as discovery_router
 from app.emergency.router import router as emergency_router
@@ -46,3 +47,4 @@ api_v1.include_router(emergency_router)
 api_v1.include_router(feedback_router)
 api_v1.include_router(calls_router)
 api_v1.include_router(llm_admin_router)
+api_v1.include_router(meta_router)

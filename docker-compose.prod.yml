@@ -16,6 +16,17 @@ services:
       timeout: 3s
       retries: 10
 
+  redis: # shared rate limits (V3); the job queue later. No ports: reachable only by the stack.
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   migrate:
     image: ${IMAGE_PREFIX:?}/medicare-ai-backend:${IMAGE_TAG:-latest}
     command: ["alembic", "upgrade", "head"]
@@ -26,6 +37,7 @@ services:
       DATABASE_URL: postgresql+psycopg://medicare:${POSTGRES_PASSWORD}@postgres:5432/medicare
       SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
       ENVIRONMENT: production
+      REDIS_URL: redis://redis:6379/0
       COOKIE_SECURE: "true"
       FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:?set FRONTEND_ORIGINS in .env, e.g. https://app.example.com}
       GOOGLE_REDIRECT_URI: ${FRONTEND_ORIGINS}/api/v1/auth/google/callback
@@ -118,3 +130,4 @@ services:
 volumes:
   pgdata:
   uploads:
+  redisdata:

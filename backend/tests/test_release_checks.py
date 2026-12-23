@@ -159,6 +159,8 @@ SKIP_DIRS = {
     "node_modules",
     ".next",
     "__pycache__",
+    ".venv",  # local virtualenv (gitignored): third-party code, not ours
+    "venv",
     ".ruff_cache",
     ".pytest_cache",
     "storage",

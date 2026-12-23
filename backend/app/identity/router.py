@@ -48,6 +48,7 @@ def _state(db, settings, user: User, token: str) -> AuthState:
             role=user.role,
             email_verified=user.email_verified_at is not None,
             display_name=name,
+            is_synthetic=user.is_synthetic,
         ),
         csrf_token=svc.csrf_for(settings, token),
     )

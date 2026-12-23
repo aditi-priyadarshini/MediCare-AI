@@ -55,12 +55,14 @@ def create_user(
     display_name: str,
     email_verified: bool = False,
     role: str = "patient",
+    is_synthetic: bool = False,
 ) -> User:
     user = User(
         email=normalize_email(email),
         password_hash=password_hash,
         role=role,
         email_verified_at=now() if email_verified else None,
+        is_synthetic=is_synthetic,
     )
     db.add(user)
     db.flush()

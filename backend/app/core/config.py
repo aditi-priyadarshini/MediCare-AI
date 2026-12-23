@@ -48,6 +48,18 @@ class Settings(BaseSettings):
     google_redirect_uri: str = "http://localhost:3000/api/v1/auth/google/callback"
 
     rate_limit_enabled: bool = True
+    # Redis (V3). Shared rate limits across processes now; the job queue later. Unset = in-process
+    # limits (fine for one process in development/tests); production logs a warning until it is set.
+    redis_url: str | None = None
+
+    # V3 feature flags (see app/core/features.py). A flag that is off hides the feature's routes
+    # (FEATURE_DISABLED) and clients hide its entry points. Remove a flag once its feature has
+    # been on in production for a full release.
+    feature_timeline: bool = False
+    feature_documents: bool = False
+    feature_family: bool = False
+    feature_health_devices: bool = False
+    feature_analytics: bool = False
 
     # Uploaded records (PDF / PNG / JPEG)
     storage_dir: str = "./storage"
@@ -136,8 +148,9 @@ class Settings(BaseSettings):
     assistant_requests_per_minute: int = 20
     # Prototype "open mode": the model answers any health question (including OTC suggestions
     # based on the patient's current medicines), pictures go to the model, and the evidence-only
-    # rules are off. Set ASSISTANT_OPEN_MODE=false for the original strict behaviour.
-    assistant_open_mode: bool = True
+    # rules are off. Off by default since V3 (evidence-only is the safe default); set
+    # ASSISTANT_OPEN_MODE=true deliberately to turn it on, e.g. for a demo.
+    assistant_open_mode: bool = False
     open_max_output_tokens: int = 1500
     max_image_bytes: int = 5 * 1024 * 1024
 

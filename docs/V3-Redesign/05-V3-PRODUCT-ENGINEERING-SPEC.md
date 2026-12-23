@@ -36,7 +36,7 @@ This document is part of the `docs/V3-Redesign/` planning pack.
 - Renamed the wearable module and API to `health_devices` / `/api/v1/health-devices` because `devices` and `/api/v1/devices` already hold push-token registration.
 - Mapped the appointment confirm action onto the existing `provider-response` route.
 - Reused the existing `user_consents` ledger, `sessions` table and error envelope instead of proposing new ones.
-- Recorded that Redis, a job queue and CI do not exist yet and must be introduced deliberately.
+- Recorded that Redis and a job queue do not exist yet and must be introduced deliberately. (CI already exists in `.github/workflows/`; an earlier draft of 3.1 wrongly said it did not.)
 - Recorded that `assistant_open_mode` currently defaults to `True`.
 - Marked `health_events` as deferred.
 - Added §15 (cross-cutting engineering requirements) and §17 (risk register).
@@ -598,7 +598,7 @@ Android communicates with the same FastAPI backend.
 | Notifications | Email, FCM and supported push providers | Existing |
 | Observability | OpenTelemetry + structured logs (§15.1) | **New** |
 | Deployment | Docker Compose | Existing |
-| CI/CD | GitHub Actions | **New** — no `.github/` directory exists |
+| CI/CD | GitHub Actions | Existing — `.github/workflows/ci.yml` (lint, tests on PostgreSQL, bandit, `alembic check`, pip-audit, web build, gitleaks) and `deploy.yml` (build, push to GHCR, deploy over SSH) |
 | Reverse proxy | Existing Nginx setup | Existing |
 
 Use the existing project stack wherever possible. Avoid replacing working libraries without a measurable reason.
@@ -1707,7 +1707,7 @@ Work on V3.1 starts only after V3.0 is released and stable in production.
 - Review existing migrations.
 - Audit all API routes.
 - Establish baseline test results.
-- **Set up CI.** There is no `.github/` directory today. Add a GitHub Actions workflow that runs backend tests against PostgreSQL 16, web typecheck/lint/tests, mobile typecheck, the migration round-trip test (§6.4) and the OpenAPI compatibility check (§15.3) on every pull request.
+- **Extend CI.** `.github/workflows/ci.yml` already runs backend lint and tests against PostgreSQL 16, bandit, `alembic check`, pip-audit, the web lint/typecheck/tests/build and gitleaks, and `deploy.yml` reuses it. Add a Redis service for the backend tests and a mobile typecheck job (done in phase 0). The test harness already downgrades to base and upgrades to head every run, which covers most of §6.4. The OpenAPI compatibility check (§15.3) needs a released baseline schema, so it moves to phase 1.
 - **Disable prototype AI mode by default.** Change `assistant_open_mode` in `backend/app/core/config.py` from `True` to `False`. Expect this to break `test_open_mode.py` tests that assume the default is on; update them to set open mode explicitly. Update `docs/DEMO.md` and `docs/AI_CONFIGURATION.md`, because demo behaviour will change. Any environment that still wants open mode must set `ASSISTANT_OPEN_MODE=true` deliberately.
 - Review production environment variables.
 - Verify backup and restore.
@@ -1891,7 +1891,7 @@ OCI VM
 
 Deployment requirements:
 
-- GitHub Actions CI/CD (new; see Phase 0).
+- GitHub Actions CI/CD (existing; extended in Phase 0).
 - Docker image tagging.
 - Alembic migration before application rollout.
 - Health checks.

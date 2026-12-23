@@ -293,9 +293,12 @@ def overview(admin: AdminUser, db: DbDep):
         return db.scalar(stmt) or 0
 
     return OverviewOut(
-        users=count(select(func.count()).select_from(User)),
+        # Synthetic (demo/seed) accounts are not users for statistics (spec 05 §15.9).
+        users=count(select(func.count()).select_from(User).where(User.is_synthetic.is_(False))),
         inactive_users=count(
-            select(func.count()).select_from(User).where(User.is_active.is_(False))
+            select(func.count())
+            .select_from(User)
+            .where(User.is_active.is_(False), User.is_synthetic.is_(False))
         ),
         feedback_new=count(
             select(func.count()).select_from(Feedback).where(Feedback.status == "new")
