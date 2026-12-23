@@ -44,6 +44,9 @@ RELEASED = {
     "caregiver_grant 2026-12-23 en": "05c0d9e9fc2bcf64",
     "caregiver_grant 2026-12-23 hi": "7c7565b92a2e2465",
     "caregiver_grant 2026-12-23 or": "154c0ff6703158b3",
+    "caregiver_grant 2026-12-23.2 en": "5a8d43425f89c8a2",
+    "caregiver_grant 2026-12-23.2 hi": "3de77c1d45f05c18",
+    "caregiver_grant 2026-12-23.2 or": "aaddb8cb246f2b8d",
 }
 
 

@@ -229,7 +229,8 @@ def test_the_audit_log_has_no_address(alice, bob, db):
 
 def test_bad_requests(alice, bob):
     assert give(alice, alice.email.upper()).status_code == 422  # not to yourself
-    assert give(alice, bob.email, "manage_medications").status_code == 422  # not offered yet
+    assert give(alice, bob.email, "manage_medications").status_code == 422  # without seeing them
+    assert give(alice, bob.email, "emergency_access").status_code == 422  # not offered
     assert give(alice, bob.email, permissions=[]).status_code == 422
     assert give(alice, bob.email).status_code == 201
     assert code(give(alice, bob.email.upper())) == (409, "GRANT_EXISTS")
@@ -245,3 +246,72 @@ def test_require_checks_the_named_permission(alice, bob, db):
     with pytest.raises(AppError) as err:
         require(db, uuid.UUID(pid), actor, "view_records")
     assert err.value.code == "GRANT_PERMISSION_MISSING"
+
+
+# -------------------------------------------------------------------------- changing medicines
+def _med(actor, name="Metformin"):
+    return next(m for m in actor.get("/medications?include_inactive=true").json()["items"]
+                if m["display_name"] == name)  # fmt: skip
+
+
+def test_seeing_medicines_is_not_changing_them(filled, bob):
+    _, pid = give_and_accept(filled, bob, "view_medications")
+    url = f"/family/patients/{pid}/medications"
+    for resp in (
+        bob.get(url),
+        bob.post(url, json={"display_name": "Aspirin"}),
+        bob.patch(f"{url}/{_med(filled)['id']}", json={"status": "stopped"}),
+    ):
+        assert code(resp) == (403, "GRANT_PERMISSION_MISSING")
+    assert _med(filled)["status"] == "active"
+
+
+def test_a_change_is_made_told_and_logged(filled, bob, db):
+    _, pid = give_and_accept(filled, bob, "view_medications", "manage_medications")
+    url = f"/family/patients/{pid}/medications"
+    mid = bob.get(url).json()[0]["id"]
+    resp = bob.patch(f"{url}/{mid}", json={"strength_text": " 850 mg ", "status": "paused"})
+    assert resp.status_code == 200, resp.text
+    med = _med(filled)
+    assert (med["strength_text"], med["status"]) == ("850 mg", "paused")
+    note = filled.get("/notifications").json()["items"][0]
+    assert note["kind"] == "family_change" and note["title"].startswith("Bob")
+    assert "“500 mg” to “850 mg”" in note["body"] and "“active” to “paused”" in note["body"]
+    top = filled.get("/family/access-logs").json()["items"][0]
+    assert (top["action"], top["medicine"]) == ("changed", "Metformin")
+    row = db.scalar(select(AuditLog).where(AuditLog.action == "family.medication_update"))
+    assert str(row.actor_user_id) == uid(db, bob) and "850" not in str(row.__dict__)
+
+    resp = bob.post(url, json={"display_name": "  Aspirin ", "strength_text": "75 mg"})
+    assert resp.status_code == 201, resp.text
+    assert _med(filled, "Aspirin")["verification_status"] == "patient_reported"
+    assert bob.get("/medications").json()["total"] == 0  # not in the caregiver's own list
+    # Saying the same again changes nothing and tells nobody.
+    count = filled.get("/notifications").json()["total"]
+    assert bob.patch(f"{url}/{mid}", json={"status": "paused"}).status_code == 200
+    assert filled.get("/notifications").json()["total"] == count
+
+
+def test_a_caregiver_cannot_reach_further(filled, bob, make_actor):
+    gid, pid = give_and_accept(filled, bob, "view_medications", "manage_medications")
+    url = f"/family/patients/{pid}/medications"
+    mid = _med(filled)["id"]
+    for bad in (
+        {"reason": "x"},
+        {"prescription_id": str(uuid.uuid4())},
+        {"status": "entered_in_error"},
+        {"display_name": "  "},
+        {"display_name": None},
+        {"strength_text": "x" * 65},
+    ):
+        assert bob.patch(f"{url}/{mid}", json=bad).status_code == 422, bad
+    assert bob.post(url, json={"display_name": ""}).status_code == 422
+    assert "reason" not in bob.get(url).json()[0]
+    # A medicine of somebody else does not come along under this patient's address.
+    carol = make_actor("carol@example.com")
+    other = carol.post("/medications", json={"display_name": "Insulin"}).json()["id"]
+    assert bob.patch(f"{url}/{other}", json={"status": "stopped"}).status_code == 404
+    assert bob.patch(f"/medications/{mid}", json={"status": "stopped"}).status_code == 404
+    filled.delete(f"/family/grants/{gid}")
+    assert code(bob.patch(f"{url}/{mid}", json={"status": "stopped"})) == (403, "GRANT_REVOKED")
+    assert _med(filled)["status"] == "active"

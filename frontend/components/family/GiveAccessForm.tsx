@@ -17,7 +17,10 @@ export function GiveAccessForm({ consent, onDone, onCancel }: { consent: Grants[
   const [failure, setFailure] = useState<string | null>(null);
 
   function toggle(id: Permission, on: boolean) {
-    setPicked((cur) => (on ? [...cur, id] : cur.filter((p) => p !== id)));
+    // Changing medicines includes seeing them, so these two move together.
+    const also: Permission[] = on && id === "manage_medications" ? ["view_medications"] : !on && id === "view_medications" ? ["manage_medications"] : [];
+    const moved = [id, ...also];
+    setPicked((cur) => [...cur.filter((p) => !moved.includes(p)), ...(on ? moved : [])]);
     setAgreed(false); // the yes was for the earlier choice
   }
 
@@ -25,7 +28,7 @@ export function GiveAccessForm({ consent, onDone, onCancel }: { consent: Grants[
     e.preventDefault();
     setErrors({});
     setFailure(null);
-    if (picked.length === 0) return setFailure("Choose at least one thing they may see.");
+    if (picked.length === 0) return setFailure("Choose at least one thing they may do.");
     if (!agreed) return setFailure("Tick the box to agree first.");
     setBusy(true);
     try {
@@ -64,7 +67,7 @@ export function GiveAccessForm({ consent, onDone, onCancel }: { consent: Grants[
         />
       </div>
       <fieldset className="space-y-3">
-        <legend className="mb-2 text-sm font-medium text-ink">What they may see</legend>
+        <legend className="mb-2 text-sm font-medium text-ink">What they may do</legend>
         {PERMISSIONS.map((p) => (
           <CheckboxField key={p.id} label={p.label} description={p.hint} checked={picked.includes(p.id)} onChange={(e) => toggle(p.id, e.target.checked)} />
         ))}

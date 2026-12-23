@@ -937,6 +937,7 @@
    "items[].caregiver_name": "string",
    "items[].created_at": "string",
    "items[].id": "string",
+   "items[].medicine": "null|string",
    "items[].resource_type": "string",
    "limit": "integer",
    "offset": "integer",
@@ -967,6 +968,19 @@
    "received[].patient_name": "string",
    "received[].permissions": "array<string>",
    "received[].status": "string"
+  }
+ },
+ "GET /api/v1/family/patients/{patient_id}/medications": {
+  "required": [
+   "path:patient_id"
+  ],
+  "response": {
+   "[].display_name": "string",
+   "[].dose_text": "null|string",
+   "[].id": "string",
+   "[].instructions": "null|string",
+   "[].status": "string",
+   "[].strength_text": "null|string"
   }
  },
  "GET /api/v1/family/patients/{patient_id}/summary": {
@@ -1870,6 +1884,20 @@
    "name": "string",
    "phone_e164": "string",
    "relationship": "null|string"
+  }
+ },
+ "PATCH /api/v1/family/patients/{patient_id}/medications/{medication_id}": {
+  "required": [
+   "path:medication_id",
+   "path:patient_id"
+  ],
+  "response": {
+   "display_name": "string",
+   "dose_text": "null|string",
+   "id": "string",
+   "instructions": "null|string",
+   "status": "string",
+   "strength_text": "null|string"
   }
  },
  "PATCH /api/v1/labs/{lab_id}": {
@@ -3036,6 +3064,20 @@
    "patient_name": "string",
    "permissions": "array<string>",
    "status": "string"
+  }
+ },
+ "POST /api/v1/family/patients/{patient_id}/medications": {
+  "required": [
+   "body:display_name",
+   "path:patient_id"
+  ],
+  "response": {
+   "display_name": "string",
+   "dose_text": "null|string",
+   "id": "string",
+   "instructions": "null|string",
+   "status": "string",
+   "strength_text": "null|string"
   }
  },
  "POST /api/v1/feedback": {

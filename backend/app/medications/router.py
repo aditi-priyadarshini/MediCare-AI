@@ -254,21 +254,12 @@ def get_medication(medication_id: uuid.UUID, user: CurrentUser, db: DbDep):
     return svc.owned_medication(db, medication_id, user)
 
 
-@router.patch("/medications/{medication_id}", response_model=MedicationOut)
-def update_medication(
-    medication_id: uuid.UUID,
-    body: MedicationPatch,
-    request: Request,
-    user: CurrentUser,
-    db: DbDep,
-):
-    row = svc.owned_medication(db, medication_id, user)
-    data = body.model_dump(exclude_unset=True)
+def apply_medication_changes(db: Session, row: Medication, data: dict) -> None:
+    """Shared with the family routes; the caller has checked access and commits."""
     required_fields = ("display_name", "units_per_dose", "as_needed", "status")
     for required in (*required_fields, "refill_threshold_days"):
         if required in data and data[required] is None:
             raise AppError(422, "VALIDATION_ERROR", f"{required} cannot be empty.")
-    _resolve_links(db, user, data)
     if any(k in data and not _same(data[k], getattr(row, k)) for k in _MED_CONTENT):
         row.verification_status = "patient_reported"
     for key, value in data.items():
@@ -279,6 +270,20 @@ def update_medication(
     if data.keys() & {"status", "start_date", "end_date"}:
         # Pausing, stopping or changing dates changes which doses should exist from now on.
         svc.resync_medication(db, row, svc.utcnow())
+
+
+@router.patch("/medications/{medication_id}", response_model=MedicationOut)
+def update_medication(
+    medication_id: uuid.UUID,
+    body: MedicationPatch,
+    request: Request,
+    user: CurrentUser,
+    db: DbDep,
+):
+    row = svc.owned_medication(db, medication_id, user)
+    data = body.model_dump(exclude_unset=True)
+    _resolve_links(db, user, data)
+    apply_medication_changes(db, row, data)
     _audit(db, "medication.update", request, user, "medication", row.id)
     db.commit()
     return row

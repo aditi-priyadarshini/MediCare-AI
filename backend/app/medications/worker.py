@@ -164,6 +164,7 @@ def send_emails(db: Session, now: datetime, email: EmailProvider, settings: Sett
         select(Notification).where(
             Notification.delivered_at.is_not(None),
             Notification.email_sent_at.is_(None),
+            Notification.kind != "family_change",  # not a reminder, which is what they agreed to
             Notification.due_at > now - EMAIL_RETRY_WINDOW,
         )
     ).all()

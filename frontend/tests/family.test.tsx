@@ -31,7 +31,7 @@ beforeEach(() => {
     if (path.startsWith("/family/grants")) return { given, received, consent: { language: "en", label: "I agree", description: "They see it.", hash: "h".repeat(64) } };
     if (path.startsWith("/family/access-logs"))
       return {
-        items: given.length ? [{ id: "l1", caregiver_name: "Ravi", resource_type: "view_medications", action: "viewed", created_at: "2026-12-21T08:00:00Z" }] : [],
+        items: given.length ? [{ id: "l1", caregiver_name: "Ravi", resource_type: "view_medications", action: "viewed", medicine: null, created_at: "2026-12-21T08:00:00Z" }] : [],
         total: given.length, limit: 20, offset: 0,
       };
     return {
@@ -118,4 +118,41 @@ it("says so when access was ended meanwhile", async () => {
   render(<FamilyView />);
   await user.click(await screen.findByRole("button", { name: "Open Meera" }));
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("no longer have access"));
+});
+
+it("changes a medicine: only what was edited, and asks before stopping", async () => {
+  const user = userEvent.setup();
+  received = [{ ...theirs, status: "active", patient_id: "p1", permissions: ["view_medications", "manage_medications"] }];
+  const normal = apiMock.getMockImplementation()!;
+  const med = { id: "m1", display_name: "Metformin", strength_text: "500 mg", dose_text: null, instructions: null, status: "active" };
+  apiMock.mockImplementation(async (path: string, opts?: { method?: string }) => {
+    if (path === "/family/patients/p1/medications" && !opts?.method) return [med];
+    const out = await normal(path, opts);
+    return path.endsWith("/summary") ? { ...out, permissions: received[0]!.permissions } : out;
+  });
+  const sent = vi.fn();
+  onSend = sent;
+  const { container } = render(<FamilyView />);
+  await user.click(await screen.findByRole("button", { name: "Open Meera" }));
+  await user.click(await screen.findByRole("button", { name: "Change Metformin" }));
+  const strength = screen.getByRole("textbox", { name: /Strength/ });
+  await user.clear(strength);
+  await user.type(strength, "850 mg");
+  await user.selectOptions(screen.getByRole("combobox", { name: "Status" }), "stopped");
+  expect((await axe(container)).violations).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(sent).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Stop it" }));
+  expect(sent).toHaveBeenCalledWith("/family/patients/p1/medications/m1", { method: "PATCH", body: { strength_text: "850 mg", status: "stopped" } });
+  expect(await screen.findByText("Saved. Meera has been told.")).toBeInTheDocument();
+});
+
+it("ticks seeing medicines together with changing them", async () => {
+  const user = userEvent.setup();
+  render(<FamilyView />);
+  await user.click(await screen.findByRole("button", { name: "Give someone access" }));
+  await user.click(screen.getByRole("checkbox", { name: /^Change my medicines/ }));
+  expect(screen.getByRole("checkbox", { name: /^Medicines/ })).toBeChecked();
+  await user.click(screen.getByRole("checkbox", { name: /^Medicines/ }));
+  expect(screen.getByRole("checkbox", { name: /^Change my medicines/ })).not.toBeChecked();
 });
