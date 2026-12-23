@@ -24,7 +24,12 @@ UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
 def settings(settings):
     """Flagged features on: switched off they answer 404 and would escape the sweep."""
     return settings.model_copy(
-        update={"feature_timeline": True, "feature_data_export": True, "feature_search": True}
+        update={
+            "feature_timeline": True,
+            "feature_data_export": True,
+            "feature_search": True,
+            "feature_documents": True,
+        }
     )
 
 

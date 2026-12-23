@@ -526,3 +526,8 @@ Migration `0009_ai_provider_chain`: `chat_context_access_logs.provider` widened 
 - **0013 (`security_center`)** adds two-factor sign-in data and the session details shown in the security centre. It can be undone; undoing it deletes two-factor enrolments.
 
 CI undoes and re-applies the newest migration, and restores a dump into an empty database.
+
+### Document reading (migration 0016)
+- `document_processing_jobs`: `id, patient_user_id, record_id, file_sha256, status, method, extracted_fields (JSONB), error_code, completed_at`, timestamps. At most one job in progress per record.
+- `document_extraction_reviews`: `id, job_id (unique), reviewer_user_id, corrected_fields (JSONB), review_status, reviewed_at`, timestamps.
+- `health_records.record_type` also allows `medical_certificate`.

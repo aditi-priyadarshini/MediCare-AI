@@ -735,6 +735,84 @@
    "state": "null|string"
   }
  },
+ "GET /api/v1/documents/jobs/{job_id}": {
+  "required": [
+   "path:job_id"
+  ],
+  "response": {
+   "completed_at": "null|string",
+   "created_at": "string",
+   "error_code": "null|string",
+   "id": "string",
+   "record_id": "string",
+   "status": "string"
+  }
+ },
+ "GET /api/v1/documents/{record_id}/extractions": {
+  "required": [
+   "path:record_id"
+  ],
+  "response": {
+   "draft": "null|object",
+   "draft.diagnosis": "null|string",
+   "draft.labs": "array<object>",
+   "draft.labs[].confidence": "string",
+   "draft.labs[].ref_high": "null|number",
+   "draft.labs[].ref_low": "null|number",
+   "draft.labs[].result": "string",
+   "draft.labs[].source_line": "string",
+   "draft.labs[].test_name": "string",
+   "draft.labs[].unit": "null|string",
+   "draft.medicines": "array<object>",
+   "draft.medicines[].already_listed": "boolean",
+   "draft.medicines[].confidence": "string",
+   "draft.medicines[].display_name": "string",
+   "draft.medicines[].form": "null|string",
+   "draft.medicines[].instructions": "null|string",
+   "draft.medicines[].source_line": "string",
+   "draft.medicines[].strength_text": "null|string",
+   "draft.method": "null|string",
+   "draft.name_fits": "boolean|null",
+   "draft.pages_read": "integer",
+   "draft.pages_total": "integer",
+   "draft.record": "object",
+   "draft.record.date_ambiguous": "boolean",
+   "draft.record.provider_name": "null|string",
+   "draft.record.record_date": "null|string",
+   "draft.record.record_type": "null|string",
+   "draft.record.title": "null|string",
+   "job": "object",
+   "job.completed_at": "null|string",
+   "job.created_at": "string",
+   "job.error_code": "null|string",
+   "job.id": "string",
+   "job.record_id": "string",
+   "job.status": "string",
+   "review": "null|object",
+   "review.job_id": "string",
+   "review.labs": "array<object>",
+   "review.labs[].notes": "null|string",
+   "review.labs[].observed_on": "string",
+   "review.labs[].record_id": "null",
+   "review.labs[].ref_high": "null|number",
+   "review.labs[].ref_low": "null|number",
+   "review.labs[].test_name": "string",
+   "review.labs[].unit": "null|string",
+   "review.labs[].value_numeric": "null|number",
+   "review.labs[].value_text": "null|string",
+   "review.medicines": "array<object>",
+   "review.medicines[].display_name": "string",
+   "review.medicines[].form": "null|string",
+   "review.medicines[].instructions": "null|string",
+   "review.medicines[].strength_text": "null|string",
+   "review.record": "object",
+   "review.record.notes": "null|string",
+   "review.record.provider_name": "null|string",
+   "review.record.record_date": "null|string",
+   "review.record.record_type": "string",
+   "review.record.title": "string"
+  }
+ },
  "GET /api/v1/doses": {
   "required": [],
   "response": {
@@ -2557,6 +2635,97 @@
    "review_flags[].message": "string",
    "review_flags[].severity": "string",
    "title": "string"
+  }
+ },
+ "POST /api/v1/documents/process": {
+  "required": [
+   "body:record_id"
+  ],
+  "response": {
+   "completed_at": "null|string",
+   "created_at": "string",
+   "error_code": "null|string",
+   "id": "string",
+   "record_id": "string",
+   "status": "string"
+  }
+ },
+ "POST /api/v1/documents/{record_id}/confirm": {
+  "required": [
+   "body:job_id",
+   "path:record_id"
+  ],
+  "response": {
+   "labs_created": "integer",
+   "medicines_created": "integer",
+   "record_id": "string"
+  }
+ },
+ "POST /api/v1/documents/{record_id}/review": {
+  "required": [
+   "body:job_id",
+   "body:record",
+   "path:record_id"
+  ],
+  "response": {
+   "draft": "null|object",
+   "draft.diagnosis": "null|string",
+   "draft.labs": "array<object>",
+   "draft.labs[].confidence": "string",
+   "draft.labs[].ref_high": "null|number",
+   "draft.labs[].ref_low": "null|number",
+   "draft.labs[].result": "string",
+   "draft.labs[].source_line": "string",
+   "draft.labs[].test_name": "string",
+   "draft.labs[].unit": "null|string",
+   "draft.medicines": "array<object>",
+   "draft.medicines[].already_listed": "boolean",
+   "draft.medicines[].confidence": "string",
+   "draft.medicines[].display_name": "string",
+   "draft.medicines[].form": "null|string",
+   "draft.medicines[].instructions": "null|string",
+   "draft.medicines[].source_line": "string",
+   "draft.medicines[].strength_text": "null|string",
+   "draft.method": "null|string",
+   "draft.name_fits": "boolean|null",
+   "draft.pages_read": "integer",
+   "draft.pages_total": "integer",
+   "draft.record": "object",
+   "draft.record.date_ambiguous": "boolean",
+   "draft.record.provider_name": "null|string",
+   "draft.record.record_date": "null|string",
+   "draft.record.record_type": "null|string",
+   "draft.record.title": "null|string",
+   "job": "object",
+   "job.completed_at": "null|string",
+   "job.created_at": "string",
+   "job.error_code": "null|string",
+   "job.id": "string",
+   "job.record_id": "string",
+   "job.status": "string",
+   "review": "null|object",
+   "review.job_id": "string",
+   "review.labs": "array<object>",
+   "review.labs[].notes": "null|string",
+   "review.labs[].observed_on": "string",
+   "review.labs[].record_id": "null",
+   "review.labs[].ref_high": "null|number",
+   "review.labs[].ref_low": "null|number",
+   "review.labs[].test_name": "string",
+   "review.labs[].unit": "null|string",
+   "review.labs[].value_numeric": "null|number",
+   "review.labs[].value_text": "null|string",
+   "review.medicines": "array<object>",
+   "review.medicines[].display_name": "string",
+   "review.medicines[].form": "null|string",
+   "review.medicines[].instructions": "null|string",
+   "review.medicines[].strength_text": "null|string",
+   "review.record": "object",
+   "review.record.notes": "null|string",
+   "review.record.provider_name": "null|string",
+   "review.record.record_date": "null|string",
+   "review.record.record_type": "string",
+   "review.record.title": "string"
   }
  },
  "POST /api/v1/doses": {

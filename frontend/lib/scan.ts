@@ -118,7 +118,7 @@ export const CONFIDENCE_LABEL: Record<ScanConfidence, string> = {
 const num = (n: number | null) => (n === null ? "" : String(n));
 
 /** One scanned row as the lab form the patient already knows. Low-confidence rows start unticked. */
-export function reviewRows(scan: ScanResult, observedOn: string): ReviewRow[] {
+export function reviewRows(scan: Pick<ScanResult, "labs">, observedOn: string): ReviewRow[] {
   return scan.labs.map((l, i) => ({
     key: i,
     include: l.confidence !== "low",

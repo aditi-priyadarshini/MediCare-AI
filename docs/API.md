@@ -331,3 +331,21 @@ The ZIP holds `export.json` (everything, with `schema_version`), `fhir/bundle.js
 ## 21. The same file twice
 
 `POST /records/duplicates` with `{"sha256": "<64 lowercase hex digits>"}` returns the caller's active records (newest first, at most five) that hold exactly this file. Apps ask before they save; the upload itself never refuses a copy, so older apps keep working and a person may keep both.
+
+## 22. Reading documents (V3, behind `FEATURE_DOCUMENTS`)
+
+A document is a health record with a file; its id is the record id.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /documents/process` | Body `{"record_id"}`. Reads the file in the background. `202` with the job; `409 DOCUMENT_PROCESSING` while one is running; `503 SCAN_UNAVAILABLE` where nothing can be read |
+| `GET /documents/jobs/{job_id}` | `status`: `pending`, `running`, `ready`, `failed` (with `error_code`) or `confirmed` |
+| `GET /documents/{record_id}/extractions` | The newest job, its draft and the saved corrections |
+| `POST /documents/{record_id}/review` | Saves what the person wants to keep: `job_id`, `record`, `labs`, `medicines`. Still a draft |
+| `POST /documents/{record_id}/confirm` | Body `{"job_id"}`. Updates the record and creates the reviewed results and medicines, all or none |
+
+- Before `confirm`, nothing that was read is used anywhere. Without a review it answers `409 EXTRACTION_UNCONFIRMED`; a second time `409 ALREADY_CONFIRMED`; after the file, the record or the reading changed `409 DOCUMENT_CHANGED`.
+- Medicines are saved without a schedule, with the directions as written. A diagnosis is only shown, never added to the conditions.
+- `name_fits` is `false` when the name on the page does not look like the account's. The name itself is neither stored nor returned.
+- A record field that `review` does not mention keeps its value.
+- `medical_certificate` is a new `record_type`, also outside this feature.

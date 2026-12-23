@@ -12,6 +12,7 @@ RECORD_TYPES = (
     "imaging",
     "discharge_summary",
     "vaccination",
+    "medical_certificate",
     "other",
 )
 LAB_FLAGS = ("low", "normal", "high", "unknown")
@@ -26,7 +27,7 @@ class HealthRecord(Base, TimestampMixin):
     __table_args__ = (
         CheckConstraint(
             "record_type IN ('lab_report','prescription','imaging','discharge_summary',"
-            "'vaccination','other')",
+            "'vaccination','medical_certificate','other')",
             name="type_valid",
         ),
         CheckConstraint("status IN ('active','entered_in_error')", name="status_valid"),
