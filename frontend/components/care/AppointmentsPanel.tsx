@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Alert, Button, Card, EmptyState, PageLoading } from "@/components/ui/primitives";
 import { api, errorMessage } from "@/lib/api-client";
 import { CAN_CANCEL, STATUS_BADGE, WINDOWS, formatDate, telHref, type Appointment } from "@/lib/care";
+import { useFeatures } from "@/lib/features";
 import { useAsync } from "@/lib/hooks";
 import type { Page } from "@/lib/types";
 
@@ -15,6 +17,7 @@ const TONE = {
 } as const;
 
 export function AppointmentsPanel({ version }: { version: number }) {
+  const { preparation } = useFeatures();
   const [local, setLocal] = useState(0);
   const list = useAsync(() => api<Page<Appointment>>("/appointments?limit=50"), [version, local]);
   const [failure, setFailure] = useState<string | null>(null);
@@ -42,6 +45,11 @@ export function AppointmentsPanel({ version }: { version: number }) {
         <p className="mt-1 text-sm text-ink-soft">
           A request is only confirmed once the clinic has replied. Requests that were saved here only have not been sent.
         </p>
+        {preparation && (
+          <Link href="/care/prepare" className="inline-flex min-h-[44px] items-center font-semibold text-teal-700 underline">
+            Prepare for a doctor visit
+          </Link>
+        )}
       </div>
       {failure && <Alert tone="danger" title="Could not cancel">{failure}</Alert>}
       {list.loading && !list.data && <PageLoading label="Loading your requests" />}

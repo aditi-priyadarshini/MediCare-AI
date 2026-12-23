@@ -19,6 +19,7 @@ from app.identity.security_router import router as security_router
 from app.medications.router import router as medications_router
 from app.nutrition.router import router as nutrition_router
 from app.patients.router import router as patient_router
+from app.preparation.router import router as preparation_router
 from app.records.router import router as records_router
 from app.records.scan_router import router as scan_router
 from app.safety.admin import router as safety_admin_router
@@ -45,6 +46,7 @@ api_v1.include_router(records_router)
 api_v1.include_router(medications_router)
 api_v1.include_router(timeline_router)
 api_v1.include_router(analytics_router)
+api_v1.include_router(preparation_router)
 api_v1.include_router(search_router)
 api_v1.include_router(safety_router)
 api_v1.include_router(safety_personal_router)

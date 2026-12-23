@@ -56,7 +56,7 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
     <aside
       data-collapsed={collapsed}
       className={cn(
-        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-surface py-5 text-ink transition-[width] duration-base ease-in-out lg:flex",
+        "print:hidden sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-surface py-5 text-ink transition-[width] duration-base ease-in-out lg:flex",
         collapsed ? "w-[76px] px-3" : "w-[248px] px-4",
       )}
     >
