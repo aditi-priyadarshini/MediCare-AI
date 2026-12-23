@@ -16,6 +16,7 @@ import {
   Settings,
   Sparkles,
   Users,
+  UsersRound,
   ShieldCheck,
   Share2,
   ShieldAlert,
@@ -72,6 +73,7 @@ export const NAV_ROUTES: NavRoute[] = [
   { href: "/assistant", icon: MessageSquare, label: { key: "nav.aiAssistant" }, shortLabel: { key: "nav.askAi" }, group: "care", mobilePrimary: true, keywords: ["ai", "chat", "ask", "question"] },
   { href: "/safety", icon: ShieldAlert, label: { key: "nav.safetyChecker" }, group: "care", keywords: ["interactions", "check medicine", "allergy"] },
   { href: "/care", icon: MapPin, label: { key: "nav.care" }, group: "care", keywords: ["doctor", "pharmacy", "appointment", "hospital"] },
+  { href: "/family", icon: UsersRound, label: { key: "nav.family" }, group: "care", feature: "family", keywords: ["caregiver", "parent", "access", "relative"] },
   { href: "/share", icon: Share2, label: { key: "nav.careSharing" }, group: "care", keywords: ["share", "link", "caregiver", "doctor summary"] },
 
   { href: "/feedback", icon: MessageSquarePlus, label: { text: "Feedback" }, group: "account", keywords: ["report a problem", "suggestion"] },

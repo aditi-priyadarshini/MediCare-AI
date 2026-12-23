@@ -1,0 +1,313 @@
+"""Caregiver access (spec 05 §4.4, §7.3): give, accept, look, end, and see who looked.
+
+A family relationship gives nobody access. The patient names an email address and ticks what that
+person may see; the person accepts from their own account with that verified address.
+"""
+
+import logging
+import uuid
+from datetime import timedelta
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.api.deps import CurrentUser, DbDep, SettingsDep
+from app.audit.service import record
+from app.core.errors import AppError
+from app.core.features import require_feature
+from app.core.pagination import Page, PageDep
+from app.core.ratelimit import enforce
+from app.discovery.models import Appointment, Doctor
+from app.family import access
+from app.family.models import PERMISSIONS, CaregiverAccessLog, CaregiverGrant
+from app.family.schemas import (
+    AppointmentLine,
+    CaregiverView,
+    FamilyAccessOut,
+    GrantGiven,
+    GrantIn,
+    GrantReceived,
+    GrantsOut,
+)
+from app.identity.models import User
+from app.patients import consent_texts as texts
+from app.patients.models import PatientProfile
+from app.patients.schemas import ConsentTextOut
+from app.patients.service import record_consent
+from app.sharing.service import build_summary, now
+
+router = APIRouter(
+    prefix="/family", tags=["family"], dependencies=[Depends(require_feature("family"))]
+)
+logger = logging.getLogger("app.family")
+
+MAX_OPEN_GRANTS = 10
+MAX_APPOINTMENTS = 50
+CONSENT = "caregiver_grant"
+SEES = {  # permission -> parts of the shared summary
+    "view_profile": ["profile", "conditions", "allergies"],
+    "view_medications": ["medications"],
+    "view_records": ["labs", "records"],
+    "view_appointments": [],
+}
+
+
+def _not_found() -> AppError:
+    return AppError(404, "RESOURCE_NOT_FOUND", "The requested resource was not found.")
+
+
+def _name(db: Session, user_id) -> str:
+    name = db.scalar(select(PatientProfile.display_name).where(PatientProfile.user_id == user_id))
+    return name or "A MediCare AI user"
+
+
+def _given(g: CaregiverGrant) -> GrantGiven:
+    return GrantGiven(
+        id=g.id,
+        caregiver_name=g.caregiver_name,
+        caregiver_email=g.caregiver_email,
+        permissions=g.permissions,
+        status=access.status(g),
+        expires_at=g.expires_at,
+        accepted_at=g.accepted_at,
+        created_at=g.created_at,
+    )
+
+
+def _received(db: Session, g: CaregiverGrant) -> GrantReceived:
+    return GrantReceived(
+        id=g.id,
+        patient_id=g.patient_user_id if g.accepted_at else None,
+        patient_name=_name(db, g.patient_user_id),
+        permissions=g.permissions,
+        status=access.status(g),
+        expires_at=g.expires_at,
+    )
+
+
+def _addressed_to(user: User):
+    """Accepted by this account, or waiting for its verified address."""
+    mine = CaregiverGrant.caregiver_user_id == user.id
+    if user.email_verified_at is None:
+        return mine
+    waiting = CaregiverGrant.caregiver_user_id.is_(None) & (
+        CaregiverGrant.caregiver_email == user.email.lower()
+    )
+    return or_(mine, waiting)
+
+
+@router.get("/grants", response_model=GrantsOut)
+def list_grants(
+    user: CurrentUser, db: DbDep, language: Annotated[Literal["en", "hi", "or"], Query()] = "en"
+):
+    """Access this person gave (ended ones too), and access given to them that is still open."""
+    given = db.scalars(
+        select(CaregiverGrant)
+        .where(CaregiverGrant.patient_user_id == user.id)
+        .order_by(CaregiverGrant.revoked_at.is_not(None), CaregiverGrant.created_at.desc())
+        .limit(50)
+    ).all()
+    received = db.scalars(
+        select(CaregiverGrant)
+        .join(User, User.id == CaregiverGrant.patient_user_id)
+        .where(
+            _addressed_to(user),
+            CaregiverGrant.patient_user_id != user.id,
+            CaregiverGrant.revoked_at.is_(None),
+            User.is_active.is_(True),
+        )
+        .order_by(CaregiverGrant.created_at.desc())
+        .limit(50)
+    ).all()
+    shown = texts.current_text(CONSENT, language)
+    return GrantsOut(
+        given=[_given(g) for g in given],
+        received=[_received(db, g) for g in received if access.status(g) in ("waiting", "active")],
+        consent=ConsentTextOut(
+            language=shown.language,
+            label=shown.label,
+            description=shown.description,
+            hash=shown.hash,
+        ),
+    )
+
+
+@router.post("/grants", response_model=GrantGiven, status_code=201)
+def give_access(
+    body: GrantIn, request: Request, user: CurrentUser, db: DbDep, settings: SettingsDep
+):
+    enforce(request, "family-grant", str(user.id), 10, 3600)
+    email = body.caregiver_email.strip().lower()
+    if email == user.email.lower():
+        raise AppError(422, "VALIDATION_ERROR", "Enter another person's email address.")
+    at = now()
+    open_grants = db.scalars(
+        select(CaregiverGrant).where(
+            CaregiverGrant.patient_user_id == user.id, CaregiverGrant.revoked_at.is_(None)
+        )
+    ).all()
+    for g in open_grants:  # one that ran out makes room for a new one
+        if access.status(g, at) == "expired":
+            g.revoked_at, g.revoked_by = at, user.id
+    still_open = [g for g in open_grants if g.revoked_at is None]
+    if any(g.caregiver_email == email for g in still_open):
+        raise AppError(
+            409,
+            "GRANT_EXISTS",
+            "This person already has access or an open request. End that first to change it.",
+        )
+    if len(still_open) >= MAX_OPEN_GRANTS:
+        raise AppError(409, "GRANT_LIMIT_REACHED", "End access you no longer need first.")
+    db.flush()
+
+    grant = CaregiverGrant(
+        patient_user_id=user.id,
+        caregiver_name=body.caregiver_name,
+        caregiver_email=email,
+        permissions=[p for p in PERMISSIONS if p in body.permissions],
+        granted_by=user.id,
+        expires_at=at + timedelta(days=body.expires_in_days) if body.expires_in_days else None,
+    )
+    db.add(grant)
+    try:
+        db.flush()
+    except IntegrityError:  # the same request twice at the same moment
+        db.rollback()
+        raise AppError(409, "GRANT_EXISTS", "This person already has an open request.") from None
+    scope = {"grant_id": str(grant.id), "permissions": grant.permissions}
+    record_consent(db, user.id, CONSENT, True, text_hash=body.text_hash, scope=scope)
+    # What was allowed, not to whom: the address stays out of the audit log.
+    record(db, "family.grant_create", request, user.id, "caregiver_grant", grant.id,
+           {"permissions": grant.permissions, "expires": body.expires_in_days})  # fmt: skip
+    db.commit()
+    try:
+        request.app.state.email.send(
+            email,
+            "Someone wants to give you access on MediCare AI",
+            f"{_name(db, user.id)} wants to let you see some of their health information in "
+            "MediCare AI.\n\n"
+            f"Sign in, or create an account with this email address, and open Family: "
+            f"{settings.frontend_base_url}/family\n\n"
+            "Nothing is shared until you accept. If you were not expecting this, ignore this "
+            "email.",
+        )
+    except Exception:  # the request is waiting in the app either way
+        logger.error("family_notification_failed", extra={"event": "family.grant_create"})
+    return _given(grant)
+
+
+@router.post("/grants/{grant_id}/accept", response_model=GrantReceived)
+def accept_access(grant_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
+    grant = db.scalar(
+        select(CaregiverGrant)
+        .join(User, User.id == CaregiverGrant.patient_user_id)
+        .where(
+            CaregiverGrant.id == grant_id,
+            CaregiverGrant.patient_user_id != user.id,
+            _addressed_to(user),
+            User.is_active.is_(True),
+        )
+        .with_for_update(of=CaregiverGrant)
+    )
+    if grant is None or access.status(grant) in ("ended", "expired"):
+        raise _not_found()
+    if grant.accepted_at is None:
+        grant.caregiver_user_id, grant.accepted_at = user.id, now()
+        record(db, "family.grant_accept", request, user.id, "caregiver_grant", grant.id)
+        db.commit()
+    return _received(db, grant)
+
+
+@router.delete("/grants/{grant_id}", status_code=204)
+def end_access(grant_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
+    """Either side can end it, at once. For the caregiver this is also how to say no."""
+    grant = db.scalar(
+        select(CaregiverGrant)
+        .where(
+            CaregiverGrant.id == grant_id,
+            or_(CaregiverGrant.patient_user_id == user.id, _addressed_to(user)),
+        )
+        .with_for_update()
+    )
+    if grant is None:
+        raise _not_found()
+    if grant.revoked_at is not None:
+        return
+    grant.revoked_at, grant.revoked_by = now(), user.id
+    if user.id == grant.patient_user_id:  # only the patient's own answer goes in their ledger
+        scope = {"grant_id": str(grant.id), "permissions": grant.permissions}
+        record_consent(db, user.id, CONSENT, False, scope=scope)
+    record(db, "family.grant_end", request, user.id, "caregiver_grant", grant.id,
+           {"by": "patient" if user.id == grant.patient_user_id else "caregiver"})  # fmt: skip
+    db.commit()
+
+
+@router.get("/patients/{patient_id}/summary", response_model=CaregiverView)
+def look(patient_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
+    """Only the parts the patient ticked, as they are now. Read-only."""
+    enforce(request, "family-view", str(user.id), 60, 60)
+    grant = access.require(db, patient_id, user)
+    allowed = [p for p in PERMISSIONS if p in grant.permissions]
+    parts = [part for p in allowed for part in SEES[p]]
+    appointments = None
+    if "view_appointments" in allowed:
+        rows = db.execute(
+            select(Appointment, Doctor.display_name)
+            .join(Doctor, Doctor.id == Appointment.doctor_id)
+            .where(Appointment.patient_user_id == patient_id, Appointment.status != "cancelled")
+            .order_by(Appointment.preferred_date.desc(), Appointment.id)
+            .limit(MAX_APPOINTMENTS)
+        ).all()
+        appointments = [  # the reason they wrote for the visit is not shown
+            AppointmentLine(
+                doctor_name=doctor,
+                preferred_date=a.preferred_date,
+                preferred_window=a.preferred_window,
+                status=a.status,
+            )
+            for a, doctor in rows
+        ]
+    profile = db.scalar(select(PatientProfile).where(PatientProfile.user_id == patient_id))
+    out = CaregiverView(
+        patient_name=_name(db, patient_id),
+        timezone=profile.timezone if profile else "Asia/Kolkata",
+        permissions=allowed,
+        summary=build_summary(db, patient_id, parts, None, None),
+        appointments=appointments,
+    )
+    for p in allowed:
+        access.log(db, grant, user.id, p, "viewed")
+    db.commit()
+    return out
+
+
+@router.get("/access-logs", response_model=Page[FamilyAccessOut])
+def who_looked(user: CurrentUser, db: DbDep, page: PageDep):
+    """For the patient: every time somebody looked, or was stopped."""
+    mine = CaregiverAccessLog.patient_user_id == user.id
+    rows = db.execute(
+        select(CaregiverAccessLog, CaregiverGrant.caregiver_name)
+        .join(CaregiverGrant, CaregiverGrant.id == CaregiverAccessLog.grant_id)
+        .where(mine)
+        .order_by(CaregiverAccessLog.created_at.desc(), CaregiverAccessLog.id)
+        .limit(page.limit)
+        .offset(page.offset)
+    ).all()
+    return {
+        "items": [
+            FamilyAccessOut(
+                id=r.id,
+                caregiver_name=name,
+                resource_type=r.resource_type,
+                action=r.action,
+                created_at=r.created_at,
+            )
+            for r, name in rows
+        ],
+        "total": db.scalar(select(func.count()).select_from(CaregiverAccessLog).where(mine)) or 0,
+        "limit": page.limit,
+        "offset": page.offset,
+    }

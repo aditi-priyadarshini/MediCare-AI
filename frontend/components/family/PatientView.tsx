@@ -1,0 +1,47 @@
+"use client";
+
+import { SharedSummaryView } from "@/components/sharing/SharedSummaryView";
+import { Alert, PageLoading } from "@/components/ui/primitives";
+import { api, errorMessage } from "@/lib/api-client";
+import { APPOINTMENT_STATUS, type CaregiverView } from "@/lib/family";
+import { useAsync } from "@/lib/hooks";
+
+/** Another person's information, read-only. Their name stays on top so nobody mixes up two people. */
+export function PatientView({ patientId }: { patientId: string }) {
+  const view = useAsync(() => api<CaregiverView>(`/family/patients/${patientId}/summary`), [patientId]);
+  if (view.error) {
+    return (
+      <Alert tone="danger" title="Not shown">
+        {errorMessage(view.error)}
+      </Alert>
+    );
+  }
+  if (!view.data) return <PageLoading label="Loading their information" />;
+  const { patient_name, appointments, summary, timezone } = view.data;
+  return (
+    <div className="space-y-5">
+      <p className="rounded-lg bg-info-100 p-3 text-sm text-info-700">
+        This is <strong>{patient_name}</strong>’s information, not yours. You can look but not change it. They can see that you looked.
+      </p>
+      <SharedSummaryView summary={summary} />
+      {appointments && (
+        <section aria-label="Appointments" className="space-y-2">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-ink-soft">Appointments</h3>
+          {appointments.length === 0 ? (
+            <p className="text-sm text-ink-soft">No appointments recorded.</p>
+          ) : (
+            <ul className="space-y-1 text-sm text-ink">
+              {appointments.map((a, i) => (
+                <li key={i}>
+                  {a.preferred_date}
+                  {a.preferred_window === "any" ? "" : `, ${a.preferred_window}`}: {a.doctor_name}. {APPOINTMENT_STATUS[a.status] ?? a.status}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-xs text-ink-soft">Days are in their time zone ({timezone}).</p>
+        </section>
+      )}
+    </div>
+  );
+}

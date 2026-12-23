@@ -11,6 +11,7 @@ import app.discovery.models  # noqa: F401
 import app.documents.models  # noqa: F401
 import app.emergency.models  # noqa: F401
 import app.exports.models  # noqa: F401
+import app.family.models  # noqa: F401
 import app.feedback.models  # noqa: F401
 import app.identity.models  # noqa: F401
 import app.medications.models  # noqa: F401

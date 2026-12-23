@@ -33,6 +33,7 @@ export const en = {
   "nav.dietWellness": "Diet & Wellness",
   "nav.aiAssistant": "AI Health Assistant",
   "nav.safetyChecker": "Safety Checker",
+  "nav.family": "Family",
   "nav.careSharing": "Care & Sharing",
   "nav.settings": "Settings",
   "nav.askAi": "Ask AI",

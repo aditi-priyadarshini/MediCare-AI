@@ -35,6 +35,12 @@
   ],
   "response": {}
  },
+ "DELETE /api/v1/family/grants/{grant_id}": {
+  "required": [
+   "path:grant_id"
+  ],
+  "response": {}
+ },
  "DELETE /api/v1/records/{record_id}/file": {
   "required": [
    "path:record_id"
@@ -921,6 +927,111 @@
    "settings.include_conditions": "boolean",
    "settings.include_contacts": "boolean",
    "settings.include_medications": "boolean"
+  }
+ },
+ "GET /api/v1/family/access-logs": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].action": "string",
+   "items[].caregiver_name": "string",
+   "items[].created_at": "string",
+   "items[].id": "string",
+   "items[].resource_type": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/family/grants": {
+  "required": [],
+  "response": {
+   "consent": "object",
+   "consent.description": "string",
+   "consent.hash": "string",
+   "consent.label": "string",
+   "consent.language": "string",
+   "given": "array<object>",
+   "given[].accepted_at": "null|string",
+   "given[].caregiver_email": "string",
+   "given[].caregiver_name": "string",
+   "given[].created_at": "string",
+   "given[].expires_at": "null|string",
+   "given[].id": "string",
+   "given[].permissions": "array<string>",
+   "given[].status": "string",
+   "received": "array<object>",
+   "received[].expires_at": "null|string",
+   "received[].id": "string",
+   "received[].patient_id": "null|string",
+   "received[].patient_name": "string",
+   "received[].permissions": "array<string>",
+   "received[].status": "string"
+  }
+ },
+ "GET /api/v1/family/patients/{patient_id}/summary": {
+  "required": [
+   "path:patient_id"
+  ],
+  "response": {
+   "appointments": "array<object>|null",
+   "appointments[].doctor_name": "string",
+   "appointments[].preferred_date": "string",
+   "appointments[].preferred_window": "string",
+   "appointments[].status": "string",
+   "patient_name": "string",
+   "permissions": "array<string>",
+   "summary": "object",
+   "summary.allergies": "array<object>|null",
+   "summary.allergies[].reaction": "null|string",
+   "summary.allergies[].severity": "null|string",
+   "summary.allergies[].substance": "string",
+   "summary.allergies[].verification_status": "string",
+   "summary.categories": "array<string>",
+   "summary.conditions": "array<object>|null",
+   "summary.conditions[].display_name": "string",
+   "summary.conditions[].onset_date": "null|string",
+   "summary.conditions[].status": "string",
+   "summary.conditions[].verification_status": "string",
+   "summary.date_from": "null|string",
+   "summary.date_to": "null|string",
+   "summary.generated_at": "string",
+   "summary.labs": "array<object>|null",
+   "summary.labs[].flag": "string",
+   "summary.labs[].observed_on": "string",
+   "summary.labs[].ref_high": "null|number",
+   "summary.labs[].ref_low": "null|number",
+   "summary.labs[].test_name": "string",
+   "summary.labs[].unit": "null|string",
+   "summary.labs[].value_numeric": "null|number",
+   "summary.labs[].value_text": "null|string",
+   "summary.labs[].verification_status": "string",
+   "summary.limitations": "array<string>",
+   "summary.medications": "array<object>|null",
+   "summary.medications[].as_needed": "boolean",
+   "summary.medications[].basis": "string",
+   "summary.medications[].display_name": "string",
+   "summary.medications[].dose_text": "null|string",
+   "summary.medications[].end_date": "null|string",
+   "summary.medications[].form": "null|string",
+   "summary.medications[].instructions": "null|string",
+   "summary.medications[].start_date": "null|string",
+   "summary.medications[].status": "string",
+   "summary.medications[].strength_text": "null|string",
+   "summary.medications[].verification_status": "string",
+   "summary.profile": "null|object",
+   "summary.profile.blood_group": "null|string",
+   "summary.profile.blood_group_verification_status": "string",
+   "summary.profile.date_of_birth": "null|string",
+   "summary.profile.display_name": "string",
+   "summary.records": "array<object>|null",
+   "summary.records[].has_file": "boolean",
+   "summary.records[].provider_name": "null|string",
+   "summary.records[].record_date": "null|string",
+   "summary.records[].record_type": "string",
+   "summary.records[].title": "string",
+   "summary.records[].verification_status": "string",
+   "timezone": "string"
   }
  },
  "GET /api/v1/feedback": {
@@ -2894,6 +3005,37 @@
    "notice": "string",
    "status": "string",
    "updated_at": "string"
+  }
+ },
+ "POST /api/v1/family/grants": {
+  "required": [
+   "body:caregiver_email",
+   "body:caregiver_name",
+   "body:permissions",
+   "body:text_hash"
+  ],
+  "response": {
+   "accepted_at": "null|string",
+   "caregiver_email": "string",
+   "caregiver_name": "string",
+   "created_at": "string",
+   "expires_at": "null|string",
+   "id": "string",
+   "permissions": "array<string>",
+   "status": "string"
+  }
+ },
+ "POST /api/v1/family/grants/{grant_id}/accept": {
+  "required": [
+   "path:grant_id"
+  ],
+  "response": {
+   "expires_at": "null|string",
+   "id": "string",
+   "patient_id": "null|string",
+   "patient_name": "string",
+   "permissions": "array<string>",
+   "status": "string"
   }
  },
  "POST /api/v1/feedback": {

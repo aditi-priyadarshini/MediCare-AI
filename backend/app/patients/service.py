@@ -95,6 +95,7 @@ def record_consent(
     text_hash: str | None = None,
     companies: Sequence[str] = (),
     source: str = "web",
+    scope: dict | None = None,
 ) -> UserConsent:
     """Adds a row; the caller commits. Saying no always works, whatever was on screen."""
     known = text_hash is not None and texts.is_current(consent_type, text_hash, companies)
@@ -102,7 +103,7 @@ def record_consent(
         raise AppError(
             409, "CONSENT_TEXT_CHANGED", "This text has changed. Please read it and answer again."
         )
-    if granted and consent_type == texts.AI_COMPANIES and not known:
+    if granted and consent_type in (texts.AI_COMPANIES, "caregiver_grant") and not known:
         raise AppError(422, "VALIDATION_ERROR", "Say which text was shown (text_hash).")
     first = texts.CATALOGUE[consent_type][0].version
     row = UserConsent(
@@ -112,7 +113,7 @@ def record_consent(
         policy_version=texts.current_version(consent_type) if known else first,
         consent_text_hash=text_hash if known else None,
         source=source,
-        scope={"companies": sorted(companies)} if consent_type == texts.AI_COMPANIES else None,
+        scope={"companies": sorted(companies)} if consent_type == texts.AI_COMPANIES else scope,
     )
     db.add(row)
     return row

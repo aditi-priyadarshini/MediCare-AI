@@ -31,6 +31,7 @@ export const or: Dictionary = {
   "nav.dietWellness": "ଖାଦ୍ୟ ଓ ସୁସ୍ଥତା",
   "nav.aiAssistant": "AI ସ୍ୱାସ୍ଥ୍ୟ ସହାୟକ",
   "nav.safetyChecker": "ସୁରକ୍ଷା ଯାଞ୍ଚ",
+  "nav.family": "ପରିବାର",
   "nav.careSharing": "ଯତ୍ନ ଓ ସେୟାର",
   "nav.settings": "ସେଟିଂସ",
   "nav.askAi": "AI କୁ ପଚାରନ୍ତୁ",

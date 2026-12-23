@@ -350,3 +350,21 @@ A document is a health record with a file; its id is the record id.
 - `name_fits` is `false` when the name on the page does not look like the account's. The name itself is neither stored nor returned.
 - A record field that `review` does not mention keeps its value.
 - `medical_certificate` is a new `record_type`, also outside this feature.
+
+## 23. Family access (V3, behind `FEATURE_FAMILY`)
+
+A patient lets one named person see chosen parts of their information, read-only. Being family gives nobody access.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /family/grants?language=en` | `given` (ended ones too), `received` (waiting or active) and the `consent` text to show |
+| `POST /family/grants` | `caregiver_name`, `caregiver_email`, `permissions`, `expires_in_days` (1 to 730, or `null`: until ended), `text_hash`. `409 GRANT_EXISTS`, `409 GRANT_LIMIT_REACHED` (10), `409 CONSENT_TEXT_CHANGED` |
+| `POST /family/grants/{id}/accept` | Only by the account that has verified the named address |
+| `DELETE /family/grants/{id}` | Ends it at once. Either side may; for a waiting request this is also "no" |
+| `GET /family/patients/{patient_id}/summary` | The allowed parts as they are now. A part that is not allowed is `null`, not empty |
+| `GET /family/access-logs` | For the patient: who looked, or was stopped, and when |
+
+- Permissions: `view_profile` (with conditions and allergies), `view_medications`, `view_records` (lab results and the list of records), `view_appointments`. Files, notes and the reason for a visit are never shown.
+- `status`: `waiting`, `active`, `expired`, `ended`. A waiting request never tells the patient whether that address has an account.
+- After access ended or ran out: `403 GRANT_REVOKED`. A person who never had access gets `404`, the same as for a patient who does not exist.
+- `view_medications` is finer than the list in spec 05 §4.4. Permissions to change something, and emergency access, are not offered yet.
