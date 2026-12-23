@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -59,6 +59,18 @@ describe("VisitActions", () => {
     expect(api).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole("button", { name: "Delete for good" }));
     expect(api).toHaveBeenCalledWith("/appointments/a1/notes/n1", { method: "DELETE", body: undefined });
+  });
+});
+
+describe("a note with a reminder", () => {
+  it("sends the chosen day", async () => {
+    api.mockResolvedValue([]);
+    render(<VisitActions appointment={appt()} onChange={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: /My notes/ }));
+    await userEvent.type(screen.getByLabelText("New note"), "Back soon");
+    fireEvent.change(screen.getByLabelText(/Remind me on/), { target: { value: "2099-03-01" } });
+    await userEvent.click(screen.getByRole("button", { name: "Save note" }));
+    expect(api).toHaveBeenCalledWith("/appointments/a1/notes", { method: "POST", body: { note: "Back soon", remind_on: "2099-03-01" } });
   });
 });
 

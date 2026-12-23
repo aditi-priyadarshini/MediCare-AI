@@ -122,6 +122,7 @@ export interface Appointment {
 export interface VisitNote {
   id: string;
   note: string;
+  remind_on?: string | null;
   created_at: string;
 }
 

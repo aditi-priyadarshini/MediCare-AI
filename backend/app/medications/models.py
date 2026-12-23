@@ -26,6 +26,7 @@ MEDICATION_BASES = ("prescribed", "self_reported")
 DOSE_STATUSES = ("pending", "taken", "skipped")
 NOTIFICATION_KINDS = (
     "dose_due", "refill_soon", "out_of_stock", "expiring_soon", "expired", "family_change",
+    "appointment",
 )  # fmt: skip
 
 _VERIFICATION = (
@@ -247,7 +248,7 @@ class Notification(Base, TimestampMixin):
     __table_args__ = (
         CheckConstraint(
             "kind IN ('dose_due','refill_soon','out_of_stock','expiring_soon','expired',"
-            "'family_change')",
+            "'family_change','appointment')",
             name="kind_valid",
         ),
         UniqueConstraint("patient_user_id", "dedupe_key", name="uq_notifications_dedupe"),

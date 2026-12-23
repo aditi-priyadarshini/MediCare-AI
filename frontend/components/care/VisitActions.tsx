@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Alert, Button, FieldShell, SelectField, TextField } from "@/components/ui/primitives";
 import { api, errorMessage } from "@/lib/api-client";
-import { CAN_CANCEL, WINDOWS, bookingRange, type Appointment, type VisitNote, type Window } from "@/lib/care";
+import { CAN_CANCEL, WINDOWS, bookingRange, formatDate, type Appointment, type VisitNote, type Window } from "@/lib/care";
 import { useAsync } from "@/lib/hooks";
 import { todayISO } from "@/lib/records";
 
@@ -139,10 +139,12 @@ function Notes({ appointment: a }: { appointment: Appointment }) {
   const url = `/appointments/${a.id}/notes`;
   const [version, setVersion] = useState(0);
   const [text, setText] = useState("");
+  const [remindOn, setRemindOn] = useState("");
   const [removing, setRemoving] = useState<string | null>(null);
   const list = useAsync(() => api<VisitNote[]>(url), [url, version]);
   const { busy, failure, setFailure, send } = useSend(() => {
     setText("");
+    setRemindOn("");
     setRemoving(null);
     setVersion((n) => n + 1);
   });
@@ -154,6 +156,7 @@ function Notes({ appointment: a }: { appointment: Appointment }) {
         {(list.data ?? []).map((n) => (
           <li key={n.id} className="rounded-lg bg-sunken p-3">
             <p className="whitespace-pre-wrap break-words text-sm">{n.note}</p>
+            {n.remind_on && <p className="mt-1 text-sm text-ink-soft">Reminder on {formatDate(n.remind_on)}</p>}
             <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-ink-soft">{new Date(n.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
               {removing === n.id ? (
@@ -180,7 +183,7 @@ function Notes({ appointment: a }: { appointment: Appointment }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (!text.trim()) return setFailure("Write something first.");
-          void send(url, "POST", { note: text });
+          void send(url, "POST", { note: text, remind_on: remindOn || undefined });
         }}
       >
         <FieldShell label="New note" hint="For example what the doctor said, or when to come back.">
@@ -196,6 +199,15 @@ function Notes({ appointment: a }: { appointment: Appointment }) {
             />
           )}
         </FieldShell>
+        <TextField
+          label="Remind me on"
+          type="date"
+          min={todayISO()}
+          value={remindOn}
+          onChange={(e) => setRemindOn(e.target.value)}
+          hint="For example to book the next visit. The reminder does not show your note."
+          optional
+        />
         <Failure text={failure} />
         <Button type="submit" loading={busy && !removing}>
           Save note

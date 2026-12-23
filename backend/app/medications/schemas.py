@@ -11,7 +11,13 @@ MedicationBasis = Literal["prescribed", "self_reported"]
 DoseStatus = Literal["pending", "taken", "skipped"]
 SupplyStatus = Literal["active", "discarded", "entered_in_error"]
 NotificationKind = Literal[
-    "dose_due", "refill_soon", "out_of_stock", "expiring_soon", "expired", "family_change"
+    "dose_due",
+    "refill_soon",
+    "out_of_stock",
+    "expiring_soon",
+    "expired",
+    "family_change",
+    "appointment",
 ]
 AlertKind = Literal["refill_soon", "out_of_stock", "expiring_soon", "expired"]
 
