@@ -3,6 +3,7 @@
 import { FileSearch, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Dialog } from "@/components/ui/Dialog";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
@@ -129,56 +130,60 @@ export function SearchCommand() {
         <kbd className="ml-auto hidden rounded border border-line px-1.5 text-xs lg:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
 
-      <Dialog open={open} onClose={close} title={title} className="max-w-lg">
-        <input
-          role="combobox"
-          aria-expanded
-          aria-autocomplete="list"
-          aria-controls={`${id}-list`}
-          aria-activedescendant={results.length ? `${id}-o${active}` : undefined}
-          aria-label={title}
-          value={query}
-          placeholder={features.search ? t("search.placeholder") : t("shell.search.placeholder")}
-          maxLength={100}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setActive(0);
-          }}
-          onKeyDown={onKeyDown}
-          className="min-h-control w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink placeholder:text-ink-soft/70"
-        />
-        <p className="mt-2 text-xs text-ink-soft">{features.search ? t("search.hint") : t("shell.search.hint")}</p>
-        <p role="status" className="sr-only">
-          {searching ? t("search.busy") : t("shell.search.count", { count: results.length })}
-        </p>
-        {searching && <p aria-hidden className="mt-2 text-sm text-ink-soft">{t("search.busy")}</p>}
-        {failed && <p role="alert" className="mt-2 text-sm font-medium text-danger-700">{t("search.failed")}</p>}
-        {results.length === 0 ? (
-          !searching && !failed && <p className="py-4 text-sm text-ink-soft">{features.search ? t("search.empty") : t("shell.search.empty")}</p>
-        ) : (
-          <ul id={`${id}-list`} role="listbox" aria-label={title} className="mt-2 max-h-72 overflow-y-auto">
-            {results.map((r, i) => (
-              <li
-                key={r.id}
-                id={`${id}-o${i}`}
-                role="option"
-                aria-selected={i === active}
-                onMouseMove={() => setActive(i)}
-                onClick={() => go(r)}
-                className={cn("flex min-h-control cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 text-sm", i === active ? "bg-mint-100 text-teal-700" : "text-ink")}
-              >
-                <r.icon className="h-5 w-5 shrink-0" aria-hidden />
-                <span className="min-w-0 flex-1 break-words">
-                  {r.text}
-                  {r.extra && <span className="line-clamp-2 text-xs text-ink-soft">{r.extra}</span>}
-                </span>
-                <span className="shrink-0 text-xs text-ink-soft">{r.kind}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {total > hits.length && hits.length > 0 && <p className="mt-2 text-xs text-ink-soft tnum">{t("search.more", { shown: hits.length, total })}</p>}
-      </Dialog>
+      {/* At page level: inside the top bar it would lie under the phone menu at the bottom. */}
+      {open && createPortal(
+        <Dialog open onClose={close} title={title} className="max-w-lg">
+          <input
+            role="combobox"
+            aria-expanded
+            aria-autocomplete="list"
+            aria-controls={`${id}-list`}
+            aria-activedescendant={results.length ? `${id}-o${active}` : undefined}
+            aria-label={title}
+            value={query}
+            placeholder={features.search ? t("search.placeholder") : t("shell.search.placeholder")}
+            maxLength={100}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActive(0);
+            }}
+            onKeyDown={onKeyDown}
+            className="min-h-control w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink placeholder:text-ink-soft/70"
+          />
+          <p className="mt-2 text-xs text-ink-soft">{features.search ? t("search.hint") : t("shell.search.hint")}</p>
+          <p role="status" className="sr-only">
+            {searching ? t("search.busy") : t("shell.search.count", { count: results.length })}
+          </p>
+          {searching && <p aria-hidden className="mt-2 text-sm text-ink-soft">{t("search.busy")}</p>}
+          {failed && <p role="alert" className="mt-2 text-sm font-medium text-danger-700">{t("search.failed")}</p>}
+          {results.length === 0 ? (
+            !searching && !failed && <p className="py-4 text-sm text-ink-soft">{features.search ? t("search.empty") : t("shell.search.empty")}</p>
+          ) : (
+            <ul id={`${id}-list`} role="listbox" aria-label={title} className="mt-2 max-h-72 overflow-y-auto">
+              {results.map((r, i) => (
+                <li
+                  key={r.id}
+                  id={`${id}-o${i}`}
+                  role="option"
+                  aria-selected={i === active}
+                  onMouseMove={() => setActive(i)}
+                  onClick={() => go(r)}
+                  className={cn("flex min-h-control cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 text-sm", i === active ? "bg-mint-100 text-teal-700" : "text-ink")}
+                >
+                  <r.icon className="h-5 w-5 shrink-0" aria-hidden />
+                  <span className="min-w-0 flex-1 break-words">
+                    {r.text}
+                    {r.extra && <span className="line-clamp-2 text-xs text-ink-soft">{r.extra}</span>}
+                  </span>
+                  <span className="shrink-0 text-xs text-ink-soft">{r.kind}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {total > hits.length && hits.length > 0 && <p className="mt-2 text-xs text-ink-soft tnum">{t("search.more", { shown: hits.length, total })}</p>}
+        </Dialog>,
+        document.body,
+      )}
     </>
   );
 }
