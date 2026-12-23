@@ -12,6 +12,7 @@ import { IS_NATIVE } from "@/lib/platform";
 import { formatDate, recordTypeLabel } from "@/lib/records";
 import { flagText } from "@/lib/sharing";
 import type { RecordType } from "@/lib/types";
+import { KINDS, when } from "@/lib/vitals";
 
 export interface Preparation {
   date_from: string;
@@ -22,6 +23,8 @@ export interface Preparation {
   allergies: string[];
   medicines: Array<{ id: string; display_name: string; strength_text: string | null; dose_text: string | null; instructions: string | null; status: string; started_in_period: boolean }>;
   labs: Array<{ id: string; test_name: string; value: string; unit: string | null; flag: "low" | "normal" | "high" | "unknown"; observed_on: string; previous_value: string | null; previous_on: string | null }>;
+  /** Missing from a server older than this app. */
+  vitals?: Array<{ kind: string; unit: string; count: number; spread: string; newest: Array<{ text: string; measured_at: string }> }>;
   reports: Array<{ id: string; title: string; record_type: RecordType; record_date: string }>;
   questions: Array<{ text: string; source: "lab_result" | "medication"; source_id: string }>;
   missing: string[];
@@ -133,6 +136,19 @@ export function PreparationView() {
               </li>
             ))}
           </Section>
+          {d.vitals && d.vitals.length > 0 && (
+            <Section title="Measured at home">
+              {d.vitals.map((v) => (
+                <li key={v.kind}>
+                  {KINDS.find((k) => k.value === v.kind)?.label ?? v.kind}: {v.spread} {v.unit} ({v.count} reading{v.count === 1 ? "" : "s"})
+                  <span className="block text-ink-soft">
+                    {v.count > v.newest.length ? "Newest: " : ""}
+                    {v.newest.map((r) => `${r.text} on ${when(r.measured_at)}`).join("; ")}
+                  </span>
+                </li>
+              ))}
+            </Section>
+          )}
           <Section title="Reports to bring" empty="None in this period.">
             {d.reports.map((r) => (
               <li key={r.id}>

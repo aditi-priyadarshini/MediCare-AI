@@ -391,7 +391,7 @@ A patient lets one named person see chosen parts of their information and, if th
 
 ## 26. Prepare for a visit (V3, behind `FEATURE_PREPARATION`)
 
-`GET /preparation?days=90` (7 to 730) returns one sheet for a doctor visit: allergies, conditions, active and paused medicines, the newest result of each test, reports of the period, questions and what is missing.
+`GET /preparation?days=90` (7 to 730) returns one sheet for a doctor visit: allergies, conditions, active and paused medicines, the newest result of each test, reports of the period, readings taken at home, questions and what is missing.
 
 - It is made by fixed rules from the caller's own records. No AI is used, nothing is sent to another company and nothing is stored. It therefore needs no AI consent.
 - Every question names the record it came from (`source`, `source_id`). Questions never state a cause or an advice.
@@ -436,5 +436,5 @@ A patient lets one named person see chosen parts of their information and, if th
 - `POST /vitals`: `kind` (`weight` in kg, `blood_pressure` in mmHg with `value` and `diastolic`, `pulse` in bpm) and `measured_at` with a time zone. Impossible values are refused as typing mistakes.
 - `GET /analytics/vitals?kind=&days=` (7 to 3650) returns the readings oldest first, with unit and source; at most the newest 1000, `total` counts all of the period.
 - `DELETE /vitals/{id}` marks one as entered by mistake.
-- No ranges, flags or advice. The weight in the profile is not changed. Readings are in the data export, but not yet in the timeline, the visit sheet, shared summaries or the assistant.
+- No ranges, flags or advice. The weight in the profile is not changed. Readings are in the data export and on the visit sheet, but not yet in the timeline, shared summaries or the assistant.
 - They are not in `lab_results`, which has one value per day: a blood pressure is a pair with a time of day.
