@@ -112,6 +112,14 @@ describe("labs", () => {
     ]);
     expect(out.map((l) => l.id)).toEqual(["new", "b"]);
   });
+  it("treats two spellings of one test as one", () => {
+    const two = [
+      lab({ id: "1", test_name: "Hb", test_key: "hemoglobin", unit: "g/dL", observed_on: "2026-01-01" }),
+      lab({ id: "2", test_name: "Hemoglobin", test_key: "hemoglobin", unit: "g/dL", observed_on: "2026-02-01" }),
+    ];
+    expect(latestLabsByTest(two).map((l) => l.id)).toEqual(["2"]);
+    expect(trendCandidate(two)).toBe("Hb");
+  });
   it("limits and ignores entries marked as errors", () => {
     const many = ["A", "B", "C", "D", "E"].map((n, i) => lab({ id: n, test_name: n, observed_on: `2026-10-0${i + 1}` }));
     expect(latestLabsByTest(many, 3)).toHaveLength(3);

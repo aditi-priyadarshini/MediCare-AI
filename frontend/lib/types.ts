@@ -143,10 +143,17 @@ export interface LabResult {
   notes: string | null;
   status: "active" | "entered_in_error";
   verification_status: VerificationStatus;
+  /** Equal for results of the same test, however it was spelled. */
+  test_key?: string;
 }
 
 export interface LabTestSummary {
   test_name: string;
+  also_called?: string[];
+  /** False: compared by name and unit only. */
+  known_test?: boolean;
+  /** Suggested from the name and unit; not taken from the report. */
+  loinc_code?: string | null;
   count: number;
   latest_observed_on: string;
   latest_value_numeric: number | null;
