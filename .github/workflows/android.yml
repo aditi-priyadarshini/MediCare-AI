@@ -1,0 +1,169 @@
+# Android app (Capacitor). See docs/ANDROID_RELEASE.md.
+#
+#   Pull request     debug APK as an artifact, to install and try. No secrets are used.
+#   Run by hand      all of CI, then a signed APK and AAB. Google Play only when "publish" is ticked,
+#                    and then only after a reviewer approves the play-store environment.
+name: Android
+
+on:
+  pull_request:
+    paths: ["frontend/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version name, for example 1.0.0"
+        required: true
+      publish:
+        description: "Send the bundle to the Google Play internal testing track (needs approval)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # On a pull request ci.yml already runs by itself.
+  ci:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/ci.yml
+
+  debug:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - name: Build the web bundle and copy it into the Android project
+        run: npm run build:native
+        env:
+          # 10.0.2.2 is the host machine as seen from the Android emulator.
+          MOBILE_API_ORIGIN: ${{ vars.MOBILE_API_ORIGIN || 'http://10.0.2.2:8000' }}
+          MOBILE_ALLOW_HTTP: "1"
+      - name: Lint and build the debug APK
+        run: chmod +x gradlew && ./gradlew --no-daemon lintDebug assembleDebug
+        working-directory: frontend/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medicare-ai-debug-apk
+          path: frontend/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+          if-no-files-found: error
+
+  # Packaging checks on an emulator. Not required by the release job until it has proved stable.
+  emulator:
+    if: github.event_name == 'workflow_dispatch'
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run build:native
+        env: { MOBILE_API_ORIGIN: "http://10.0.2.2:8000", MOBILE_ALLOW_HTTP: "1" }
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          working-directory: frontend/android
+          script: chmod +x gradlew && ./gradlew --no-daemon :app:connectedDebugAndroidTest
+
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Holds the signing secrets. Restrict it to the main branch in the repository settings.
+    environment: android-release
+    defaults: { run: { working-directory: frontend } }
+    env:
+      MOBILE_VERSION: ${{ inputs.version }}
+      # Always rises, which Google Play requires.
+      MOBILE_VERSION_CODE: ${{ github.run_number }}
+      MOBILE_API_ORIGIN: ${{ vars.MOBILE_API_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that everything needed is configured
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in MOBILE_API_ORIGIN KEYSTORE STORE_PASSWORD ALIAS KEY_PASSWORD; do
+            [ -n "${!name}" ] || { echo "::error::$name is not set (docs/ANDROID_RELEASE.md)"; exit 1; }
+          done
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      # No Gradle cache here: a signed build should not depend on files from other runs.
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run build:native
+      - name: Build the signed APK and bundle
+        working-directory: frontend/android
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          chmod +x gradlew
+          ./gradlew --no-daemon lintRelease assembleRelease bundleRelease
+      - name: Verify the signatures
+        working-directory: frontend/android/app/build/outputs
+        run: |
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          "$signer" verify --verbose apk/release/app-release.apk
+          jarsigner -verify bundle/release/app-release.aab | tee /dev/stderr | grep -q "jar verified"
+          sha256sum apk/release/*.apk bundle/release/*.aab | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medicare-ai-release-${{ inputs.version }}
+          path: |
+            frontend/android/app/build/outputs/apk/release/*.apk
+            frontend/android/app/build/outputs/bundle/release/*.aab
+            frontend/android/app/build/outputs/mapping/release/mapping.txt
+            frontend/android/app/build/outputs/SHA256SUMS
+          retention-days: 90
+          if-no-files-found: error
+
+  publish:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: release
+    runs-on: ubuntu-latest
+    # Must have required reviewers: that approval is what allows a build to reach Google Play.
+    environment: play-store
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: "medicare-ai-release-${{ inputs.version }}", path: release }
+      - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: org.example.medicare.web
+          releaseFiles: release/bundle/release/*.aab
+          mappingFile: release/mapping/release/mapping.txt
+          track: internal
+          status: draft

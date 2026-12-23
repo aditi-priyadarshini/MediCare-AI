@@ -1,0 +1,3560 @@
+{
+ "DELETE /api/v1/adverse-events/{report_id}": {
+  "required": [
+   "path:report_id"
+  ],
+  "response": {}
+ },
+ "DELETE /api/v1/assistant/sessions/{session_id}": {
+  "required": [
+   "path:session_id"
+  ],
+  "response": {}
+ },
+ "DELETE /api/v1/devices/{device_id}": {
+  "required": [
+   "path:device_id"
+  ],
+  "response": {}
+ },
+ "DELETE /api/v1/diet/plans/{plan_id}": {
+  "required": [
+   "path:plan_id"
+  ],
+  "response": {}
+ },
+ "DELETE /api/v1/doses/{dose_id}": {
+  "required": [
+   "path:dose_id"
+  ],
+  "response": {}
+ },
+ "DELETE /api/v1/emergency/contacts/{contact_id}": {
+  "required": [
+   "path:contact_id"
+  ],
+  "response": {}
+ },
+ "DELETE /api/v1/records/{record_id}/file": {
+  "required": [
+   "path:record_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "file_content_type": "null|string",
+   "file_name": "null|string",
+   "file_size": "integer|null",
+   "has_file": "boolean",
+   "id": "string",
+   "notes": "null|string",
+   "provider_name": "null|string",
+   "record_date": "null|string",
+   "record_type": "string",
+   "status": "string",
+   "title": "string",
+   "verification_status": "string"
+  }
+ },
+ "DELETE /api/v1/security/sessions/{session_id}": {
+  "required": [
+   "path:session_id"
+  ],
+  "response": {}
+ },
+ "GET /api/v1/admin/adverse-effects": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].created_at": "string",
+   "items[].effect": "string",
+   "items[].frequency": "string",
+   "items[].id": "string",
+   "items[].ingredient_id": "string",
+   "items[].jurisdiction": "string",
+   "items[].retired_at": "null|string",
+   "items[].reviewed_at": "string",
+   "items[].seriousness": "string",
+   "items[].source_id": "string",
+   "items[].source_version": "string",
+   "items[].status": "string",
+   "items[].when_to_get_help": "null|string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/admin/audit-logs": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].action": "string",
+   "items[].actor_user_id": "null|string",
+   "items[].created_at": "string",
+   "items[].id": "string",
+   "items[].ip": "null|string",
+   "items[].metadata": "object",
+   "items[].request_id": "null|string",
+   "items[].resource_id": "null|string",
+   "items[].resource_type": "null|string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/admin/feedback": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].category": "string",
+   "items[].created_at": "string",
+   "items[].id": "string",
+   "items[].message": "string",
+   "items[].moderated_at": "null|string",
+   "items[].moderated_by_user_id": "null|string",
+   "items[].moderator_note": "null|string",
+   "items[].page": "null|string",
+   "items[].status": "string",
+   "items[].user_id": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/admin/ingredients": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].allergy_terms": "array<string>",
+   "items[].drug_class": "null|string",
+   "items[].id": "string",
+   "items[].name": "string",
+   "items[].source_id": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/admin/llm/providers": {
+  "required": [],
+  "response": {
+   "configured": "boolean",
+   "providers": "array<object>",
+   "providers[].calls": "integer",
+   "providers[].consecutive_failures": "integer",
+   "providers[].cooling_down": "boolean",
+   "providers[].failures": "integer",
+   "providers[].host": "string",
+   "providers[].kind": "string",
+   "providers[].last_error": "null|string",
+   "providers[].last_ok_at": "null|string",
+   "providers[].model": "string",
+   "providers[].name": "string",
+   "providers[].position": "integer"
+  }
+ },
+ "GET /api/v1/admin/medicines": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].created_at": "string",
+   "items[].form": "null|string",
+   "items[].id": "string",
+   "items[].name": "string",
+   "items[].release_type": "null|string",
+   "items[].route": "null|string",
+   "items[].source": "string",
+   "items[].strength_text": "null|string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/admin/overview": {
+  "required": [],
+  "response": {
+   "feedback_new": "integer",
+   "inactive_users": "integer",
+   "medicines": "integer",
+   "rules_active": "integer",
+   "rules_unreviewed": "integer",
+   "sources": "integer",
+   "users": "integer"
+  }
+ },
+ "GET /api/v1/admin/provider-sources": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].id": "string",
+   "items[].jurisdiction": "string",
+   "items[].kind": "string",
+   "items[].licence": "null|string",
+   "items[].name": "string",
+   "items[].publisher": "null|string",
+   "items[].retrieved_on": "string",
+   "items[].stale_after_hours": "integer",
+   "items[].url": "null|string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/admin/safety-rules": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].clinical_significance": "null|string",
+   "items[].counterpart_ingredient_id": "null|string",
+   "items[].counterpart_term": "null|string",
+   "items[].created_at": "string",
+   "items[].created_by_user_id": "null|string",
+   "items[].description": "string",
+   "items[].guidance": "null|string",
+   "items[].id": "string",
+   "items[].ingredient_id": "string",
+   "items[].jurisdiction": "string",
+   "items[].kind": "string",
+   "items[].peer_reviewed_at": "null|string",
+   "items[].retired_at": "null|string",
+   "items[].review_status": "string",
+   "items[].reviewed_at": "string",
+   "items[].reviewed_by_user_id": "null|string",
+   "items[].severity": "string",
+   "items[].source_id": "string",
+   "items[].source_version": "string",
+   "items[].status": "string",
+   "items[].supersedes_rule_id": "null|string",
+   "items[].version": "integer",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/admin/safety-rules/{rule_id}/history": {
+  "required": [
+   "path:rule_id"
+  ],
+  "response": {
+   "[].clinical_significance": "null|string",
+   "[].counterpart_ingredient_id": "null|string",
+   "[].counterpart_term": "null|string",
+   "[].created_at": "string",
+   "[].created_by_user_id": "null|string",
+   "[].description": "string",
+   "[].guidance": "null|string",
+   "[].id": "string",
+   "[].ingredient_id": "string",
+   "[].jurisdiction": "string",
+   "[].kind": "string",
+   "[].peer_reviewed_at": "null|string",
+   "[].retired_at": "null|string",
+   "[].review_status": "string",
+   "[].reviewed_at": "string",
+   "[].reviewed_by_user_id": "null|string",
+   "[].severity": "string",
+   "[].source_id": "string",
+   "[].source_version": "string",
+   "[].status": "string",
+   "[].supersedes_rule_id": "null|string",
+   "[].version": "integer"
+  }
+ },
+ "GET /api/v1/admin/sources": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].id": "string",
+   "items[].jurisdiction": "string",
+   "items[].licence": "null|string",
+   "items[].name": "string",
+   "items[].publisher": "null|string",
+   "items[].reviewed_at": "string",
+   "items[].url": "null|string",
+   "items[].version": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/admin/system": {
+  "required": [],
+  "response": {
+   "checked_at": "string",
+   "checks": "array<object>",
+   "checks[].detail": "string",
+   "checks[].id": "string",
+   "checks[].label": "string",
+   "checks[].state": "string",
+   "environment": "string",
+   "features": "object",
+   "settings": "array<object>",
+   "settings[].name": "string",
+   "settings[].note": "null|string",
+   "settings[].value": "string"
+  }
+ },
+ "GET /api/v1/admin/users": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].created_at": "string",
+   "items[].email": "string",
+   "items[].email_verified": "boolean",
+   "items[].id": "string",
+   "items[].is_active": "boolean",
+   "items[].is_synthetic": "boolean",
+   "items[].role": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/adverse-events": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].created_at": "string",
+   "items[].id": "string",
+   "items[].medication_id": "null|string",
+   "items[].medication_name": "string",
+   "items[].notes": "null|string",
+   "items[].notice": "string",
+   "items[].onset_date": "null|string",
+   "items[].outcome": "string",
+   "items[].reaction": "string",
+   "items[].record_id": "null|string",
+   "items[].severity": "string",
+   "items[].status": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/allergies": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].created_at": "string",
+   "items[].id": "string",
+   "items[].reaction": "null|string",
+   "items[].severity": "null|string",
+   "items[].source": "string",
+   "items[].status": "string",
+   "items[].substance": "string",
+   "items[].updated_at": "string",
+   "items[].verification_status": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/appointments": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].created_at": "string",
+   "items[].doctor": "object",
+   "items[].doctor.city": "string",
+   "items[].doctor.clinic_name": "null|string",
+   "items[].doctor.display_name": "string",
+   "items[].doctor.id": "string",
+   "items[].doctor.phone": "null|string",
+   "items[].id": "string",
+   "items[].mode": "string",
+   "items[].preferred_date": "string",
+   "items[].preferred_window": "string",
+   "items[].provider_message": "null|string",
+   "items[].provider_reference": "null|string",
+   "items[].provider_responded_at": "null|string",
+   "items[].reason": "null|string",
+   "items[].status": "string",
+   "items[].status_text": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/appointments/{appointment_id}": {
+  "required": [
+   "path:appointment_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "doctor": "object",
+   "doctor.city": "string",
+   "doctor.clinic_name": "null|string",
+   "doctor.display_name": "string",
+   "doctor.id": "string",
+   "doctor.phone": "null|string",
+   "id": "string",
+   "mode": "string",
+   "preferred_date": "string",
+   "preferred_window": "string",
+   "provider_message": "null|string",
+   "provider_reference": "null|string",
+   "provider_responded_at": "null|string",
+   "reason": "null|string",
+   "status": "string",
+   "status_text": "string"
+  }
+ },
+ "GET /api/v1/assistant/messages/{message_id}/evidence": {
+  "required": [
+   "path:message_id"
+  ],
+  "response": {
+   "[].cited": "boolean",
+   "[].id": "string",
+   "[].recorded_at": "null|string",
+   "[].ref": "string",
+   "[].source_label": "string",
+   "[].source_record_id": "null|string",
+   "[].source_type": "string",
+   "[].verification_status": "null|string"
+  }
+ },
+ "GET /api/v1/assistant/sessions": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].created_at": "string",
+   "items[].id": "string",
+   "items[].language": "string",
+   "items[].title": "string",
+   "items[].updated_at": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/assistant/sessions/{session_id}": {
+  "required": [
+   "path:session_id"
+  ],
+  "response": {
+   "consent_granted": "boolean",
+   "context": "object",
+   "context.allergies": "boolean",
+   "context.doses": "boolean",
+   "context.history": "boolean",
+   "context.labs": "boolean",
+   "context.medicines": "boolean",
+   "created_at": "string",
+   "id": "string",
+   "language": "string",
+   "messages": "array<object>",
+   "messages[].content": "string",
+   "messages[].created_at": "string",
+   "messages[].evidence": "array<object>",
+   "messages[].evidence[].cited": "boolean",
+   "messages[].evidence[].id": "string",
+   "messages[].evidence[].recorded_at": "null|string",
+   "messages[].evidence[].ref": "string",
+   "messages[].evidence[].source_label": "string",
+   "messages[].evidence[].source_record_id": "null|string",
+   "messages[].evidence[].source_type": "string",
+   "messages[].evidence[].verification_status": "null|string",
+   "messages[].has_image": "boolean",
+   "messages[].id": "string",
+   "messages[].mode": "null|string",
+   "messages[].role": "string",
+   "messages[].safety_classification": "null|string",
+   "title": "string",
+   "updated_at": "string"
+  }
+ },
+ "GET /api/v1/assistant/status": {
+  "required": [],
+  "response": {
+   "consent_granted": "boolean",
+   "image_input": "boolean",
+   "mode": "string",
+   "model": "null|string",
+   "notices": "array<string>",
+   "open_mode": "boolean",
+   "provider": "string"
+  }
+ },
+ "GET /api/v1/auth/google/callback": {
+  "required": [],
+  "response": {}
+ },
+ "GET /api/v1/auth/google/start": {
+  "required": [],
+  "response": {}
+ },
+ "GET /api/v1/auth/me": {
+  "required": [],
+  "response": {
+   "csrf_token": "string",
+   "user": "object",
+   "user.display_name": "null|string",
+   "user.email": "string",
+   "user.email_verified": "boolean",
+   "user.id": "string",
+   "user.is_synthetic": "boolean",
+   "user.role": "string"
+  }
+ },
+ "GET /api/v1/auth/providers": {
+  "required": [],
+  "response": {}
+ },
+ "GET /api/v1/calls": {
+  "required": [],
+  "response": {
+   "[].answered_at": "null|string",
+   "[].attempt": "integer",
+   "[].created_at": "string",
+   "[].end_reason": "null|string",
+   "[].ended_at": "null|string",
+   "[].id": "string",
+   "[].media_connected_at": "null|string",
+   "[].ring_expires_at": "string",
+   "[].status": "string"
+  }
+ },
+ "GET /api/v1/calls/ice-servers": {
+  "required": [],
+  "response": {
+   "ice_servers": "array<object>"
+  }
+ },
+ "GET /api/v1/calls/{call_id}": {
+  "required": [
+   "path:call_id"
+  ],
+  "response": {
+   "answered_at": "null|string",
+   "attempt": "integer",
+   "created_at": "string",
+   "end_reason": "null|string",
+   "ended_at": "null|string",
+   "id": "string",
+   "media_connected_at": "null|string",
+   "ring_expires_at": "string",
+   "status": "string"
+  }
+ },
+ "GET /api/v1/conditions": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].created_at": "string",
+   "items[].display_name": "string",
+   "items[].id": "string",
+   "items[].onset_date": "null|string",
+   "items[].resolved_date": "null|string",
+   "items[].status": "string",
+   "items[].updated_at": "string",
+   "items[].verification_status": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/consents": {
+  "required": [],
+  "response": {
+   "[].consent_type": "string",
+   "[].granted": "boolean",
+   "[].policy_version": "null|string",
+   "[].recorded_at": "null|string",
+   "[].required": "boolean"
+  }
+ },
+ "GET /api/v1/devices": {
+  "required": [],
+  "response": {
+   "[].app_version": "null|string",
+   "[].can_ring": "boolean",
+   "[].id": "string",
+   "[].last_seen_at": "string",
+   "[].platform": "string"
+  }
+ },
+ "GET /api/v1/diet/plans": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].catalogue_version": "string",
+   "items[].created_at": "string",
+   "items[].id": "string",
+   "items[].title": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/diet/plans/{plan_id}": {
+  "required": [
+   "path:plan_id"
+  ],
+  "response": {
+   "catalogue_version": "string",
+   "constraints_used": "object",
+   "created_at": "string",
+   "days": "array<object>",
+   "id": "string",
+   "limitations": "array<string>",
+   "notice": "string",
+   "review_flags": "array<object>",
+   "review_flags[].code": "string",
+   "review_flags[].message": "string",
+   "review_flags[].severity": "string",
+   "title": "string"
+  }
+ },
+ "GET /api/v1/diet/preferences": {
+  "required": [],
+  "response": {
+   "avoid_foods": "array<string>",
+   "cuisine": "string",
+   "diet_type": "string",
+   "meals_per_day": "integer",
+   "notice": "string",
+   "review_flags": "array<object>",
+   "review_flags[].code": "string",
+   "review_flags[].message": "string",
+   "review_flags[].severity": "string",
+   "saved": "boolean",
+   "situations": "array<string>",
+   "updated_at": "null|string"
+  }
+ },
+ "GET /api/v1/doctors/search": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].address_line": "null|string",
+   "items[].appointment_note": "string",
+   "items[].booking_mode": "string",
+   "items[].city": "string",
+   "items[].clinic_name": "null|string",
+   "items[].credential_label": "string",
+   "items[].credential_status": "string",
+   "items[].credentials": "array<object>",
+   "items[].credentials[].issuing_authority": "null|string",
+   "items[].credentials[].label": "string",
+   "items[].credentials[].qualification": "string",
+   "items[].credentials[].registration_masked": "null|string",
+   "items[].credentials[].status": "string",
+   "items[].credentials[].verification_source": "null|object",
+   "items[].credentials[].verification_source.jurisdiction": "string",
+   "items[].credentials[].verification_source.licence": "null|string",
+   "items[].credentials[].verification_source.name": "string",
+   "items[].credentials[].verification_source.publisher": "null|string",
+   "items[].credentials[].verification_source.retrieved_on": "string",
+   "items[].credentials[].verification_source.url": "null|string",
+   "items[].credentials[].verified_at": "null|string",
+   "items[].display_name": "string",
+   "items[].distance_km": "null|number",
+   "items[].freshness": "object",
+   "items[].freshness.age_days": "integer",
+   "items[].freshness.label": "string",
+   "items[].freshness.observed_at": "string",
+   "items[].freshness.state": "string",
+   "items[].id": "string",
+   "items[].languages": "array<string>",
+   "items[].latitude": "null|number",
+   "items[].longitude": "null|number",
+   "items[].phone": "null|string",
+   "items[].postal_code": "null|string",
+   "items[].source": "object",
+   "items[].source.jurisdiction": "string",
+   "items[].source.licence": "null|string",
+   "items[].source.name": "string",
+   "items[].source.publisher": "null|string",
+   "items[].source.retrieved_on": "string",
+   "items[].source.url": "null|string",
+   "items[].specialties": "array<string>",
+   "items[].state": "null|string",
+   "limit": "integer",
+   "notice": "string",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/doctors/specialties": {
+  "required": [],
+  "response": {}
+ },
+ "GET /api/v1/doctors/{doctor_id}": {
+  "required": [
+   "path:doctor_id"
+  ],
+  "response": {
+   "address_line": "null|string",
+   "appointment_note": "string",
+   "booking_mode": "string",
+   "city": "string",
+   "clinic_name": "null|string",
+   "credential_label": "string",
+   "credential_status": "string",
+   "credentials": "array<object>",
+   "credentials[].issuing_authority": "null|string",
+   "credentials[].label": "string",
+   "credentials[].qualification": "string",
+   "credentials[].registration_masked": "null|string",
+   "credentials[].status": "string",
+   "credentials[].verification_source": "null|object",
+   "credentials[].verification_source.jurisdiction": "string",
+   "credentials[].verification_source.licence": "null|string",
+   "credentials[].verification_source.name": "string",
+   "credentials[].verification_source.publisher": "null|string",
+   "credentials[].verification_source.retrieved_on": "string",
+   "credentials[].verification_source.url": "null|string",
+   "credentials[].verified_at": "null|string",
+   "display_name": "string",
+   "distance_km": "null|number",
+   "freshness": "object",
+   "freshness.age_days": "integer",
+   "freshness.label": "string",
+   "freshness.observed_at": "string",
+   "freshness.state": "string",
+   "id": "string",
+   "languages": "array<string>",
+   "latitude": "null|number",
+   "longitude": "null|number",
+   "phone": "null|string",
+   "postal_code": "null|string",
+   "source": "object",
+   "source.jurisdiction": "string",
+   "source.licence": "null|string",
+   "source.name": "string",
+   "source.publisher": "null|string",
+   "source.retrieved_on": "string",
+   "source.url": "null|string",
+   "specialties": "array<string>",
+   "state": "null|string"
+  }
+ },
+ "GET /api/v1/doses": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].dose_text": "null|string",
+   "items[].id": "string",
+   "items[].medication_id": "string",
+   "items[].medication_name": "null|string",
+   "items[].note": "null|string",
+   "items[].overdue": "boolean",
+   "items[].schedule_id": "null|string",
+   "items[].scheduled_at": "null|string",
+   "items[].status": "string",
+   "items[].supply_id": "null|string",
+   "items[].taken_at": "null|string",
+   "items[].units_used": "null|number",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/emergency/contacts": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].email": "null|string",
+   "items[].id": "string",
+   "items[].is_primary": "boolean",
+   "items[].name": "string",
+   "items[].phone_e164": "string",
+   "items[].relationship": "null|string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/emergency/settings": {
+  "required": [],
+  "response": {
+   "include_allergies": "boolean",
+   "include_blood_group": "boolean",
+   "include_conditions": "boolean",
+   "include_contacts": "boolean",
+   "include_medications": "boolean"
+  }
+ },
+ "GET /api/v1/emergency/simulations": {
+  "required": [],
+  "response": {
+   "[].created_at": "string",
+   "[].history": "array<object>",
+   "[].history[].at": "string",
+   "[].history[].status": "string",
+   "[].id": "string",
+   "[].is_open": "boolean",
+   "[].is_simulation": "boolean",
+   "[].location_shared": "boolean",
+   "[].next_status": "null|string",
+   "[].notice": "string",
+   "[].status": "string",
+   "[].updated_at": "string"
+  }
+ },
+ "GET /api/v1/emergency/status": {
+  "required": [],
+  "response": {
+   "dispatch_available": "boolean",
+   "emergency_number": "string"
+  }
+ },
+ "GET /api/v1/emergency/summary": {
+  "required": [],
+  "response": {
+   "allergies": "array<object>|null",
+   "allergies[].reaction": "null|string",
+   "allergies[].severity": "null|string",
+   "allergies[].substance": "string",
+   "allergies[].verification_status": "string",
+   "blood_group": "null|string",
+   "blood_group_verification_status": "null|string",
+   "conditions": "array<object>|null",
+   "conditions[].display_name": "string",
+   "conditions[].verification_status": "string",
+   "contacts": "array<object>|null",
+   "contacts[].is_primary": "boolean",
+   "contacts[].name": "string",
+   "contacts[].phone_e164": "string",
+   "contacts[].relationship": "null|string",
+   "display_name": "string",
+   "generated_at": "string",
+   "limitations": "array<string>",
+   "medications": "array<object>|null",
+   "medications[].display_name": "string",
+   "medications[].dose_text": "null|string",
+   "medications[].status": "string",
+   "medications[].strength_text": "null|string",
+   "settings": "object",
+   "settings.include_allergies": "boolean",
+   "settings.include_blood_group": "boolean",
+   "settings.include_conditions": "boolean",
+   "settings.include_contacts": "boolean",
+   "settings.include_medications": "boolean"
+  }
+ },
+ "GET /api/v1/feedback": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].category": "string",
+   "items[].created_at": "string",
+   "items[].id": "string",
+   "items[].message": "string",
+   "items[].page": "null|string",
+   "items[].status": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/labs": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].flag": "string",
+   "items[].id": "string",
+   "items[].notes": "null|string",
+   "items[].observed_on": "string",
+   "items[].record_id": "null|string",
+   "items[].ref_high": "null|number",
+   "items[].ref_low": "null|number",
+   "items[].status": "string",
+   "items[].test_name": "string",
+   "items[].unit": "null|string",
+   "items[].value_numeric": "null|number",
+   "items[].value_text": "null|string",
+   "items[].verification_status": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/labs/tests": {
+  "required": [],
+  "response": {
+   "[].count": "integer",
+   "[].latest_flag": "string",
+   "[].latest_observed_on": "string",
+   "[].latest_unit": "null|string",
+   "[].latest_value_numeric": "null|number",
+   "[].latest_value_text": "null|string",
+   "[].test_name": "string"
+  }
+ },
+ "GET /api/v1/labs/trend": {
+  "required": [
+   "query:test_name"
+  ],
+  "response": {
+   "points": "array<object>",
+   "points[].flag": "string",
+   "points[].id": "string",
+   "points[].observed_on": "string",
+   "points[].value": "number",
+   "ref_high": "null|number",
+   "ref_low": "null|number",
+   "test_name": "string",
+   "unit": "null|string"
+  }
+ },
+ "GET /api/v1/medications": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].as_needed": "boolean",
+   "items[].basis": "string",
+   "items[].created_at": "string",
+   "items[].display_name": "string",
+   "items[].dose_text": "null|string",
+   "items[].end_date": "null|string",
+   "items[].form": "null|string",
+   "items[].id": "string",
+   "items[].instructions": "null|string",
+   "items[].medicine_id": "null|string",
+   "items[].prescription_id": "null|string",
+   "items[].reason": "null|string",
+   "items[].refill_threshold_days": "integer",
+   "items[].start_date": "null|string",
+   "items[].status": "string",
+   "items[].strength_text": "null|string",
+   "items[].units_per_dose": "number",
+   "items[].verification_status": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/medications/alerts": {
+  "required": [],
+  "response": {
+   "[].days_left": "null|number",
+   "[].expiry_date": "null|string",
+   "[].kind": "string",
+   "[].lot_number": "null|string",
+   "[].medication_id": "string",
+   "[].medication_name": "string",
+   "[].remaining": "null|number",
+   "[].supply_id": "null|string"
+  }
+ },
+ "GET /api/v1/medications/{medication_id}": {
+  "required": [
+   "path:medication_id"
+  ],
+  "response": {
+   "as_needed": "boolean",
+   "basis": "string",
+   "created_at": "string",
+   "display_name": "string",
+   "dose_text": "null|string",
+   "end_date": "null|string",
+   "form": "null|string",
+   "id": "string",
+   "instructions": "null|string",
+   "medicine_id": "null|string",
+   "prescription_id": "null|string",
+   "reason": "null|string",
+   "refill_threshold_days": "integer",
+   "start_date": "null|string",
+   "status": "string",
+   "strength_text": "null|string",
+   "units_per_dose": "number",
+   "verification_status": "string"
+  }
+ },
+ "GET /api/v1/medications/{medication_id}/schedules": {
+  "required": [
+   "path:medication_id"
+  ],
+  "response": {
+   "[].days_of_week": "array<integer>|null",
+   "[].end_date": "null|string",
+   "[].every_n_days": "integer",
+   "[].id": "string",
+   "[].is_active": "boolean",
+   "[].medication_id": "string",
+   "[].start_date": "string",
+   "[].times": "array<string>",
+   "[].timezone": "string"
+  }
+ },
+ "GET /api/v1/medications/{medication_id}/supplies": {
+  "required": [
+   "path:medication_id"
+  ],
+  "response": {
+   "[].expiry_date": "null|string",
+   "[].id": "string",
+   "[].lot_number": "null|string",
+   "[].manufacturer": "null|string",
+   "[].medication_id": "string",
+   "[].quantity_initial": "number",
+   "[].quantity_remaining": "number",
+   "[].received_on": "null|string",
+   "[].status": "string",
+   "[].unit": "null|string"
+  }
+ },
+ "GET /api/v1/medicines": {
+  "required": [
+   "query:q"
+  ],
+  "response": {
+   "[].form": "null|string",
+   "[].id": "string",
+   "[].name": "string",
+   "[].strength_text": "null|string"
+  }
+ },
+ "GET /api/v1/medicines/{medicine_id}/alternatives": {
+  "required": [
+   "path:medicine_id"
+  ],
+  "response": {
+   "candidates": "array<object>",
+   "candidates[].differences": "array<string>",
+   "candidates[].label": "string",
+   "candidates[].medicine": "object",
+   "candidates[].medicine.form": "null|string",
+   "candidates[].medicine.id": "string",
+   "candidates[].medicine.ingredients": "array<object>",
+   "candidates[].medicine.ingredients[].name": "string",
+   "candidates[].medicine.ingredients[].strength_unit": "null|string",
+   "candidates[].medicine.ingredients[].strength_value": "null|string",
+   "candidates[].medicine.name": "string",
+   "candidates[].medicine.prices": "array<object>",
+   "candidates[].medicine.prices[].age_days": "integer",
+   "candidates[].medicine.prices[].currency": "string",
+   "candidates[].medicine.prices[].jurisdiction": "string",
+   "candidates[].medicine.prices[].observed_at": "string",
+   "candidates[].medicine.prices[].pack_quantity": "string",
+   "candidates[].medicine.prices[].pack_unit": "string",
+   "candidates[].medicine.prices[].price": "string",
+   "candidates[].medicine.prices[].source_name": "string",
+   "candidates[].medicine.prices[].stale": "boolean",
+   "candidates[].medicine.prices[].unit_price": "string",
+   "candidates[].medicine.release_type": "null|string",
+   "candidates[].medicine.route": "null|string",
+   "candidates[].medicine.strength_text": "null|string",
+   "excluded_incomplete": "integer",
+   "missing": "array<string>",
+   "notice": "string",
+   "price_notice": "string",
+   "status": "string",
+   "subject": "object",
+   "subject.form": "null|string",
+   "subject.id": "string",
+   "subject.ingredients": "array<object>",
+   "subject.ingredients[].name": "string",
+   "subject.ingredients[].strength_unit": "null|string",
+   "subject.ingredients[].strength_value": "null|string",
+   "subject.name": "string",
+   "subject.prices": "array<object>",
+   "subject.prices[].age_days": "integer",
+   "subject.prices[].currency": "string",
+   "subject.prices[].jurisdiction": "string",
+   "subject.prices[].observed_at": "string",
+   "subject.prices[].pack_quantity": "string",
+   "subject.prices[].pack_unit": "string",
+   "subject.prices[].price": "string",
+   "subject.prices[].source_name": "string",
+   "subject.prices[].stale": "boolean",
+   "subject.prices[].unit_price": "string",
+   "subject.release_type": "null|string",
+   "subject.route": "null|string",
+   "subject.strength_text": "null|string"
+  }
+ },
+ "GET /api/v1/meta/client-config": {
+  "required": [],
+  "response": {}
+ },
+ "GET /api/v1/meta/features": {
+  "required": [],
+  "response": {}
+ },
+ "GET /api/v1/notifications": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].body": "string",
+   "items[].delivered_at": "null|string",
+   "items[].dose_log_id": "null|string",
+   "items[].due_at": "string",
+   "items[].id": "string",
+   "items[].kind": "string",
+   "items[].medication_id": "null|string",
+   "items[].read_at": "null|string",
+   "items[].title": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/notifications/unread-count": {
+  "required": [],
+  "response": {}
+ },
+ "GET /api/v1/pharmacies/search": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].address_line": "string",
+   "items[].city": "string",
+   "items[].distance_km": "null|number",
+   "items[].freshness": "object",
+   "items[].freshness.age_days": "integer",
+   "items[].freshness.label": "string",
+   "items[].freshness.observed_at": "string",
+   "items[].freshness.state": "string",
+   "items[].hours_text": "null|string",
+   "items[].id": "string",
+   "items[].latitude": "null|number",
+   "items[].longitude": "null|number",
+   "items[].name": "string",
+   "items[].phone": "null|string",
+   "items[].postal_code": "null|string",
+   "items[].source": "object",
+   "items[].source.jurisdiction": "string",
+   "items[].source.licence": "null|string",
+   "items[].source.name": "string",
+   "items[].source.publisher": "null|string",
+   "items[].source.retrieved_on": "string",
+   "items[].source.url": "null|string",
+   "items[].state": "null|string",
+   "items[].stock": "null|object",
+   "items[].stock.call_to_confirm": "boolean",
+   "items[].stock.currency": "null|string",
+   "items[].stock.freshness": "null|object",
+   "items[].stock.freshness.age_days": "integer",
+   "items[].stock.freshness.label": "string",
+   "items[].stock.freshness.observed_at": "string",
+   "items[].stock.freshness.state": "string",
+   "items[].stock.message": "string",
+   "items[].stock.pack_size_text": "null|string",
+   "items[].stock.price_amount": "null|string",
+   "items[].stock.reported": "null|string",
+   "items[].stock.source_name": "null|string",
+   "items[].stock.source_timestamp": "null|string",
+   "items[].stock.state": "string",
+   "items[].verification_status": "string",
+   "limit": "integer",
+   "notice": "string",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/pharmacies/{pharmacy_id}": {
+  "required": [
+   "path:pharmacy_id"
+  ],
+  "response": {
+   "address_line": "string",
+   "city": "string",
+   "distance_km": "null|number",
+   "freshness": "object",
+   "freshness.age_days": "integer",
+   "freshness.label": "string",
+   "freshness.observed_at": "string",
+   "freshness.state": "string",
+   "hours_text": "null|string",
+   "id": "string",
+   "latitude": "null|number",
+   "longitude": "null|number",
+   "name": "string",
+   "phone": "null|string",
+   "postal_code": "null|string",
+   "source": "object",
+   "source.jurisdiction": "string",
+   "source.licence": "null|string",
+   "source.name": "string",
+   "source.publisher": "null|string",
+   "source.retrieved_on": "string",
+   "source.url": "null|string",
+   "state": "null|string",
+   "stock": "null|object",
+   "stock.call_to_confirm": "boolean",
+   "stock.currency": "null|string",
+   "stock.freshness": "null|object",
+   "stock.freshness.age_days": "integer",
+   "stock.freshness.label": "string",
+   "stock.freshness.observed_at": "string",
+   "stock.freshness.state": "string",
+   "stock.message": "string",
+   "stock.pack_size_text": "null|string",
+   "stock.price_amount": "null|string",
+   "stock.reported": "null|string",
+   "stock.source_name": "null|string",
+   "stock.source_timestamp": "null|string",
+   "stock.state": "string",
+   "verification_status": "string"
+  }
+ },
+ "GET /api/v1/pharmacies/{pharmacy_id}/inventory": {
+  "required": [
+   "path:pharmacy_id"
+  ],
+  "response": {
+   "feed_available": "boolean",
+   "items": "array<object>",
+   "items[].medicine": "object",
+   "items[].medicine.form": "null|string",
+   "items[].medicine.id": "string",
+   "items[].medicine.name": "string",
+   "items[].medicine.strength_text": "null|string",
+   "items[].stock": "object",
+   "items[].stock.call_to_confirm": "boolean",
+   "items[].stock.currency": "null|string",
+   "items[].stock.freshness": "null|object",
+   "items[].stock.freshness.age_days": "integer",
+   "items[].stock.freshness.label": "string",
+   "items[].stock.freshness.observed_at": "string",
+   "items[].stock.freshness.state": "string",
+   "items[].stock.message": "string",
+   "items[].stock.pack_size_text": "null|string",
+   "items[].stock.price_amount": "null|string",
+   "items[].stock.reported": "null|string",
+   "items[].stock.source_name": "null|string",
+   "items[].stock.source_timestamp": "null|string",
+   "items[].stock.state": "string",
+   "message": "string",
+   "pharmacy_id": "string"
+  }
+ },
+ "GET /api/v1/prescriptions": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].created_at": "string",
+   "items[].id": "string",
+   "items[].notes": "null|string",
+   "items[].prescribed_on": "null|string",
+   "items[].prescriber_name": "null|string",
+   "items[].record_id": "null|string",
+   "items[].status": "string",
+   "items[].valid_until": "null|string",
+   "items[].verification_status": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/prescriptions/{prescription_id}": {
+  "required": [
+   "path:prescription_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "id": "string",
+   "notes": "null|string",
+   "prescribed_on": "null|string",
+   "prescriber_name": "null|string",
+   "record_id": "null|string",
+   "status": "string",
+   "valid_until": "null|string",
+   "verification_status": "string"
+  }
+ },
+ "GET /api/v1/profile": {
+  "required": [],
+  "response": {
+   "accessibility_preferences": "object",
+   "accessibility_preferences.high_contrast": "boolean",
+   "accessibility_preferences.large_text": "boolean",
+   "accessibility_preferences.reduce_motion": "boolean",
+   "accessibility_preferences.voice_enabled": "boolean",
+   "blood_group": "null|string",
+   "blood_group_verification_status": "string",
+   "completeness": "integer",
+   "date_of_birth": "null|string",
+   "display_name": "string",
+   "height_cm": "null|number",
+   "onboarding_completed": "boolean",
+   "preferred_language": "string",
+   "timezone": "string",
+   "weight_kg": "null|number"
+  }
+ },
+ "GET /api/v1/records": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].created_at": "string",
+   "items[].file_content_type": "null|string",
+   "items[].file_name": "null|string",
+   "items[].file_size": "integer|null",
+   "items[].has_file": "boolean",
+   "items[].id": "string",
+   "items[].notes": "null|string",
+   "items[].provider_name": "null|string",
+   "items[].record_date": "null|string",
+   "items[].record_type": "string",
+   "items[].status": "string",
+   "items[].title": "string",
+   "items[].verification_status": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/records/scan/status": {
+  "required": [],
+  "response": {
+   "available": "boolean",
+   "pdf_text": "boolean",
+   "photos": "boolean",
+   "scanned_pdf": "boolean"
+  }
+ },
+ "GET /api/v1/records/{record_id}": {
+  "required": [
+   "path:record_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "file_content_type": "null|string",
+   "file_name": "null|string",
+   "file_size": "integer|null",
+   "has_file": "boolean",
+   "id": "string",
+   "notes": "null|string",
+   "provider_name": "null|string",
+   "record_date": "null|string",
+   "record_type": "string",
+   "status": "string",
+   "title": "string",
+   "verification_status": "string"
+  }
+ },
+ "GET /api/v1/records/{record_id}/file": {
+  "required": [
+   "path:record_id"
+  ],
+  "response": {}
+ },
+ "GET /api/v1/safety/medicines/{medicine_id}/warnings": {
+  "required": [
+   "path:medicine_id"
+  ],
+  "response": {
+   "disclaimer": "string",
+   "effects": "array<object>",
+   "effects[].effect": "string",
+   "effects[].frequency": "string",
+   "effects[].id": "string",
+   "effects[].ingredient_name": "string",
+   "effects[].seriousness": "string",
+   "effects[].source": "object",
+   "effects[].source.jurisdiction": "string",
+   "effects[].source.name": "string",
+   "effects[].source.reviewed_at": "string",
+   "effects[].source.version": "string",
+   "effects[].when_to_get_help": "null|string",
+   "ingredients": "array<string>",
+   "medicine_id": "string",
+   "medicine_name": "string",
+   "notes": "array<string>",
+   "rules": "array<object>",
+   "rules[].clinical_significance": "null|string",
+   "rules[].conflict": "boolean",
+   "rules[].description": "string",
+   "rules[].guidance": "null|string",
+   "rules[].ingredient_names": "array<string>",
+   "rules[].kind": "string",
+   "rules[].matched_term": "null|string",
+   "rules[].medication_ids": "array<string>",
+   "rules[].medication_names": "array<string>",
+   "rules[].rule_id": "string",
+   "rules[].severity": "string",
+   "rules[].source": "object",
+   "rules[].source.jurisdiction": "string",
+   "rules[].source.name": "string",
+   "rules[].source.reviewed_at": "string",
+   "rules[].source.version": "string"
+  }
+ },
+ "GET /api/v1/security/activity": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].action": "string",
+   "items[].created_at": "string",
+   "items[].id": "string",
+   "items[].ip": "null|string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/security/mfa": {
+  "required": [],
+  "response": {
+   "available": "boolean",
+   "enabled": "boolean",
+   "enabled_at": "null|string",
+   "recovery_codes_left": "integer",
+   "required": "boolean"
+  }
+ },
+ "GET /api/v1/security/sessions": {
+  "required": [],
+  "response": {
+   "[].created_at": "string",
+   "[].current": "boolean",
+   "[].device_name": "null|string",
+   "[].device_platform": "null|string",
+   "[].expires_at": "string",
+   "[].id": "string",
+   "[].last_seen_at": "null|string"
+  }
+ },
+ "GET /api/v1/share-access/summary": {
+  "required": [],
+  "response": {
+   "expires_at": "string",
+   "recipient_name": "string",
+   "shared_by": "string",
+   "summary": "object",
+   "summary.allergies": "array<object>|null",
+   "summary.allergies[].reaction": "null|string",
+   "summary.allergies[].severity": "null|string",
+   "summary.allergies[].substance": "string",
+   "summary.allergies[].verification_status": "string",
+   "summary.categories": "array<string>",
+   "summary.conditions": "array<object>|null",
+   "summary.conditions[].display_name": "string",
+   "summary.conditions[].onset_date": "null|string",
+   "summary.conditions[].status": "string",
+   "summary.conditions[].verification_status": "string",
+   "summary.date_from": "null|string",
+   "summary.date_to": "null|string",
+   "summary.generated_at": "string",
+   "summary.labs": "array<object>|null",
+   "summary.labs[].flag": "string",
+   "summary.labs[].observed_on": "string",
+   "summary.labs[].ref_high": "null|number",
+   "summary.labs[].ref_low": "null|number",
+   "summary.labs[].test_name": "string",
+   "summary.labs[].unit": "null|string",
+   "summary.labs[].value_numeric": "null|number",
+   "summary.labs[].value_text": "null|string",
+   "summary.labs[].verification_status": "string",
+   "summary.limitations": "array<string>",
+   "summary.medications": "array<object>|null",
+   "summary.medications[].as_needed": "boolean",
+   "summary.medications[].basis": "string",
+   "summary.medications[].display_name": "string",
+   "summary.medications[].dose_text": "null|string",
+   "summary.medications[].end_date": "null|string",
+   "summary.medications[].form": "null|string",
+   "summary.medications[].instructions": "null|string",
+   "summary.medications[].start_date": "null|string",
+   "summary.medications[].status": "string",
+   "summary.medications[].strength_text": "null|string",
+   "summary.medications[].verification_status": "string",
+   "summary.profile": "null|object",
+   "summary.profile.blood_group": "null|string",
+   "summary.profile.blood_group_verification_status": "string",
+   "summary.profile.date_of_birth": "null|string",
+   "summary.profile.display_name": "string",
+   "summary.records": "array<object>|null",
+   "summary.records[].has_file": "boolean",
+   "summary.records[].provider_name": "null|string",
+   "summary.records[].record_date": "null|string",
+   "summary.records[].record_type": "string",
+   "summary.records[].title": "string",
+   "summary.records[].verification_status": "string"
+  }
+ },
+ "GET /api/v1/shares": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].access_count": "integer",
+   "items[].categories": "array<string>",
+   "items[].created_at": "string",
+   "items[].date_from": "null|string",
+   "items[].date_to": "null|string",
+   "items[].expires_at": "string",
+   "items[].id": "string",
+   "items[].last_accessed_at": "null|string",
+   "items[].notified_at": "null|string",
+   "items[].recipient_email": "string",
+   "items[].recipient_name": "string",
+   "items[].revoked_at": "null|string",
+   "items[].status": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/shares/{share_id}/access": {
+  "required": [
+   "path:share_id"
+  ],
+  "response": {
+   "items": "array<object>",
+   "items[].created_at": "string",
+   "items[].event": "string",
+   "items[].id": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /health/live": {
+  "required": [],
+  "response": {}
+ },
+ "GET /health/ready": {
+  "required": [],
+  "response": {}
+ },
+ "PATCH /api/v1/allergies/{allergy_id}": {
+  "required": [
+   "path:allergy_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "id": "string",
+   "reaction": "null|string",
+   "severity": "null|string",
+   "source": "string",
+   "status": "string",
+   "substance": "string",
+   "updated_at": "string",
+   "verification_status": "string"
+  }
+ },
+ "PATCH /api/v1/assistant/sessions/{session_id}/context": {
+  "required": [
+   "path:session_id"
+  ],
+  "response": {
+   "consent_granted": "boolean",
+   "context": "object",
+   "context.allergies": "boolean",
+   "context.doses": "boolean",
+   "context.history": "boolean",
+   "context.labs": "boolean",
+   "context.medicines": "boolean",
+   "created_at": "string",
+   "id": "string",
+   "language": "string",
+   "messages": "array<object>",
+   "messages[].content": "string",
+   "messages[].created_at": "string",
+   "messages[].evidence": "array<object>",
+   "messages[].evidence[].cited": "boolean",
+   "messages[].evidence[].id": "string",
+   "messages[].evidence[].recorded_at": "null|string",
+   "messages[].evidence[].ref": "string",
+   "messages[].evidence[].source_label": "string",
+   "messages[].evidence[].source_record_id": "null|string",
+   "messages[].evidence[].source_type": "string",
+   "messages[].evidence[].verification_status": "null|string",
+   "messages[].has_image": "boolean",
+   "messages[].id": "string",
+   "messages[].mode": "null|string",
+   "messages[].role": "string",
+   "messages[].safety_classification": "null|string",
+   "title": "string",
+   "updated_at": "string"
+  }
+ },
+ "PATCH /api/v1/conditions/{condition_id}": {
+  "required": [
+   "path:condition_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "display_name": "string",
+   "id": "string",
+   "onset_date": "null|string",
+   "resolved_date": "null|string",
+   "status": "string",
+   "updated_at": "string",
+   "verification_status": "string"
+  }
+ },
+ "PATCH /api/v1/emergency/contacts/{contact_id}": {
+  "required": [
+   "path:contact_id"
+  ],
+  "response": {
+   "email": "null|string",
+   "id": "string",
+   "is_primary": "boolean",
+   "name": "string",
+   "phone_e164": "string",
+   "relationship": "null|string"
+  }
+ },
+ "PATCH /api/v1/labs/{lab_id}": {
+  "required": [
+   "path:lab_id"
+  ],
+  "response": {
+   "flag": "string",
+   "id": "string",
+   "notes": "null|string",
+   "observed_on": "string",
+   "record_id": "null|string",
+   "ref_high": "null|number",
+   "ref_low": "null|number",
+   "status": "string",
+   "test_name": "string",
+   "unit": "null|string",
+   "value_numeric": "null|number",
+   "value_text": "null|string",
+   "verification_status": "string"
+  }
+ },
+ "PATCH /api/v1/medications/{medication_id}": {
+  "required": [
+   "path:medication_id"
+  ],
+  "response": {
+   "as_needed": "boolean",
+   "basis": "string",
+   "created_at": "string",
+   "display_name": "string",
+   "dose_text": "null|string",
+   "end_date": "null|string",
+   "form": "null|string",
+   "id": "string",
+   "instructions": "null|string",
+   "medicine_id": "null|string",
+   "prescription_id": "null|string",
+   "reason": "null|string",
+   "refill_threshold_days": "integer",
+   "start_date": "null|string",
+   "status": "string",
+   "strength_text": "null|string",
+   "units_per_dose": "number",
+   "verification_status": "string"
+  }
+ },
+ "PATCH /api/v1/prescriptions/{prescription_id}": {
+  "required": [
+   "path:prescription_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "id": "string",
+   "notes": "null|string",
+   "prescribed_on": "null|string",
+   "prescriber_name": "null|string",
+   "record_id": "null|string",
+   "status": "string",
+   "valid_until": "null|string",
+   "verification_status": "string"
+  }
+ },
+ "PATCH /api/v1/records/{record_id}": {
+  "required": [
+   "path:record_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "file_content_type": "null|string",
+   "file_name": "null|string",
+   "file_size": "integer|null",
+   "has_file": "boolean",
+   "id": "string",
+   "notes": "null|string",
+   "provider_name": "null|string",
+   "record_date": "null|string",
+   "record_type": "string",
+   "status": "string",
+   "title": "string",
+   "verification_status": "string"
+  }
+ },
+ "PATCH /api/v1/schedules/{schedule_id}": {
+  "required": [
+   "path:schedule_id"
+  ],
+  "response": {
+   "days_of_week": "array<integer>|null",
+   "end_date": "null|string",
+   "every_n_days": "integer",
+   "id": "string",
+   "is_active": "boolean",
+   "medication_id": "string",
+   "start_date": "string",
+   "times": "array<string>",
+   "timezone": "string"
+  }
+ },
+ "PATCH /api/v1/supplies/{supply_id}": {
+  "required": [
+   "path:supply_id"
+  ],
+  "response": {
+   "expiry_date": "null|string",
+   "id": "string",
+   "lot_number": "null|string",
+   "manufacturer": "null|string",
+   "medication_id": "string",
+   "quantity_initial": "number",
+   "quantity_remaining": "number",
+   "received_on": "null|string",
+   "status": "string",
+   "unit": "null|string"
+  }
+ },
+ "POST /api/v1/admin/adverse-effects": {
+  "required": [
+   "body:effect",
+   "body:ingredient_id",
+   "body:jurisdiction",
+   "body:reviewed_at",
+   "body:source_id",
+   "body:source_version"
+  ],
+  "response": {
+   "created_at": "string",
+   "effect": "string",
+   "frequency": "string",
+   "id": "string",
+   "ingredient_id": "string",
+   "jurisdiction": "string",
+   "retired_at": "null|string",
+   "reviewed_at": "string",
+   "seriousness": "string",
+   "source_id": "string",
+   "source_version": "string",
+   "status": "string",
+   "when_to_get_help": "null|string"
+  }
+ },
+ "POST /api/v1/admin/adverse-effects/{effect_id}/retire": {
+  "required": [
+   "path:effect_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "effect": "string",
+   "frequency": "string",
+   "id": "string",
+   "ingredient_id": "string",
+   "jurisdiction": "string",
+   "retired_at": "null|string",
+   "reviewed_at": "string",
+   "seriousness": "string",
+   "source_id": "string",
+   "source_version": "string",
+   "status": "string",
+   "when_to_get_help": "null|string"
+  }
+ },
+ "POST /api/v1/admin/appointments/{appointment_id}/provider-response": {
+  "required": [
+   "body:outcome",
+   "body:provider_reference",
+   "path:appointment_id"
+  ],
+  "response": {}
+ },
+ "POST /api/v1/admin/doctors": {
+  "required": [
+   "body:city",
+   "body:display_name",
+   "body:source_id",
+   "body:source_observed_at"
+  ],
+  "response": {
+   "id": "string"
+  }
+ },
+ "POST /api/v1/admin/doctors/{doctor_id}/credentials": {
+  "required": [
+   "body:qualification",
+   "path:doctor_id"
+  ],
+  "response": {
+   "id": "string"
+  }
+ },
+ "POST /api/v1/admin/doctors/{doctor_id}/retire": {
+  "required": [
+   "path:doctor_id"
+  ],
+  "response": {}
+ },
+ "POST /api/v1/admin/feedback/{feedback_id}/moderate": {
+  "required": [
+   "body:status",
+   "path:feedback_id"
+  ],
+  "response": {
+   "category": "string",
+   "created_at": "string",
+   "id": "string",
+   "message": "string",
+   "moderated_at": "null|string",
+   "moderated_by_user_id": "null|string",
+   "moderator_note": "null|string",
+   "page": "null|string",
+   "status": "string",
+   "user_id": "string"
+  }
+ },
+ "POST /api/v1/admin/ingredients": {
+  "required": [
+   "body:name",
+   "body:source_id"
+  ],
+  "response": {
+   "allergy_terms": "array<string>",
+   "drug_class": "null|string",
+   "id": "string",
+   "name": "string",
+   "source_id": "string"
+  }
+ },
+ "POST /api/v1/admin/llm/providers/{name}/test": {
+  "required": [
+   "path:name"
+  ],
+  "response": {
+   "error": "null|string",
+   "latency_ms": "integer",
+   "name": "string",
+   "ok": "boolean"
+  }
+ },
+ "POST /api/v1/admin/medicines": {
+  "required": [
+   "body:name"
+  ],
+  "response": {
+   "form": "null|string",
+   "id": "string",
+   "name": "string",
+   "strength_text": "null|string"
+  }
+ },
+ "POST /api/v1/admin/medicines/{medicine_id}/prices": {
+  "required": [
+   "body:currency",
+   "body:jurisdiction",
+   "body:observed_at",
+   "body:pack_quantity",
+   "body:pack_unit",
+   "body:price",
+   "body:source_name",
+   "path:medicine_id"
+  ],
+  "response": {}
+ },
+ "POST /api/v1/admin/pharmacies": {
+  "required": [
+   "body:address_line",
+   "body:city",
+   "body:name",
+   "body:source_id",
+   "body:source_observed_at"
+  ],
+  "response": {
+   "id": "string"
+  }
+ },
+ "POST /api/v1/admin/pharmacies/{pharmacy_id}/inventory": {
+  "required": [
+   "body:items",
+   "body:source_id",
+   "path:pharmacy_id"
+  ],
+  "response": {
+   "accepted": "integer"
+  }
+ },
+ "POST /api/v1/admin/pharmacies/{pharmacy_id}/retire": {
+  "required": [
+   "path:pharmacy_id"
+  ],
+  "response": {}
+ },
+ "POST /api/v1/admin/provider-sources": {
+  "required": [
+   "body:jurisdiction",
+   "body:kind",
+   "body:name",
+   "body:retrieved_on",
+   "body:stale_after_hours"
+  ],
+  "response": {
+   "id": "string",
+   "jurisdiction": "string",
+   "kind": "string",
+   "licence": "null|string",
+   "name": "string",
+   "publisher": "null|string",
+   "retrieved_on": "string",
+   "stale_after_hours": "integer",
+   "url": "null|string"
+  }
+ },
+ "POST /api/v1/admin/safety-rules": {
+  "required": [
+   "body:description",
+   "body:ingredient_id",
+   "body:jurisdiction",
+   "body:kind",
+   "body:reviewed_at",
+   "body:severity",
+   "body:source_id",
+   "body:source_version"
+  ],
+  "response": {
+   "clinical_significance": "null|string",
+   "counterpart_ingredient_id": "null|string",
+   "counterpart_term": "null|string",
+   "created_at": "string",
+   "created_by_user_id": "null|string",
+   "description": "string",
+   "guidance": "null|string",
+   "id": "string",
+   "ingredient_id": "string",
+   "jurisdiction": "string",
+   "kind": "string",
+   "peer_reviewed_at": "null|string",
+   "retired_at": "null|string",
+   "review_status": "string",
+   "reviewed_at": "string",
+   "reviewed_by_user_id": "null|string",
+   "severity": "string",
+   "source_id": "string",
+   "source_version": "string",
+   "status": "string",
+   "supersedes_rule_id": "null|string",
+   "version": "integer"
+  }
+ },
+ "POST /api/v1/admin/safety-rules/{rule_id}/retire": {
+  "required": [
+   "path:rule_id"
+  ],
+  "response": {
+   "clinical_significance": "null|string",
+   "counterpart_ingredient_id": "null|string",
+   "counterpart_term": "null|string",
+   "created_at": "string",
+   "created_by_user_id": "null|string",
+   "description": "string",
+   "guidance": "null|string",
+   "id": "string",
+   "ingredient_id": "string",
+   "jurisdiction": "string",
+   "kind": "string",
+   "peer_reviewed_at": "null|string",
+   "retired_at": "null|string",
+   "review_status": "string",
+   "reviewed_at": "string",
+   "reviewed_by_user_id": "null|string",
+   "severity": "string",
+   "source_id": "string",
+   "source_version": "string",
+   "status": "string",
+   "supersedes_rule_id": "null|string",
+   "version": "integer"
+  }
+ },
+ "POST /api/v1/admin/safety-rules/{rule_id}/review": {
+  "required": [
+   "path:rule_id"
+  ],
+  "response": {
+   "clinical_significance": "null|string",
+   "counterpart_ingredient_id": "null|string",
+   "counterpart_term": "null|string",
+   "created_at": "string",
+   "created_by_user_id": "null|string",
+   "description": "string",
+   "guidance": "null|string",
+   "id": "string",
+   "ingredient_id": "string",
+   "jurisdiction": "string",
+   "kind": "string",
+   "peer_reviewed_at": "null|string",
+   "retired_at": "null|string",
+   "review_status": "string",
+   "reviewed_at": "string",
+   "reviewed_by_user_id": "null|string",
+   "severity": "string",
+   "source_id": "string",
+   "source_version": "string",
+   "status": "string",
+   "supersedes_rule_id": "null|string",
+   "version": "integer"
+  }
+ },
+ "POST /api/v1/admin/safety-rules/{rule_id}/supersede": {
+  "required": [
+   "body:description",
+   "body:ingredient_id",
+   "body:jurisdiction",
+   "body:kind",
+   "body:reviewed_at",
+   "body:severity",
+   "body:source_id",
+   "body:source_version",
+   "path:rule_id"
+  ],
+  "response": {
+   "clinical_significance": "null|string",
+   "counterpart_ingredient_id": "null|string",
+   "counterpart_term": "null|string",
+   "created_at": "string",
+   "created_by_user_id": "null|string",
+   "description": "string",
+   "guidance": "null|string",
+   "id": "string",
+   "ingredient_id": "string",
+   "jurisdiction": "string",
+   "kind": "string",
+   "peer_reviewed_at": "null|string",
+   "retired_at": "null|string",
+   "review_status": "string",
+   "reviewed_at": "string",
+   "reviewed_by_user_id": "null|string",
+   "severity": "string",
+   "source_id": "string",
+   "source_version": "string",
+   "status": "string",
+   "supersedes_rule_id": "null|string",
+   "version": "integer"
+  }
+ },
+ "POST /api/v1/admin/sources": {
+  "required": [
+   "body:jurisdiction",
+   "body:name",
+   "body:reviewed_at",
+   "body:version"
+  ],
+  "response": {
+   "id": "string",
+   "jurisdiction": "string",
+   "licence": "null|string",
+   "name": "string",
+   "publisher": "null|string",
+   "reviewed_at": "string",
+   "url": "null|string",
+   "version": "string"
+  }
+ },
+ "POST /api/v1/admin/users/{user_id}/deactivate": {
+  "required": [
+   "path:user_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "email": "string",
+   "email_verified": "boolean",
+   "id": "string",
+   "is_active": "boolean",
+   "is_synthetic": "boolean",
+   "role": "string"
+  }
+ },
+ "POST /api/v1/admin/users/{user_id}/reactivate": {
+  "required": [
+   "path:user_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "email": "string",
+   "email_verified": "boolean",
+   "id": "string",
+   "is_active": "boolean",
+   "is_synthetic": "boolean",
+   "role": "string"
+  }
+ },
+ "POST /api/v1/adverse-events": {
+  "required": [
+   "body:reaction",
+   "body:severity"
+  ],
+  "response": {
+   "created_at": "string",
+   "id": "string",
+   "medication_id": "null|string",
+   "medication_name": "string",
+   "notes": "null|string",
+   "notice": "string",
+   "onset_date": "null|string",
+   "outcome": "string",
+   "reaction": "string",
+   "record_id": "null|string",
+   "severity": "string",
+   "status": "string"
+  }
+ },
+ "POST /api/v1/allergies": {
+  "required": [
+   "body:substance"
+  ],
+  "response": {
+   "created_at": "string",
+   "id": "string",
+   "reaction": "null|string",
+   "severity": "null|string",
+   "source": "string",
+   "status": "string",
+   "substance": "string",
+   "updated_at": "string",
+   "verification_status": "string"
+  }
+ },
+ "POST /api/v1/appointments": {
+  "required": [
+   "body:doctor_id",
+   "body:preferred_date"
+  ],
+  "response": {
+   "created_at": "string",
+   "doctor": "object",
+   "doctor.city": "string",
+   "doctor.clinic_name": "null|string",
+   "doctor.display_name": "string",
+   "doctor.id": "string",
+   "doctor.phone": "null|string",
+   "id": "string",
+   "mode": "string",
+   "preferred_date": "string",
+   "preferred_window": "string",
+   "provider_message": "null|string",
+   "provider_reference": "null|string",
+   "provider_responded_at": "null|string",
+   "reason": "null|string",
+   "status": "string",
+   "status_text": "string"
+  }
+ },
+ "POST /api/v1/appointments/{appointment_id}/cancel": {
+  "required": [
+   "path:appointment_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "doctor": "object",
+   "doctor.city": "string",
+   "doctor.clinic_name": "null|string",
+   "doctor.display_name": "string",
+   "doctor.id": "string",
+   "doctor.phone": "null|string",
+   "id": "string",
+   "mode": "string",
+   "preferred_date": "string",
+   "preferred_window": "string",
+   "provider_message": "null|string",
+   "provider_reference": "null|string",
+   "provider_responded_at": "null|string",
+   "reason": "null|string",
+   "status": "string",
+   "status_text": "string"
+  }
+ },
+ "POST /api/v1/assistant/sessions": {
+  "required": [],
+  "response": {
+   "consent_granted": "boolean",
+   "context": "object",
+   "context.allergies": "boolean",
+   "context.doses": "boolean",
+   "context.history": "boolean",
+   "context.labs": "boolean",
+   "context.medicines": "boolean",
+   "created_at": "string",
+   "id": "string",
+   "language": "string",
+   "messages": "array<object>",
+   "messages[].content": "string",
+   "messages[].created_at": "string",
+   "messages[].evidence": "array<object>",
+   "messages[].evidence[].cited": "boolean",
+   "messages[].evidence[].id": "string",
+   "messages[].evidence[].recorded_at": "null|string",
+   "messages[].evidence[].ref": "string",
+   "messages[].evidence[].source_label": "string",
+   "messages[].evidence[].source_record_id": "null|string",
+   "messages[].evidence[].source_type": "string",
+   "messages[].evidence[].verification_status": "null|string",
+   "messages[].has_image": "boolean",
+   "messages[].id": "string",
+   "messages[].mode": "null|string",
+   "messages[].role": "string",
+   "messages[].safety_classification": "null|string",
+   "title": "string",
+   "updated_at": "string"
+  }
+ },
+ "POST /api/v1/assistant/sessions/{session_id}/messages": {
+  "required": [
+   "body:content",
+   "path:session_id"
+  ],
+  "response": {
+   "assistant_message": "object",
+   "assistant_message.content": "string",
+   "assistant_message.created_at": "string",
+   "assistant_message.evidence": "array<object>",
+   "assistant_message.evidence[].cited": "boolean",
+   "assistant_message.evidence[].id": "string",
+   "assistant_message.evidence[].recorded_at": "null|string",
+   "assistant_message.evidence[].ref": "string",
+   "assistant_message.evidence[].source_label": "string",
+   "assistant_message.evidence[].source_record_id": "null|string",
+   "assistant_message.evidence[].source_type": "string",
+   "assistant_message.evidence[].verification_status": "null|string",
+   "assistant_message.has_image": "boolean",
+   "assistant_message.id": "string",
+   "assistant_message.mode": "null|string",
+   "assistant_message.role": "string",
+   "assistant_message.safety_classification": "null|string",
+   "user_message": "object",
+   "user_message.content": "string",
+   "user_message.created_at": "string",
+   "user_message.evidence": "array<object>",
+   "user_message.evidence[].cited": "boolean",
+   "user_message.evidence[].id": "string",
+   "user_message.evidence[].recorded_at": "null|string",
+   "user_message.evidence[].ref": "string",
+   "user_message.evidence[].source_label": "string",
+   "user_message.evidence[].source_record_id": "null|string",
+   "user_message.evidence[].source_type": "string",
+   "user_message.evidence[].verification_status": "null|string",
+   "user_message.has_image": "boolean",
+   "user_message.id": "string",
+   "user_message.mode": "null|string",
+   "user_message.role": "string",
+   "user_message.safety_classification": "null|string"
+  }
+ },
+ "POST /api/v1/assistant/sessions/{session_id}/messages/image": {
+  "required": [
+   "body:image",
+   "path:session_id"
+  ],
+  "response": {
+   "assistant_message": "object",
+   "assistant_message.content": "string",
+   "assistant_message.created_at": "string",
+   "assistant_message.evidence": "array<object>",
+   "assistant_message.evidence[].cited": "boolean",
+   "assistant_message.evidence[].id": "string",
+   "assistant_message.evidence[].recorded_at": "null|string",
+   "assistant_message.evidence[].ref": "string",
+   "assistant_message.evidence[].source_label": "string",
+   "assistant_message.evidence[].source_record_id": "null|string",
+   "assistant_message.evidence[].source_type": "string",
+   "assistant_message.evidence[].verification_status": "null|string",
+   "assistant_message.has_image": "boolean",
+   "assistant_message.id": "string",
+   "assistant_message.mode": "null|string",
+   "assistant_message.role": "string",
+   "assistant_message.safety_classification": "null|string",
+   "user_message": "object",
+   "user_message.content": "string",
+   "user_message.created_at": "string",
+   "user_message.evidence": "array<object>",
+   "user_message.evidence[].cited": "boolean",
+   "user_message.evidence[].id": "string",
+   "user_message.evidence[].recorded_at": "null|string",
+   "user_message.evidence[].ref": "string",
+   "user_message.evidence[].source_label": "string",
+   "user_message.evidence[].source_record_id": "null|string",
+   "user_message.evidence[].source_type": "string",
+   "user_message.evidence[].verification_status": "null|string",
+   "user_message.has_image": "boolean",
+   "user_message.id": "string",
+   "user_message.mode": "null|string",
+   "user_message.role": "string",
+   "user_message.safety_classification": "null|string"
+  }
+ },
+ "POST /api/v1/auth/email/resend": {
+  "required": [],
+  "response": {
+   "status": "string"
+  }
+ },
+ "POST /api/v1/auth/email/verify": {
+  "required": [
+   "body:code"
+  ],
+  "response": {
+   "csrf_token": "string",
+   "user": "object",
+   "user.display_name": "null|string",
+   "user.email": "string",
+   "user.email_verified": "boolean",
+   "user.id": "string",
+   "user.is_synthetic": "boolean",
+   "user.role": "string"
+  }
+ },
+ "POST /api/v1/auth/login": {
+  "required": [
+   "body:email",
+   "body:password"
+  ],
+  "response": {
+   "csrf_token": "string",
+   "user": "object",
+   "user.display_name": "null|string",
+   "user.email": "string",
+   "user.email_verified": "boolean",
+   "user.id": "string",
+   "user.is_synthetic": "boolean",
+   "user.role": "string"
+  }
+ },
+ "POST /api/v1/auth/logout": {
+  "required": [],
+  "response": {}
+ },
+ "POST /api/v1/auth/password/forgot": {
+  "required": [
+   "body:email"
+  ],
+  "response": {
+   "status": "string"
+  }
+ },
+ "POST /api/v1/auth/password/reset": {
+  "required": [
+   "body:code",
+   "body:email",
+   "body:new_password"
+  ],
+  "response": {
+   "status": "string"
+  }
+ },
+ "POST /api/v1/auth/register": {
+  "required": [
+   "body:display_name",
+   "body:email",
+   "body:password"
+  ],
+  "response": {
+   "csrf_token": "string",
+   "user": "object",
+   "user.display_name": "null|string",
+   "user.email": "string",
+   "user.email_verified": "boolean",
+   "user.id": "string",
+   "user.is_synthetic": "boolean",
+   "user.role": "string"
+  }
+ },
+ "POST /api/v1/calls/dev/test": {
+  "required": [],
+  "response": {
+   "answered_at": "null|string",
+   "attempt": "integer",
+   "created_at": "string",
+   "end_reason": "null|string",
+   "ended_at": "null|string",
+   "id": "string",
+   "media_connected_at": "null|string",
+   "ring_expires_at": "string",
+   "status": "string"
+  }
+ },
+ "POST /api/v1/calls/{call_id}/accept": {
+  "required": [
+   "path:call_id"
+  ],
+  "response": {
+   "call": "object",
+   "call.answered_at": "null|string",
+   "call.attempt": "integer",
+   "call.created_at": "string",
+   "call.end_reason": "null|string",
+   "call.ended_at": "null|string",
+   "call.id": "string",
+   "call.media_connected_at": "null|string",
+   "call.ring_expires_at": "string",
+   "call.status": "string",
+   "dose": "object",
+   "dose.dose_id": "string",
+   "dose.dose_text": "null|string",
+   "dose.medication_name": "string",
+   "dose.scheduled_at": "null|string",
+   "dose.spoken_text": "string",
+   "dose.status": "string",
+   "ice_servers": "array<object>",
+   "ticket": "string",
+   "ticket_ttl_seconds": "integer",
+   "ws_path": "string"
+  }
+ },
+ "POST /api/v1/calls/{call_id}/decline": {
+  "required": [
+   "path:call_id"
+  ],
+  "response": {
+   "answered_at": "null|string",
+   "attempt": "integer",
+   "created_at": "string",
+   "end_reason": "null|string",
+   "ended_at": "null|string",
+   "id": "string",
+   "media_connected_at": "null|string",
+   "ring_expires_at": "string",
+   "status": "string"
+  }
+ },
+ "POST /api/v1/calls/{call_id}/end": {
+  "required": [
+   "path:call_id"
+  ],
+  "response": {
+   "answered_at": "null|string",
+   "attempt": "integer",
+   "created_at": "string",
+   "end_reason": "null|string",
+   "ended_at": "null|string",
+   "id": "string",
+   "media_connected_at": "null|string",
+   "ring_expires_at": "string",
+   "status": "string"
+  }
+ },
+ "POST /api/v1/conditions": {
+  "required": [
+   "body:display_name"
+  ],
+  "response": {
+   "created_at": "string",
+   "display_name": "string",
+   "id": "string",
+   "onset_date": "null|string",
+   "resolved_date": "null|string",
+   "status": "string",
+   "updated_at": "string",
+   "verification_status": "string"
+  }
+ },
+ "POST /api/v1/devices": {
+  "required": [
+   "body:platform",
+   "body:push_token"
+  ],
+  "response": {
+   "app_version": "null|string",
+   "can_ring": "boolean",
+   "id": "string",
+   "last_seen_at": "string",
+   "platform": "string"
+  }
+ },
+ "POST /api/v1/diet/plans": {
+  "required": [],
+  "response": {
+   "catalogue_version": "string",
+   "constraints_used": "object",
+   "created_at": "string",
+   "days": "array<object>",
+   "id": "string",
+   "limitations": "array<string>",
+   "notice": "string",
+   "review_flags": "array<object>",
+   "review_flags[].code": "string",
+   "review_flags[].message": "string",
+   "review_flags[].severity": "string",
+   "title": "string"
+  }
+ },
+ "POST /api/v1/doses": {
+  "required": [
+   "body:medication_id"
+  ],
+  "response": {
+   "dose_text": "null|string",
+   "id": "string",
+   "medication_id": "string",
+   "medication_name": "null|string",
+   "note": "null|string",
+   "overdue": "boolean",
+   "schedule_id": "null|string",
+   "scheduled_at": "null|string",
+   "status": "string",
+   "supply_id": "null|string",
+   "taken_at": "null|string",
+   "units_used": "null|number"
+  }
+ },
+ "POST /api/v1/doses/{dose_id}/reset": {
+  "required": [
+   "path:dose_id"
+  ],
+  "response": {
+   "dose_text": "null|string",
+   "id": "string",
+   "medication_id": "string",
+   "medication_name": "null|string",
+   "note": "null|string",
+   "overdue": "boolean",
+   "schedule_id": "null|string",
+   "scheduled_at": "null|string",
+   "status": "string",
+   "supply_id": "null|string",
+   "taken_at": "null|string",
+   "units_used": "null|number"
+  }
+ },
+ "POST /api/v1/doses/{dose_id}/skip": {
+  "required": [
+   "path:dose_id"
+  ],
+  "response": {
+   "dose_text": "null|string",
+   "id": "string",
+   "medication_id": "string",
+   "medication_name": "null|string",
+   "note": "null|string",
+   "overdue": "boolean",
+   "schedule_id": "null|string",
+   "scheduled_at": "null|string",
+   "status": "string",
+   "supply_id": "null|string",
+   "taken_at": "null|string",
+   "units_used": "null|number"
+  }
+ },
+ "POST /api/v1/doses/{dose_id}/take": {
+  "required": [
+   "path:dose_id"
+  ],
+  "response": {
+   "dose_text": "null|string",
+   "id": "string",
+   "medication_id": "string",
+   "medication_name": "null|string",
+   "note": "null|string",
+   "overdue": "boolean",
+   "schedule_id": "null|string",
+   "scheduled_at": "null|string",
+   "status": "string",
+   "supply_id": "null|string",
+   "taken_at": "null|string",
+   "units_used": "null|number"
+  }
+ },
+ "POST /api/v1/emergency/contacts": {
+  "required": [
+   "body:name",
+   "body:phone_e164"
+  ],
+  "response": {
+   "email": "null|string",
+   "id": "string",
+   "is_primary": "boolean",
+   "name": "string",
+   "phone_e164": "string",
+   "relationship": "null|string"
+  }
+ },
+ "POST /api/v1/emergency/dispatch-requests": {
+  "required": [
+   "body:confirm",
+   "body:latitude",
+   "body:longitude"
+  ],
+  "response": {
+   "accepted_at": "string",
+   "is_simulation": "boolean",
+   "notice": "string",
+   "provider_reference": "string",
+   "status": "string"
+  }
+ },
+ "POST /api/v1/emergency/simulations": {
+  "required": [
+   "body:confirm",
+   "body:understand_simulation"
+  ],
+  "response": {
+   "created_at": "string",
+   "history": "array<object>",
+   "history[].at": "string",
+   "history[].status": "string",
+   "id": "string",
+   "is_open": "boolean",
+   "is_simulation": "boolean",
+   "location_shared": "boolean",
+   "next_status": "null|string",
+   "notice": "string",
+   "status": "string",
+   "updated_at": "string"
+  }
+ },
+ "POST /api/v1/emergency/simulations/{sim_id}/advance": {
+  "required": [
+   "path:sim_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "history": "array<object>",
+   "history[].at": "string",
+   "history[].status": "string",
+   "id": "string",
+   "is_open": "boolean",
+   "is_simulation": "boolean",
+   "location_shared": "boolean",
+   "next_status": "null|string",
+   "notice": "string",
+   "status": "string",
+   "updated_at": "string"
+  }
+ },
+ "POST /api/v1/emergency/simulations/{sim_id}/cancel": {
+  "required": [
+   "path:sim_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "history": "array<object>",
+   "history[].at": "string",
+   "history[].status": "string",
+   "id": "string",
+   "is_open": "boolean",
+   "is_simulation": "boolean",
+   "location_shared": "boolean",
+   "next_status": "null|string",
+   "notice": "string",
+   "status": "string",
+   "updated_at": "string"
+  }
+ },
+ "POST /api/v1/feedback": {
+  "required": [
+   "body:message"
+  ],
+  "response": {
+   "category": "string",
+   "created_at": "string",
+   "id": "string",
+   "message": "string",
+   "page": "null|string",
+   "status": "string"
+  }
+ },
+ "POST /api/v1/labs": {
+  "required": [
+   "body:observed_on",
+   "body:test_name"
+  ],
+  "response": {
+   "flag": "string",
+   "id": "string",
+   "notes": "null|string",
+   "observed_on": "string",
+   "record_id": "null|string",
+   "ref_high": "null|number",
+   "ref_low": "null|number",
+   "status": "string",
+   "test_name": "string",
+   "unit": "null|string",
+   "value_numeric": "null|number",
+   "value_text": "null|string",
+   "verification_status": "string"
+  }
+ },
+ "POST /api/v1/labs/bulk": {
+  "required": [
+   "body:items"
+  ],
+  "response": {
+   "[].flag": "string",
+   "[].id": "string",
+   "[].notes": "null|string",
+   "[].observed_on": "string",
+   "[].record_id": "null|string",
+   "[].ref_high": "null|number",
+   "[].ref_low": "null|number",
+   "[].status": "string",
+   "[].test_name": "string",
+   "[].unit": "null|string",
+   "[].value_numeric": "null|number",
+   "[].value_text": "null|string",
+   "[].verification_status": "string"
+  }
+ },
+ "POST /api/v1/medications": {
+  "required": [
+   "body:display_name"
+  ],
+  "response": {
+   "as_needed": "boolean",
+   "basis": "string",
+   "created_at": "string",
+   "display_name": "string",
+   "dose_text": "null|string",
+   "end_date": "null|string",
+   "form": "null|string",
+   "id": "string",
+   "instructions": "null|string",
+   "medicine_id": "null|string",
+   "prescription_id": "null|string",
+   "reason": "null|string",
+   "refill_threshold_days": "integer",
+   "start_date": "null|string",
+   "status": "string",
+   "strength_text": "null|string",
+   "units_per_dose": "number",
+   "verification_status": "string"
+  }
+ },
+ "POST /api/v1/medications/{medication_id}/schedules": {
+  "required": [
+   "body:start_date",
+   "body:times",
+   "path:medication_id"
+  ],
+  "response": {
+   "days_of_week": "array<integer>|null",
+   "end_date": "null|string",
+   "every_n_days": "integer",
+   "id": "string",
+   "is_active": "boolean",
+   "medication_id": "string",
+   "start_date": "string",
+   "times": "array<string>",
+   "timezone": "string"
+  }
+ },
+ "POST /api/v1/medications/{medication_id}/supplies": {
+  "required": [
+   "body:quantity_initial",
+   "path:medication_id"
+  ],
+  "response": {
+   "expiry_date": "null|string",
+   "id": "string",
+   "lot_number": "null|string",
+   "manufacturer": "null|string",
+   "medication_id": "string",
+   "quantity_initial": "number",
+   "quantity_remaining": "number",
+   "received_on": "null|string",
+   "status": "string",
+   "unit": "null|string"
+  }
+ },
+ "POST /api/v1/notifications/read-all": {
+  "required": [],
+  "response": {}
+ },
+ "POST /api/v1/notifications/{notification_id}/read": {
+  "required": [
+   "path:notification_id"
+  ],
+  "response": {
+   "body": "string",
+   "delivered_at": "null|string",
+   "dose_log_id": "null|string",
+   "due_at": "string",
+   "id": "string",
+   "kind": "string",
+   "medication_id": "null|string",
+   "read_at": "null|string",
+   "title": "string"
+  }
+ },
+ "POST /api/v1/prescriptions": {
+  "required": [],
+  "response": {
+   "created_at": "string",
+   "id": "string",
+   "notes": "null|string",
+   "prescribed_on": "null|string",
+   "prescriber_name": "null|string",
+   "record_id": "null|string",
+   "status": "string",
+   "valid_until": "null|string",
+   "verification_status": "string"
+  }
+ },
+ "POST /api/v1/records": {
+  "required": [
+   "body:record_type",
+   "body:title"
+  ],
+  "response": {
+   "created_at": "string",
+   "file_content_type": "null|string",
+   "file_name": "null|string",
+   "file_size": "integer|null",
+   "has_file": "boolean",
+   "id": "string",
+   "notes": "null|string",
+   "provider_name": "null|string",
+   "record_date": "null|string",
+   "record_type": "string",
+   "status": "string",
+   "title": "string",
+   "verification_status": "string"
+  }
+ },
+ "POST /api/v1/records/scan": {
+  "required": [
+   "body:file"
+  ],
+  "response": {
+   "labs": "array<object>",
+   "labs[].confidence": "string",
+   "labs[].ref_high": "null|number",
+   "labs[].ref_low": "null|number",
+   "labs[].result": "string",
+   "labs[].source_line": "string",
+   "labs[].test_name": "string",
+   "labs[].unit": "null|string",
+   "method": "string",
+   "pages_read": "integer",
+   "pages_total": "integer",
+   "record": "object",
+   "record.date_ambiguous": "boolean",
+   "record.provider_name": "null|string",
+   "record.record_date": "null|string",
+   "record.record_type": "null|string",
+   "record.title": "null|string",
+   "text_found": "boolean",
+   "warnings": "array<string>"
+  }
+ },
+ "POST /api/v1/records/{record_id}/file": {
+  "required": [
+   "body:file",
+   "path:record_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "file_content_type": "null|string",
+   "file_name": "null|string",
+   "file_size": "integer|null",
+   "has_file": "boolean",
+   "id": "string",
+   "notes": "null|string",
+   "provider_name": "null|string",
+   "record_date": "null|string",
+   "record_type": "string",
+   "status": "string",
+   "title": "string",
+   "verification_status": "string"
+  }
+ },
+ "POST /api/v1/safety/ai-alternatives": {
+  "required": [],
+  "response": {
+   "ai_label": "string",
+   "medicines": "array<object>",
+   "medicines[].alternatives": "array<object>",
+   "medicines[].alternatives[].differences": "array<string>",
+   "medicines[].alternatives[].form": "null|string",
+   "medicines[].alternatives[].kind": "string",
+   "medicines[].alternatives[].name": "string",
+   "medicines[].alternatives[].price": "null|object",
+   "medicines[].alternatives[].price.basis": "string",
+   "medicines[].alternatives[].price.currency": "string",
+   "medicines[].alternatives[].price.high": "string",
+   "medicines[].alternatives[].price.low": "string",
+   "medicines[].alternatives[].price.pack_quantity": "integer",
+   "medicines[].alternatives[].price.pack_unit": "string",
+   "medicines[].alternatives[].price.unit_high": "string",
+   "medicines[].alternatives[].price.unit_low": "string",
+   "medicines[].alternatives[].strength": "null|string",
+   "medicines[].form": "null|string",
+   "medicines[].generic_name": "null|string",
+   "medicines[].ingredients": "array<string>",
+   "medicines[].is_brand": "boolean|null",
+   "medicines[].medication_id": "null|string",
+   "medicines[].name": "string",
+   "medicines[].own_price": "null|object",
+   "medicines[].own_price.basis": "string",
+   "medicines[].own_price.currency": "string",
+   "medicines[].own_price.high": "string",
+   "medicines[].own_price.low": "string",
+   "medicines[].own_price.pack_quantity": "integer",
+   "medicines[].own_price.pack_unit": "string",
+   "medicines[].own_price.unit_high": "string",
+   "medicines[].own_price.unit_low": "string",
+   "medicines[].reference": "null|object",
+   "medicines[].reference.candidates": "array<object>",
+   "medicines[].reference.candidates[].differences": "array<string>",
+   "medicines[].reference.candidates[].label": "string",
+   "medicines[].reference.candidates[].medicine": "object",
+   "medicines[].reference.candidates[].medicine.form": "null|string",
+   "medicines[].reference.candidates[].medicine.id": "string",
+   "medicines[].reference.candidates[].medicine.ingredients": "array<object>",
+   "medicines[].reference.candidates[].medicine.ingredients[].name": "string",
+   "medicines[].reference.candidates[].medicine.ingredients[].strength_unit": "null|string",
+   "medicines[].reference.candidates[].medicine.ingredients[].strength_value": "null|string",
+   "medicines[].reference.candidates[].medicine.name": "string",
+   "medicines[].reference.candidates[].medicine.prices": "array<object>",
+   "medicines[].reference.candidates[].medicine.prices[].age_days": "integer",
+   "medicines[].reference.candidates[].medicine.prices[].currency": "string",
+   "medicines[].reference.candidates[].medicine.prices[].jurisdiction": "string",
+   "medicines[].reference.candidates[].medicine.prices[].observed_at": "string",
+   "medicines[].reference.candidates[].medicine.prices[].pack_quantity": "string",
+   "medicines[].reference.candidates[].medicine.prices[].pack_unit": "string",
+   "medicines[].reference.candidates[].medicine.prices[].price": "string",
+   "medicines[].reference.candidates[].medicine.prices[].source_name": "string",
+   "medicines[].reference.candidates[].medicine.prices[].stale": "boolean",
+   "medicines[].reference.candidates[].medicine.prices[].unit_price": "string",
+   "medicines[].reference.candidates[].medicine.release_type": "null|string",
+   "medicines[].reference.candidates[].medicine.route": "null|string",
+   "medicines[].reference.candidates[].medicine.strength_text": "null|string",
+   "medicines[].reference.excluded_incomplete": "integer",
+   "medicines[].reference.missing": "array<string>",
+   "medicines[].reference.notice": "string",
+   "medicines[].reference.price_notice": "string",
+   "medicines[].reference.status": "string",
+   "medicines[].reference.subject": "object",
+   "medicines[].reference.subject.form": "null|string",
+   "medicines[].reference.subject.id": "string",
+   "medicines[].reference.subject.ingredients": "array<object>",
+   "medicines[].reference.subject.ingredients[].name": "string",
+   "medicines[].reference.subject.ingredients[].strength_unit": "null|string",
+   "medicines[].reference.subject.ingredients[].strength_value": "null|string",
+   "medicines[].reference.subject.name": "string",
+   "medicines[].reference.subject.prices": "array<object>",
+   "medicines[].reference.subject.prices[].age_days": "integer",
+   "medicines[].reference.subject.prices[].currency": "string",
+   "medicines[].reference.subject.prices[].jurisdiction": "string",
+   "medicines[].reference.subject.prices[].observed_at": "string",
+   "medicines[].reference.subject.prices[].pack_quantity": "string",
+   "medicines[].reference.subject.prices[].pack_unit": "string",
+   "medicines[].reference.subject.prices[].price": "string",
+   "medicines[].reference.subject.prices[].source_name": "string",
+   "medicines[].reference.subject.prices[].stale": "boolean",
+   "medicines[].reference.subject.prices[].unit_price": "string",
+   "medicines[].reference.subject.release_type": "null|string",
+   "medicines[].reference.subject.route": "null|string",
+   "medicines[].reference.subject.strength_text": "null|string",
+   "medicines[].status": "string",
+   "medicines[].strength": "null|string",
+   "message": "string",
+   "mode": "string",
+   "notice": "string",
+   "price_notice": "string"
+  }
+ },
+ "POST /api/v1/safety/ai-pairs": {
+  "required": [],
+  "response": {
+   "ai_label": "string",
+   "disclaimer": "string",
+   "medicines": "integer",
+   "message": "string",
+   "mode": "string",
+   "pairs": "array<object>",
+   "pairs[].ai_note": "null|string",
+   "pairs[].ai_severity": "null|string",
+   "pairs[].curated": "array<object>",
+   "pairs[].curated[].description": "string",
+   "pairs[].curated[].guidance": "null|string",
+   "pairs[].curated[].severity": "string",
+   "pairs[].curated[].source": "string",
+   "pairs[].medication_a": "string",
+   "pairs[].medication_b": "string",
+   "pairs[].state": "string"
+  }
+ },
+ "POST /api/v1/safety/ai-review": {
+  "required": [],
+  "response": {
+   "ai_label": "string",
+   "context": "object",
+   "context.age_group": "boolean",
+   "context.allergies": "integer",
+   "context.conditions": "integer",
+   "context.foods": "integer|null",
+   "context.medications": "integer",
+   "counts": "object",
+   "counts.needs_attention": "integer",
+   "counts.review": "integer",
+   "coverage": "object",
+   "coverage.allergies": "integer",
+   "coverage.conditions": "integer",
+   "coverage.foods": "integer",
+   "coverage.medicines": "integer",
+   "coverage.pairs": "integer",
+   "disclaimer": "string",
+   "help_text": "string",
+   "issues": "array<object>",
+   "issues[].detail": "string",
+   "issues[].guidance": "null|string",
+   "issues[].medication_names": "array<string>",
+   "issues[].origin": "string",
+   "issues[].section": "string",
+   "issues[].severity": "string",
+   "issues[].source": "null|string",
+   "issues[].title": "string",
+   "medicines": "array<object>",
+   "medicines[].ai_recognised": "boolean|null",
+   "medicines[].candidate": "boolean",
+   "medicines[].effects": "array<object>",
+   "medicines[].effects[].effect": "string",
+   "medicines[].effects[].frequency": "string",
+   "medicines[].effects[].origin": "string",
+   "medicines[].effects[].serious": "boolean",
+   "medicines[].effects[].source": "null|string",
+   "medicines[].name": "string",
+   "message": "string",
+   "mode": "string",
+   "notes": "array<string>",
+   "status": "string",
+   "unrecognised": "array<string>"
+  }
+ },
+ "POST /api/v1/safety/ai/ask": {
+  "required": [
+   "body:mode"
+  ],
+  "response": {
+   "answer": "string",
+   "disclaimer": "string",
+   "image_used": "boolean",
+   "mode": "string",
+   "model": "null|string",
+   "note": "null|string",
+   "provider": "null|string",
+   "records_used": "boolean"
+  }
+ },
+ "POST /api/v1/safety/allergy/check": {
+  "required": [],
+  "response": {
+   "allergy_findings": "array<object>",
+   "allergy_findings[].allergy_id": "string",
+   "allergy_findings[].allergy_severity": "null|string",
+   "allergy_findings[].allergy_text": "string",
+   "allergy_findings[].basis": "string",
+   "allergy_findings[].ingredient_name": "string",
+   "allergy_findings[].medication_id": "string",
+   "allergy_findings[].medication_name": "string",
+   "allergy_findings[].source": "object",
+   "allergy_findings[].source.jurisdiction": "string",
+   "allergy_findings[].source.name": "string",
+   "allergy_findings[].source.reviewed_at": "string",
+   "allergy_findings[].source.version": "string",
+   "checked_medications": "integer",
+   "disclaimer": "string",
+   "duplicates": "array<object>",
+   "duplicates[].ingredient_name": "string",
+   "duplicates[].medication_ids": "array<string>",
+   "duplicates[].medication_names": "array<string>",
+   "findings": "array<object>",
+   "findings[].clinical_significance": "null|string",
+   "findings[].conflict": "boolean",
+   "findings[].description": "string",
+   "findings[].guidance": "null|string",
+   "findings[].ingredient_names": "array<string>",
+   "findings[].kind": "string",
+   "findings[].matched_term": "null|string",
+   "findings[].medication_ids": "array<string>",
+   "findings[].medication_names": "array<string>",
+   "findings[].rule_id": "string",
+   "findings[].severity": "string",
+   "findings[].source": "object",
+   "findings[].source.jurisdiction": "string",
+   "findings[].source.name": "string",
+   "findings[].source.reviewed_at": "string",
+   "findings[].source.version": "string",
+   "notes": "array<string>",
+   "outcome": "string",
+   "unmapped_medications": "array<string>"
+  }
+ },
+ "POST /api/v1/safety/authenticity/check": {
+  "required": [],
+  "response": {
+   "checked_at": "string",
+   "detail": "string",
+   "note": "string",
+   "source": "null|string",
+   "status": "string"
+  }
+ },
+ "POST /api/v1/safety/drug-condition/check": {
+  "required": [],
+  "response": {
+   "allergy_findings": "array<object>",
+   "allergy_findings[].allergy_id": "string",
+   "allergy_findings[].allergy_severity": "null|string",
+   "allergy_findings[].allergy_text": "string",
+   "allergy_findings[].basis": "string",
+   "allergy_findings[].ingredient_name": "string",
+   "allergy_findings[].medication_id": "string",
+   "allergy_findings[].medication_name": "string",
+   "allergy_findings[].source": "object",
+   "allergy_findings[].source.jurisdiction": "string",
+   "allergy_findings[].source.name": "string",
+   "allergy_findings[].source.reviewed_at": "string",
+   "allergy_findings[].source.version": "string",
+   "checked_medications": "integer",
+   "disclaimer": "string",
+   "duplicates": "array<object>",
+   "duplicates[].ingredient_name": "string",
+   "duplicates[].medication_ids": "array<string>",
+   "duplicates[].medication_names": "array<string>",
+   "findings": "array<object>",
+   "findings[].clinical_significance": "null|string",
+   "findings[].conflict": "boolean",
+   "findings[].description": "string",
+   "findings[].guidance": "null|string",
+   "findings[].ingredient_names": "array<string>",
+   "findings[].kind": "string",
+   "findings[].matched_term": "null|string",
+   "findings[].medication_ids": "array<string>",
+   "findings[].medication_names": "array<string>",
+   "findings[].rule_id": "string",
+   "findings[].severity": "string",
+   "findings[].source": "object",
+   "findings[].source.jurisdiction": "string",
+   "findings[].source.name": "string",
+   "findings[].source.reviewed_at": "string",
+   "findings[].source.version": "string",
+   "notes": "array<string>",
+   "outcome": "string",
+   "unmapped_medications": "array<string>"
+  }
+ },
+ "POST /api/v1/safety/drug-drug/check": {
+  "required": [],
+  "response": {
+   "allergy_findings": "array<object>",
+   "allergy_findings[].allergy_id": "string",
+   "allergy_findings[].allergy_severity": "null|string",
+   "allergy_findings[].allergy_text": "string",
+   "allergy_findings[].basis": "string",
+   "allergy_findings[].ingredient_name": "string",
+   "allergy_findings[].medication_id": "string",
+   "allergy_findings[].medication_name": "string",
+   "allergy_findings[].source": "object",
+   "allergy_findings[].source.jurisdiction": "string",
+   "allergy_findings[].source.name": "string",
+   "allergy_findings[].source.reviewed_at": "string",
+   "allergy_findings[].source.version": "string",
+   "checked_medications": "integer",
+   "disclaimer": "string",
+   "duplicates": "array<object>",
+   "duplicates[].ingredient_name": "string",
+   "duplicates[].medication_ids": "array<string>",
+   "duplicates[].medication_names": "array<string>",
+   "findings": "array<object>",
+   "findings[].clinical_significance": "null|string",
+   "findings[].conflict": "boolean",
+   "findings[].description": "string",
+   "findings[].guidance": "null|string",
+   "findings[].ingredient_names": "array<string>",
+   "findings[].kind": "string",
+   "findings[].matched_term": "null|string",
+   "findings[].medication_ids": "array<string>",
+   "findings[].medication_names": "array<string>",
+   "findings[].rule_id": "string",
+   "findings[].severity": "string",
+   "findings[].source": "object",
+   "findings[].source.jurisdiction": "string",
+   "findings[].source.name": "string",
+   "findings[].source.reviewed_at": "string",
+   "findings[].source.version": "string",
+   "notes": "array<string>",
+   "outcome": "string",
+   "unmapped_medications": "array<string>"
+  }
+ },
+ "POST /api/v1/safety/drug-food/check": {
+  "required": [],
+  "response": {
+   "allergy_findings": "array<object>",
+   "allergy_findings[].allergy_id": "string",
+   "allergy_findings[].allergy_severity": "null|string",
+   "allergy_findings[].allergy_text": "string",
+   "allergy_findings[].basis": "string",
+   "allergy_findings[].ingredient_name": "string",
+   "allergy_findings[].medication_id": "string",
+   "allergy_findings[].medication_name": "string",
+   "allergy_findings[].source": "object",
+   "allergy_findings[].source.jurisdiction": "string",
+   "allergy_findings[].source.name": "string",
+   "allergy_findings[].source.reviewed_at": "string",
+   "allergy_findings[].source.version": "string",
+   "checked_medications": "integer",
+   "disclaimer": "string",
+   "duplicates": "array<object>",
+   "duplicates[].ingredient_name": "string",
+   "duplicates[].medication_ids": "array<string>",
+   "duplicates[].medication_names": "array<string>",
+   "findings": "array<object>",
+   "findings[].clinical_significance": "null|string",
+   "findings[].conflict": "boolean",
+   "findings[].description": "string",
+   "findings[].guidance": "null|string",
+   "findings[].ingredient_names": "array<string>",
+   "findings[].kind": "string",
+   "findings[].matched_term": "null|string",
+   "findings[].medication_ids": "array<string>",
+   "findings[].medication_names": "array<string>",
+   "findings[].rule_id": "string",
+   "findings[].severity": "string",
+   "findings[].source": "object",
+   "findings[].source.jurisdiction": "string",
+   "findings[].source.name": "string",
+   "findings[].source.reviewed_at": "string",
+   "findings[].source.version": "string",
+   "notes": "array<string>",
+   "outcome": "string",
+   "unmapped_medications": "array<string>"
+  }
+ },
+ "POST /api/v1/safety/explain": {
+  "required": [],
+  "response": {
+   "disclaimer": "string",
+   "evidence": "array<object>",
+   "evidence[].ref": "string",
+   "evidence[].text": "string",
+   "mode": "string",
+   "status": "null|string",
+   "text": "string"
+  }
+ },
+ "POST /api/v1/safety/medicines/{medicine_id}/personal-check": {
+  "required": [
+   "path:medicine_id"
+  ],
+  "response": {
+   "already_taking": "boolean",
+   "checks": "object",
+   "context": "object",
+   "context.allergies": "integer",
+   "context.conditions": "integer",
+   "context.foods": "integer|null",
+   "context.medications": "integer",
+   "counts": "object",
+   "counts.needs_attention": "integer",
+   "counts.review": "integer",
+   "disclaimer": "string",
+   "effects": "array<object>",
+   "effects[].effect": "string",
+   "effects[].frequency": "string",
+   "effects[].id": "string",
+   "effects[].ingredient_name": "string",
+   "effects[].seriousness": "string",
+   "effects[].source": "object",
+   "effects[].source.jurisdiction": "string",
+   "effects[].source.name": "string",
+   "effects[].source.reviewed_at": "string",
+   "effects[].source.version": "string",
+   "effects[].when_to_get_help": "null|string",
+   "issues": "array<object>",
+   "issues[].detail": "string",
+   "issues[].guidance": "null|string",
+   "issues[].medication_names": "array<string>",
+   "issues[].section": "string",
+   "issues[].severity": "string",
+   "issues[].source": "null|object",
+   "issues[].source.jurisdiction": "string",
+   "issues[].source.name": "string",
+   "issues[].source.reviewed_at": "string",
+   "issues[].source.version": "string",
+   "issues[].title": "string",
+   "medicine": "object",
+   "medicine.form": "null|string",
+   "medicine.id": "string",
+   "medicine.ingredients": "array<string>",
+   "medicine.name": "string",
+   "medicine.strength_text": "null|string",
+   "notes": "array<string>",
+   "status": "string"
+  }
+ },
+ "POST /api/v1/safety/overview": {
+  "required": [],
+  "response": {
+   "checks": "object",
+   "context": "object",
+   "context.allergies": "integer",
+   "context.conditions": "integer",
+   "context.foods": "integer|null",
+   "context.medications": "integer",
+   "counts": "object",
+   "counts.needs_attention": "integer",
+   "counts.review": "integer",
+   "disclaimer": "string",
+   "issues": "array<object>",
+   "issues[].detail": "string",
+   "issues[].guidance": "null|string",
+   "issues[].medication_names": "array<string>",
+   "issues[].section": "string",
+   "issues[].severity": "string",
+   "issues[].source": "null|object",
+   "issues[].source.jurisdiction": "string",
+   "issues[].source.name": "string",
+   "issues[].source.reviewed_at": "string",
+   "issues[].source.version": "string",
+   "issues[].title": "string",
+   "notes": "array<string>",
+   "status": "string",
+   "watch_for": "array<object>",
+   "watch_for[].effects": "array<object>",
+   "watch_for[].effects[].effect": "string",
+   "watch_for[].effects[].frequency": "string",
+   "watch_for[].effects[].id": "string",
+   "watch_for[].effects[].ingredient_name": "string",
+   "watch_for[].effects[].seriousness": "string",
+   "watch_for[].effects[].source": "object",
+   "watch_for[].effects[].source.jurisdiction": "string",
+   "watch_for[].effects[].source.name": "string",
+   "watch_for[].effects[].source.reviewed_at": "string",
+   "watch_for[].effects[].source.version": "string",
+   "watch_for[].effects[].when_to_get_help": "null|string",
+   "watch_for[].medication_id": "null|string",
+   "watch_for[].medication_name": "string"
+  }
+ },
+ "POST /api/v1/security/mfa/disable": {
+  "required": [
+   "body:code",
+   "body:password"
+  ],
+  "response": {}
+ },
+ "POST /api/v1/security/mfa/recovery-codes": {
+  "required": [
+   "body:password"
+  ],
+  "response": {
+   "recovery_codes": "array<string>"
+  }
+ },
+ "POST /api/v1/security/mfa/setup": {
+  "required": [
+   "body:password"
+  ],
+  "response": {
+   "otpauth_uri": "string",
+   "secret": "string"
+  }
+ },
+ "POST /api/v1/security/mfa/verify": {
+  "required": [
+   "body:code"
+  ],
+  "response": {
+   "recovery_codes": "array<string>"
+  }
+ },
+ "POST /api/v1/security/password": {
+  "required": [
+   "body:current_password",
+   "body:new_password"
+  ],
+  "response": {}
+ },
+ "POST /api/v1/security/sessions/revoke-others": {
+  "required": [],
+  "response": {}
+ },
+ "POST /api/v1/share-access/start": {
+  "required": [
+   "body:token"
+  ],
+  "response": {
+   "message": "string"
+  }
+ },
+ "POST /api/v1/share-access/verify": {
+  "required": [
+   "body:code",
+   "body:token"
+  ],
+  "response": {
+   "expires_in_seconds": "integer",
+   "session_token": "string"
+  }
+ },
+ "POST /api/v1/shares": {
+  "required": [
+   "body:categories",
+   "body:confirm",
+   "body:recipient_email",
+   "body:recipient_name"
+  ],
+  "response": {
+   "link": "string",
+   "notification_sent": "boolean",
+   "share": "object",
+   "share.access_count": "integer",
+   "share.categories": "array<string>",
+   "share.created_at": "string",
+   "share.date_from": "null|string",
+   "share.date_to": "null|string",
+   "share.expires_at": "string",
+   "share.id": "string",
+   "share.last_accessed_at": "null|string",
+   "share.notified_at": "null|string",
+   "share.recipient_email": "string",
+   "share.recipient_name": "string",
+   "share.revoked_at": "null|string",
+   "share.status": "string"
+  }
+ },
+ "POST /api/v1/shares/preview": {
+  "required": [
+   "body:categories"
+  ],
+  "response": {
+   "allergies": "array<object>|null",
+   "allergies[].reaction": "null|string",
+   "allergies[].severity": "null|string",
+   "allergies[].substance": "string",
+   "allergies[].verification_status": "string",
+   "categories": "array<string>",
+   "conditions": "array<object>|null",
+   "conditions[].display_name": "string",
+   "conditions[].onset_date": "null|string",
+   "conditions[].status": "string",
+   "conditions[].verification_status": "string",
+   "date_from": "null|string",
+   "date_to": "null|string",
+   "generated_at": "string",
+   "labs": "array<object>|null",
+   "labs[].flag": "string",
+   "labs[].observed_on": "string",
+   "labs[].ref_high": "null|number",
+   "labs[].ref_low": "null|number",
+   "labs[].test_name": "string",
+   "labs[].unit": "null|string",
+   "labs[].value_numeric": "null|number",
+   "labs[].value_text": "null|string",
+   "labs[].verification_status": "string",
+   "limitations": "array<string>",
+   "medications": "array<object>|null",
+   "medications[].as_needed": "boolean",
+   "medications[].basis": "string",
+   "medications[].display_name": "string",
+   "medications[].dose_text": "null|string",
+   "medications[].end_date": "null|string",
+   "medications[].form": "null|string",
+   "medications[].instructions": "null|string",
+   "medications[].start_date": "null|string",
+   "medications[].status": "string",
+   "medications[].strength_text": "null|string",
+   "medications[].verification_status": "string",
+   "profile": "null|object",
+   "profile.blood_group": "null|string",
+   "profile.blood_group_verification_status": "string",
+   "profile.date_of_birth": "null|string",
+   "profile.display_name": "string",
+   "records": "array<object>|null",
+   "records[].has_file": "boolean",
+   "records[].provider_name": "null|string",
+   "records[].record_date": "null|string",
+   "records[].record_type": "string",
+   "records[].title": "string",
+   "records[].verification_status": "string"
+  }
+ },
+ "POST /api/v1/shares/{share_id}/revoke": {
+  "required": [
+   "path:share_id"
+  ],
+  "response": {
+   "access_count": "integer",
+   "categories": "array<string>",
+   "created_at": "string",
+   "date_from": "null|string",
+   "date_to": "null|string",
+   "expires_at": "string",
+   "id": "string",
+   "last_accessed_at": "null|string",
+   "notified_at": "null|string",
+   "recipient_email": "string",
+   "recipient_name": "string",
+   "revoked_at": "null|string",
+   "status": "string"
+  }
+ },
+ "PUT /api/v1/admin/medicines/{medicine_id}/composition": {
+  "required": [
+   "body:ingredients",
+   "path:medicine_id"
+  ],
+  "response": {}
+ },
+ "PUT /api/v1/consents/{consent_type}": {
+  "required": [
+   "body:granted",
+   "path:consent_type"
+  ],
+  "response": {
+   "[].consent_type": "string",
+   "[].granted": "boolean",
+   "[].policy_version": "null|string",
+   "[].recorded_at": "null|string",
+   "[].required": "boolean"
+  }
+ },
+ "PUT /api/v1/diet/preferences": {
+  "required": [
+   "body:diet_type"
+  ],
+  "response": {
+   "avoid_foods": "array<string>",
+   "cuisine": "string",
+   "diet_type": "string",
+   "meals_per_day": "integer",
+   "notice": "string",
+   "review_flags": "array<object>",
+   "review_flags[].code": "string",
+   "review_flags[].message": "string",
+   "review_flags[].severity": "string",
+   "saved": "boolean",
+   "situations": "array<string>",
+   "updated_at": "null|string"
+  }
+ },
+ "PUT /api/v1/emergency/settings": {
+  "required": [],
+  "response": {
+   "include_allergies": "boolean",
+   "include_blood_group": "boolean",
+   "include_conditions": "boolean",
+   "include_contacts": "boolean",
+   "include_medications": "boolean"
+  }
+ },
+ "PUT /api/v1/profile": {
+  "required": [
+   "body:display_name"
+  ],
+  "response": {
+   "accessibility_preferences": "object",
+   "accessibility_preferences.high_contrast": "boolean",
+   "accessibility_preferences.large_text": "boolean",
+   "accessibility_preferences.reduce_motion": "boolean",
+   "accessibility_preferences.voice_enabled": "boolean",
+   "blood_group": "null|string",
+   "blood_group_verification_status": "string",
+   "completeness": "integer",
+   "date_of_birth": "null|string",
+   "display_name": "string",
+   "height_cm": "null|number",
+   "onboarding_completed": "boolean",
+   "preferred_language": "string",
+   "timezone": "string",
+   "weight_kg": "null|number"
+  }
+ }
+}
