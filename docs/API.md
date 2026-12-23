@@ -436,5 +436,5 @@ A patient lets one named person see chosen parts of their information and, if th
 - `POST /vitals`: `kind` (`weight` in kg, `blood_pressure` in mmHg with `value` and `diastolic`, `pulse` in bpm) and `measured_at` with a time zone. Impossible values are refused as typing mistakes.
 - `GET /analytics/vitals?kind=&days=` (7 to 3650) returns the readings oldest first, with unit and source; at most the newest 1000, `total` counts all of the period.
 - `DELETE /vitals/{id}` marks one as entered by mistake.
-- No ranges, flags or advice. The weight in the profile is not changed. Readings are in the data export and on the visit sheet, but not yet in the timeline, shared summaries or the assistant.
+- No ranges, flags or advice. The weight in the profile is not changed. Readings are in the data export, on the visit sheet and in the timeline (category `readings`), but not yet in shared summaries or the assistant.
 - They are not in `lab_results`, which has one value per day: a blood pressure is a pair with a time of day.

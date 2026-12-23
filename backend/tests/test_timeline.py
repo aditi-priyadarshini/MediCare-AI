@@ -16,6 +16,7 @@ from app.patients.models import PatientAllergy, PatientCondition, PatientProfile
 from app.records.models import HealthRecord, LabResult
 from app.sharing.models import ShareGrant
 from app.timeline.service import CATEGORIES
+from app.vitals.models import VitalReading
 
 NOW = datetime.now(UTC)
 
@@ -114,6 +115,7 @@ def full(alice, db):
         unit="%",
         observed_on=date(2023, 5, 1),
     )
+    _add(db, VitalReading, alice, kind="pulse", value=64, measured_at=NOW - timedelta(days=4))
     _add(
         db,
         HealthRecord,
@@ -157,13 +159,13 @@ def test_every_kind_of_event_in_order(full):
     assert sorted(kinds) == sorted(
         ["access_withdrawn", "emergency_practice", "appointment_confirmed", "access_given",
          "appointment_requested", "dose_taken", "dose_skipped", "allergy_recorded",
-         "document_added", "lab_result", "medication_stopped", "medication_started",
-         "prescription_added", "condition_resolved", "condition_added"]
+         "pulse_measured", "document_added", "lab_result", "medication_stopped",
+         "medication_started", "prescription_added", "condition_resolved", "condition_added"]
     )  # fmt: skip
     assert kinds[0] == "access_withdrawn" and kinds[-1] == "condition_added"
     days = [e["day"] for e in body["items"]]
     assert days == sorted(days, reverse=True)
-    assert body["total"] == 15 and body["timezone"] == "Asia/Kolkata"
+    assert body["total"] == 16 and body["timezone"] == "Asia/Kolkata"
     assert {e["category"] for e in body["items"]} == set(CATEGORIES)
     lab = next(e for e in body["items"] if e["kind"] == "lab_result")
     assert (lab["title"], lab["detail"], lab["day"]) == ("HbA1c", "7.1 %", "2023-05-01")
@@ -182,7 +184,7 @@ def test_filters_search_and_pages(full):
     assert _kinds(full, "?q=city lab") == ["document_added"]
     assert _kinds(full, "?q=%25") == ["lab_result"]  # a percent sign, not "anything"
     paged = [
-        e for o in (0, 5, 10) for e in full.get(f"/timeline?limit=5&offset={o}").json()["items"]
+        e for o in (0, 5, 10, 15) for e in full.get(f"/timeline?limit=5&offset={o}").json()["items"]
     ]
     assert [e["event_id"] for e in paged] == [
         e["event_id"] for e in full.get("/timeline").json()["items"]

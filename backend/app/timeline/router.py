@@ -16,6 +16,7 @@ Category = Literal[
     "medications",
     "doses",
     "labs",
+    "readings",
     "documents",
     "appointments",
     "emergency",

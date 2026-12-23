@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, CalendarDays, FileText, FlaskConical, History, Pill, Search, Share2, Siren, type LucideIcon } from "lucide-react";
+import { Activity, CalendarDays, FileText, FlaskConical, HeartPulse, History, Pill, Search, Share2, Siren, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { RecordDrawer } from "@/components/records/RecordDrawer";
@@ -21,6 +21,7 @@ const ICONS: Record<string, LucideIcon> = {
   medications: Pill,
   doses: Pill,
   labs: FlaskConical,
+  readings: HeartPulse,
   documents: FileText,
   appointments: CalendarDays,
   emergency: Siren,
