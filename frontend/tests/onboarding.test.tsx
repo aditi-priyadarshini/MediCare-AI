@@ -307,7 +307,7 @@ describe("accessibility", () => {
     await user.click(screen.getByRole("button", { name: "Skip for now" }));
     await user.click(screen.getByRole("button", { name: "Skip for now" }));
     expect(await axe(container)).toHaveNoViolations();
-  }, 20_000); // four full page scans: close to the usual 5 s on a busy machine
+  });
 
   it("has no axe violations while errors are showing", async () => {
     const user = userEvent.setup();
