@@ -309,3 +309,9 @@ Every code the API can return is listed with its meaning in `backend/app/core/er
 | `GET /security/data-export/download?token=` | The ZIP. Needs the session of the same account as well as the token |
 
 The ZIP holds `export.json` (everything, with `schema_version`), `fhir/bundle.json` (FHIR R4, best effort), `health-summary.html`, `timeline.csv`, `documents/` and `README.txt`. It is deleted after 7 days, or when a new one is asked for.
+
+## 19. Search (V3, behind `FEATURE_SEARCH`)
+
+`POST /search` with `{"q": "..."}` (2 to 100 characters) searches the caller's own data: medicines, conditions, allergies, lab results, records, prescriptions, appointments, reaction reports, emergency contacts and chats. Every word has to appear in the same entry. `items` holds at most five of each type, `totals` the full count per type. `snippet` is the piece of a note or message that matched. Clients must skip `type` values they do not know. It is a `POST` so that what people search for stays out of addresses and logs.
+
+`GET /labs/{lab_id}` returns one of the caller's own lab results.

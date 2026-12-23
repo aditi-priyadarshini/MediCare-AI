@@ -16,6 +16,7 @@ CLIENT_UPGRADE_MESSAGE = "This version of the app is too old. Update it to conti
 FEATURES: tuple[str, ...] = (
     "timeline",
     "data_export",
+    "search",
     "documents",
     "family",
     "health_devices",

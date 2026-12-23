@@ -271,6 +271,9 @@ Accepted (V3 phase 2). `app/timeline/service.py` builds the timeline with one `U
 ### ADR-021: Data exports are built by the API process
 Accepted (V3 phase 2). `app/exports` builds the ZIP after the response is sent, in the backend container, because that is the only one that holds the uploaded files. It does not use the job queue, which is not running in production. A restart during a build leaves a row that the hourly clean-up marks as failed; the person asks again. The clean-up also deletes exports after 7 days and runs inside the API process. `export.json` holds table rows without secret columns, not the API's response schemas as spec 05 §15.6 says: several tables have no such schema, and rows cannot silently leave something out. A test fails when a new table with personal data is neither exported nor listed as left out. Exports are excluded from `deploy/backup.sh`, otherwise they would outlive their deletion. Spec 05 names only a `GET`; asking changes state, so it is a `POST`.
 
+### ADR-022: Search reads the tables directly
+Accepted (V3 phase 2). `app/search/service.py` runs one `UNION ALL` of pattern matches over the caller's own rows, without a search index or a copy. Measured on a 2-core laptop for one account with 1,500 lab results, 500 records with notes and 4,000 chat messages: medians of 51 to 219 ms, slowest 344 ms. Matching is by the letters typed: no spelling correction and no matching between scripts. Text inside uploaded files is not stored, so it is not found; that can change with document reading in phase 3. The request is a `POST` and results link by id only, so health words stay out of addresses. Pages stay above health results in the search box, so Enter does not change its target when the answer arrives.
+
 ## 12. Operational requirements
 
 - `/health/live` and `/health/ready` endpoints.

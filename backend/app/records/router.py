@@ -411,6 +411,11 @@ def create_labs_bulk(body: LabBulkIn, request: Request, user: CurrentUser, db: D
     return rows
 
 
+@router.get("/labs/{lab_id}", response_model=LabOut)
+def get_lab(lab_id: uuid.UUID, user: CurrentUser, db: DbDep):
+    return _owned_lab(db, lab_id, user)
+
+
 @router.patch("/labs/{lab_id}", response_model=LabOut)
 def update_lab(lab_id: uuid.UUID, body: LabPatch, request: Request, user: CurrentUser, db: DbDep):
     row = _owned_lab(db, lab_id, user)

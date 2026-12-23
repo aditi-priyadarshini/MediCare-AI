@@ -898,6 +898,26 @@
    "unit": "null|string"
   }
  },
+ "GET /api/v1/labs/{lab_id}": {
+  "required": [
+   "path:lab_id"
+  ],
+  "response": {
+   "flag": "string",
+   "id": "string",
+   "notes": "null|string",
+   "observed_on": "string",
+   "record_id": "null|string",
+   "ref_high": "null|number",
+   "ref_low": "null|number",
+   "status": "string",
+   "test_name": "string",
+   "unit": "null|string",
+   "value_numeric": "null|number",
+   "value_text": "null|string",
+   "verification_status": "string"
+  }
+ },
  "GET /api/v1/medications": {
   "required": [],
   "response": {
@@ -3380,6 +3400,22 @@
    "watch_for[].effects[].when_to_get_help": "null|string",
    "watch_for[].medication_id": "null|string",
    "watch_for[].medication_name": "string"
+  }
+ },
+ "POST /api/v1/search": {
+  "required": [
+   "body:q"
+  ],
+  "response": {
+   "items": "array<object>",
+   "items[].day": "null|string",
+   "items[].detail": "null|string",
+   "items[].id": "string",
+   "items[].snippet": "null|string",
+   "items[].status": "null|string",
+   "items[].title": "string",
+   "items[].type": "string",
+   "totals": "object"
   }
  },
  "POST /api/v1/security/data-export": {
