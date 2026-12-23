@@ -2,7 +2,7 @@
 
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 import { AddMedicationFlow } from "@/components/medications/AddMedicationFlow";
 import { AlertsCard, RemindersCard } from "@/components/medications/AlertsCard";
 import { DosesCard } from "@/components/medications/DosesCard";
@@ -56,7 +56,10 @@ export default function MedicationsPage() {
         <RemindersCard version={version} onChange={refresh} />
         <AlertsCard alerts={alerts} />
         <DosesCard list={doses} meds={meds} onChange={refresh} />
-        <MedicationsCard meds={meds} doses={doses} alerts={alerts} onChange={refresh} onAdd={() => setAdding(true)} />
+        {/* Reads ?open=, which needs a Suspense boundary. */}
+        <Suspense>
+          <MedicationsCard meds={meds} doses={doses} alerts={alerts} onChange={refresh} onAdd={() => setAdding(true)} />
+        </Suspense>
       </div>
       <AddMedicationFlow
         open={adding}

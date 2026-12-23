@@ -16,6 +16,7 @@ import { useT } from "@/lib/i18n";
 import { Alert, Button, Card, EmptyState, Skeleton } from "@/components/ui/primitives";
 import { api, errorMessage } from "@/lib/api-client";
 import { TABLE_QUERY, useAsync, useMediaQuery } from "@/lib/hooks";
+import { useOpenParam } from "@/lib/open-param";
 import { comparableTrend, FLAG_LABEL, formatDate, formatLabValue, NO_COMPARABLE_HISTORY } from "@/lib/records";
 import { scanStatus, type ScanResult } from "@/lib/scan";
 import type { LabResult, LabTestSummary, LabTrend, Page } from "@/lib/types";
@@ -62,6 +63,16 @@ export function LabsSection() {
     return { results, trend };
   }, [name]);
   const all = useAsync(() => (view === "all" ? api<Page<LabResult>>("/labs?limit=100") : Promise.resolve(null)), [view]);
+
+  useOpenParam((id) => {
+    api<LabResult>(`/labs/${id}`)
+      .then((lab) => {
+        setView("test");
+        setFilter("");
+        setSelected(lab.test_name);
+      })
+      .catch((err) => setNotice(errorMessage(err)));
+  });
 
   async function reloadAll() {
     await Promise.all([tests.reload(), detail.reload(), view === "all" ? all.reload() : Promise.resolve()]);

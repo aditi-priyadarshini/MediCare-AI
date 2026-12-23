@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     # been on in production for a full release.
     feature_timeline: bool = False
     feature_data_export: bool = False
+    feature_search: bool = False
     feature_documents: bool = False
     feature_family: bool = False
     feature_health_devices: bool = False

@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useT } from "@/lib/i18n";
 import { api, errorMessage } from "@/lib/api-client";
 import { TABLE_QUERY, useAsync, useMediaQuery } from "@/lib/hooks";
+import { useOpenParam } from "@/lib/open-param";
 import { filterRecords, formatDate, RECORD_TYPES, recordTypeLabel } from "@/lib/records";
 import type { ScanResult } from "@/lib/scan";
 import type { HealthRecord, Page } from "@/lib/types";
@@ -88,7 +89,11 @@ export function RecordsSection() {
 
   const items = useMemo(() => list.data?.items ?? [], [list.data]);
   const shown = useMemo(() => filterRecords(items, { query, from, to }), [items, query, from, to]);
-  const open = openId ? (items.find((r) => r.id === openId) ?? null) : null;
+  useOpenParam(setOpenId);
+  // A record reached from search may be older than the ones loaded, or hidden by the type filter.
+  const loaded = openId ? (items.find((r) => r.id === openId) ?? null) : null;
+  const single = useAsync(() => (openId && list.data && !loaded ? api<HealthRecord>(`/records/${openId}`) : Promise.resolve(null)), [openId, list.data, loaded === null]);
+  const open = loaded ?? (openId && single.data?.id === openId ? single.data : null);
   const narrowed = Boolean(query.trim() || from || to);
   const dateError = from && to && from > to ? "The start date is after the end date." : undefined;
 

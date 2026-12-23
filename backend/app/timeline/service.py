@@ -151,7 +151,7 @@ def _today(tz: str) -> date:
     return datetime.now(ZoneInfo(tz)).date()
 
 
-def _like(text: str) -> str:
+def like_pattern(text: str) -> str:
     """The words as typed: % and _ are characters to find here, not wildcards."""
     for char in ("\\", "%", "_"):
         text = text.replace(char, "\\" + char)
@@ -171,7 +171,7 @@ def list_events(db: Session, user_id: uuid.UUID, f: Filters, limit: int, offset:
     if not f.include_doses:
         where.append(e.c.category != "doses")
     if f.query:
-        pattern = _like(f.query)
+        pattern = like_pattern(f.query)
         where.append(or_(e.c.title.ilike(pattern), e.c.detail.ilike(pattern)))
     total = db.scalar(select(func.count()).select_from(e).where(and_(*where))) or 0
     rows = db.execute(

@@ -23,7 +23,9 @@ UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
 @pytest.fixture
 def settings(settings):
     """Flagged features on: switched off they answer 404 and would escape the sweep."""
-    return settings.model_copy(update={"feature_timeline": True, "feature_data_export": True})
+    return settings.model_copy(
+        update={"feature_timeline": True, "feature_data_export": True, "feature_search": True}
+    )
 
 
 # (method, path template). Everything here is deliberately reachable without a session; each

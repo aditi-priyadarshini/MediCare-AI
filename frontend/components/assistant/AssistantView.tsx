@@ -17,6 +17,7 @@ import { cn } from "@/lib/cn";
 import { useExperience } from "@/lib/experience";
 import { useAsync, useMediaQuery } from "@/lib/hooks";
 import { Tr, useT } from "@/lib/i18n";
+import { useOpenParam } from "@/lib/open-param";
 import { useOptionalProfile } from "@/lib/profile-context";
 import type {
   AskResult,
@@ -120,6 +121,8 @@ export function AssistantView() {
       async () => setDetail(await api<ChatSessionDetail>(`/assistant/sessions/${id}`)),
       () => void open(id),
     );
+
+  useOpenParam((id) => void open(id));
 
   const create = () =>
     guard(
