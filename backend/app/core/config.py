@@ -1,9 +1,10 @@
 """Application settings, validated at startup (fail fast on unsafe configuration)."""
 
+import re
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_SECRET = "dev-only-insecure-secret-change-me-0123456789"  # noqa: S105 - dev default, rejected in production
@@ -64,6 +65,19 @@ class Settings(BaseSettings):
     # Uploaded records (PDF / PNG / JPEG)
     storage_dir: str = "./storage"
     max_upload_bytes: int = 10 * 1024 * 1024
+
+    # Malware scanning of uploads (ClamAV, TCP). Unset = uploads are not scanned; once set, an
+    # upload that cannot be scanned is refused.
+    clamav_host: str | None = None
+    clamav_port: int = 3310
+    clamav_timeout_seconds: float = 20
+
+    # Administrators must have two-step sign-in before any /admin route answers.
+    admin_mfa_required: bool = False
+
+    # Android app compatibility (spec 05 §15.3). Older apps get CLIENT_UPGRADE_REQUIRED.
+    android_min_version: str = "0.0.0"
+    android_latest_version: str = "1.0.0"
 
     # Scan-to-fill: read a photo or PDF of a report on this server (Tesseract, no third party) and
     # pre-fill the record and lab forms. Nothing is stored by a scan; the patient reviews and saves.
@@ -177,6 +191,13 @@ class Settings(BaseSettings):
     @property
     def google_enabled(self) -> bool:
         return bool(self.google_client_id and self.google_client_secret)
+
+    @field_validator("android_min_version", "android_latest_version")
+    @classmethod
+    def _plain_version(cls, v: str) -> str:
+        if not re.fullmatch(r"\d+\.\d+\.\d+", v):
+            raise ValueError("must look like 1.2.3")
+        return v
 
     @model_validator(mode="after")
     def _check_safety(self) -> "Settings":

@@ -18,6 +18,7 @@ from app.core.security import (
     signer,
     verify_password,
 )
+from app.identity import mfa
 from app.identity import service as svc
 from app.identity.models import OAuthAccount, User
 from app.identity.providers import OAuthError
@@ -78,7 +79,7 @@ def register(
         raise AppError(
             409, "EMAIL_ALREADY_REGISTERED", "An account with this email already exists."
         ) from None
-    token = svc.create_session(db, settings, user)
+    token = svc.create_session(db, settings, user, request)
     record(
         db,
         "auth.register",
@@ -107,10 +108,23 @@ def login(body: LoginIn, request: Request, response: Response, db: DbDep, settin
         record(db, "auth.login_failed", request, actor_user_id=user.id if user else None)
         db.commit()
         raise AppError(401, "INVALID_CREDENTIALS", "Incorrect email or password.")
+    if mfa.is_enabled(db, user.id):
+        if not body.mfa_code:
+            raise AppError(
+                401, "MFA_REQUIRED", "Enter the code from your authenticator app to finish."
+            )
+        enforce(request, "mfa", str(user.id), 10, 900)
+        method = mfa.verify_second_step(db, settings, user.id, body.mfa_code)
+        if method is None:
+            record(db, "auth.mfa_failed", request, actor_user_id=user.id)
+            db.commit()
+            raise AppError(401, "MFA_INVALID", "That code is not correct or was already used.")
+        if method == "recovery":
+            record(db, "auth.mfa_recovery_used", request, actor_user_id=user.id)
     previous = resolve_session(request, db, settings)
     if previous:
         svc.revoke_session_by_token(db, previous.token)  # rotate: never reuse a prior session
-    token = svc.create_session(db, settings, user)
+    token = svc.create_session(db, settings, user, request)
     record(db, "auth.login", request, actor_user_id=user.id)
     db.commit()
     svc.set_session_cookie(response, settings, token)
@@ -155,7 +169,7 @@ def verify_email(
         raise AppError(400, "INVALID_OR_EXPIRED_CODE", "That code is incorrect or has expired.")
     user.email_verified_at = svc.now()
     svc.revoke_session_by_token(db, ctx.token)  # rotate on privilege change
-    token = svc.create_session(db, settings, user)
+    token = svc.create_session(db, settings, user, request)
     record(db, "auth.email_verified", request, actor_user_id=user.id)
     db.commit()
     svc.set_session_cookie(response, settings, token)
@@ -312,8 +326,12 @@ def google_callback(
         db.add(OAuthAccount(user_id=user.id, provider="google", provider_subject=ident.subject))
     if user is None or not user.is_active:
         return fail("oauth_failed")
+    if mfa.is_enabled(db, user.id):
+        # Two-step accounts always have a password (setup requires one); Google must not skip it.
+        db.rollback()
+        return fail("oauth_mfa")
 
-    token = svc.create_session(db, settings, user)
+    token = svc.create_session(db, settings, user, request)
     record(db, "auth.login_google", request, actor_user_id=user.id)
     db.commit()
     resp = RedirectResponse(f"{base}/dashboard", status_code=302)

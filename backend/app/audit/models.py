@@ -8,6 +8,20 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.db import Base
 
 
+class WorkerHeartbeat(Base):
+    """When a background worker last finished a round, so "reminders are running" is a fact."""
+
+    __tablename__ = "worker_heartbeats"
+
+    name: Mapped[str] = mapped_column(String(32), primary_key=True)
+    last_tick_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(String(120))  # exception type only
+    stats: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+
+
 class AuditLog(Base):
     """Append-only (a database trigger rejects UPDATE and DELETE; see migration 0008).
     Never store full medical content here: IDs and event metadata only."""

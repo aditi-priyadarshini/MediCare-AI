@@ -7,6 +7,7 @@ import { DoctorFinder } from "@/components/care/DoctorFinder";
 import { PharmacyFinder } from "@/components/care/PharmacyFinder";
 import { DietPlanner } from "@/components/diet/DietPlanner";
 import { ApiError } from "@/lib/api-client";
+import { bookingRange } from "@/lib/care";
 
 const api = vi.fn();
 vi.mock("@/lib/api-client", async (importOriginal) => ({
@@ -118,19 +119,20 @@ describe("DoctorFinder", () => {
 describe("BookingForm", () => {
   it("records a request and tells the person it was not sent", async () => {
     const onDone = vi.fn();
+    const day = bookingRange().min; // a fixed date would fall out of the allowed range one day
     render(<BookingForm doctor={doctor() as never} onDone={onDone} onClose={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: "Save request" }));
     expect(await screen.findByText("Choose a day.")).toBeInTheDocument();
     expect(api).not.toHaveBeenCalled(); // nothing was posted without a day
 
     api.mockResolvedValueOnce({ id: "a1", status: "request_only", status_text: "Saved in this app only. It has NOT been sent to the clinic." });
-    await userEvent.type(screen.getByLabelText("Preferred day"), "2026-12-01");
+    await userEvent.type(screen.getByLabelText("Preferred day"), day);
     await userEvent.click(screen.getByRole("button", { name: "Save request" }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(onDone.mock.calls[0]![0].status_text).toMatch(/NOT been sent to the clinic/);
     const post = api.mock.calls.at(-1)!;
     expect(post[0]).toBe("/appointments");
-    expect(post[1].body).toMatchObject({ doctor_id: "d1", preferred_date: "2026-12-01", preferred_window: "any" });
+    expect(post[1].body).toMatchObject({ doctor_id: "d1", preferred_date: day, preferred_window: "any" });
   });
 });
 

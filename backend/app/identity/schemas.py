@@ -20,6 +20,8 @@ class RegisterIn(BaseModel):
 class LoginIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=256)
+    # Second step: a 6-digit authenticator code or a recovery code. Sent only after MFA_REQUIRED.
+    mfa_code: str | None = Field(default=None, max_length=24)
 
 
 class VerifyEmailIn(BaseModel):

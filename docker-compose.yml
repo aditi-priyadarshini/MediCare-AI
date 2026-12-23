@@ -29,6 +29,11 @@ services:
       timeout: 3s
       retries: 10
 
+  clamav: # optional virus scanning: COMPOSE_PROFILES=scan and CLAMAV_HOST=clamav in .env
+    profiles: ["scan"]
+    image: clamav/clamav:1.4
+    volumes: [clamdata:/var/lib/clamav]
+
   migrate:
     build: ./backend
     command: ["alembic", "upgrade", "head"]
@@ -38,6 +43,10 @@ services:
       ENVIRONMENT: development
       FRONTEND_ORIGINS: http://localhost:3000
       REDIS_URL: redis://redis:6379/0
+      # The backend only sees the web container's address. Trust the forwarded address from private
+      # networks (the stack and the TLS proxy on this host), so limits and audit rows are per visitor.
+      FORWARDED_ALLOW_IPS: 127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      CLAMAV_HOST: ${CLAMAV_HOST:-}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       STORAGE_DIR: /data/files
@@ -136,3 +145,4 @@ volumes:
   pgdata:
   uploads:
   redisdata:
+  clamdata:

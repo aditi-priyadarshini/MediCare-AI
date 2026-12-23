@@ -93,6 +93,12 @@ class RedisRateLimiter:
             return True, 0
         return False, max(1, -(-int(retry_ms) // 1000))  # round up to whole seconds
 
+    def ping(self) -> bool:
+        try:
+            return bool(self._redis.ping())
+        except self._errors:
+            return False
+
     def reset(self) -> None:
         self._fallback.reset()
         for key in self._redis.scan_iter(match=self.prefix + "*"):
@@ -104,7 +110,8 @@ def build_limiter(redis_url: str | None) -> RateLimiter:
 
 
 def client_ip(request: Request) -> str:
-    # Behind a reverse proxy, configure uvicorn --proxy-headers with trusted forwarded IPs.
+    # Uvicorn (--proxy-headers) puts the forwarded address here, but only when the request comes
+    # from a proxy listed in FORWARDED_ALLOW_IPS. Without it, everyone shares the proxy's address.
     return request.client.host if request.client else "unknown"
 
 

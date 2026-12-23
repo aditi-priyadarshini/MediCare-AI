@@ -14,6 +14,7 @@ from app.api.deps import CurrentUser, DbDep
 from app.audit.service import record
 from app.core.errors import AppError
 from app.core.ratelimit import enforce
+from app.core.scanning import require_clean
 from app.core.storage import read_capped, sniff_content_type
 from app.records import extract, parse
 from app.records.schemas import ScanLabRow, ScanOut, ScanRecordDraft, ScanStatus
@@ -68,6 +69,7 @@ def scan_document(
     content_type = sniff_content_type(data)  # magic bytes; the declared type is never trusted
     if content_type is None:
         raise AppError(415, "UNSUPPORTED_FILE_TYPE", "Upload a PDF, PNG or JPEG file.")
+    require_clean(request.app.state.scanner, data)
 
     try:
         got = extract.extract_text(

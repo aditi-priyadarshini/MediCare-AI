@@ -27,6 +27,15 @@ services:
       timeout: 3s
       retries: 10
 
+  # Virus scanning of uploads. Needs about 1.5 GB of memory for its signatures, so it is opt-in:
+  # set COMPOSE_PROFILES=scan (or calls,scan) and CLAMAV_HOST=clamav in .env. Once CLAMAV_HOST is
+  # set, uploads are refused whenever this service is not answering.
+  clamav:
+    profiles: ["scan"]
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    volumes: [clamdata:/var/lib/clamav]
+
   migrate:
     image: ${IMAGE_PREFIX:?}/medicare-ai-backend:${IMAGE_TAG:-latest}
     command: ["alembic", "upgrade", "head"]
@@ -38,6 +47,10 @@ services:
       SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
       ENVIRONMENT: production
       REDIS_URL: redis://redis:6379/0
+      # The backend only sees the web container's address. Trust the forwarded address from private
+      # networks (the stack and the TLS proxy on this host), so limits and audit rows are per visitor.
+      FORWARDED_ALLOW_IPS: 127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      CLAMAV_HOST: ${CLAMAV_HOST:-}
       COOKIE_SECURE: "true"
       FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:?set FRONTEND_ORIGINS in .env, e.g. https://app.example.com}
       GOOGLE_REDIRECT_URI: ${FRONTEND_ORIGINS}/api/v1/auth/google/callback
@@ -131,3 +144,4 @@ volumes:
   pgdata:
   uploads:
   redisdata:
+  clamdata:

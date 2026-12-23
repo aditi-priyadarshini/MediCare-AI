@@ -1,0 +1,16 @@
+# Transformation decisions
+
+Decisions taken during the V3 transformation, newest last. Architecture-level decisions that predate this file are the ADRs in [`MEMORY.md`](MEMORY.md) and [`ARCHITECTURE.md`](ARCHITECTURE.md). A decision is reversed by adding a new entry, never by editing an old one.
+
+| # | Decision | Why | Consequence |
+|---|---|---|---|
+| T-01 | Build on `origin/v3/phase-0-stabilization` (one unmerged commit) instead of redoing its work. | It already contained the safe AI default, Redis rate limiter, feature flags and `users.is_synthetic`. | The transformation branch `v3/transformation` starts from `main` + that branch. |
+| T-02 | Three documents named in the brief (`CLAUDE_EXECUTION_BRIEF.md`, `TRANSFORMATION_STATUS.md`, `TRANSFORMATION_DECISIONS.md`) did not exist in any branch. The last two are created here; the brief itself is **not** invented. | Writing a document and then citing it as an authority would be circular. | The V3 spec (`05`) and the owner's request are the authorities. |
+| T-03 | Evolve the web app; do not rewrite it. | The audit found consistent tokens, accessible primitives, honest empty/error states and 411 tests. The weak parts were visual hierarchy, the missing public page, the admin experience and mobile. | Routes, API contracts and behaviour tests are kept. |
+| T-04 | Colour direction follows spec `02` (warm neutral, deep teal), not the "medical navy" suggested in spec `05` §9.1. | `05` §0 says `02` wins for visual design. | Recorded because the two documents disagree. |
+| T-05 | Administration gets its own shell on the same `/admin` routes. | A role-gated workspace must be visually distinct from the patient app; URLs, bookmarks and tests keep working. | `app/(app)/layout.tsx` picks the shell by path. The server remains the authorization boundary. |
+| T-06 | Android: one shared web app packaged with Capacitor, assets bundled locally. Expo stays until parity is proven on devices. | See [`MOBILE_ARCHITECTURE_DECISION.md`](MOBILE_ARCHITECTURE_DECISION.md). Supersedes spec `03` §4 ("do not embed the web UI in a WebView") at the owner's explicit request. | Mobile design effort goes into the web app's phone layout. Expo only gets compatibility fixes. |
+| T-07 | `/care/book/[doctorId]` becomes `/care/book?doctor=<id>`. | A static export cannot pre-render an unbounded dynamic route. A doctor id is directory data, not patient data. | The web build redirects the old URL. |
+| T-08 | Two-factor sign-in (TOTP) is implemented with the standard library and the already-installed `cryptography` package. | No new dependency for about 40 lines of RFC 6238. | Secrets are encrypted with a key derived from `SECRET_KEY`; rotating `SECRET_KEY` therefore invalidates enrolments. |
+| T-09 | Malware scanning talks to ClamAV over its TCP protocol and **fails closed** once configured. | An upload that could not be scanned must not be stored as if it had been. | If ClamAV is down, uploads answer 503. Without `CLAMAV_HOST` there is no scanning, and the admin System page says so. |
+| T-10 | Trust `X-Forwarded-For` only from private network ranges. | Behind the Next.js proxy every visitor had the proxy's address, so "30 sign-ins per 5 minutes per IP" applied to the whole site and audit rows recorded the proxy. | `FORWARDED_ALLOW_IPS` in the production compose file. |

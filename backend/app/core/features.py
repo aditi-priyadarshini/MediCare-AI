@@ -11,6 +11,8 @@ from fastapi import APIRouter, Request
 from app.core.config import Settings
 from app.core.errors import AppError
 
+CLIENT_UPGRADE_MESSAGE = "This version of the app is too old. Update it to continue."
+
 FEATURES: tuple[str, ...] = ("timeline", "documents", "family", "health_devices", "analytics")
 
 
@@ -36,3 +38,31 @@ router = APIRouter(prefix="/meta", tags=["meta"])
 def list_features(request: Request) -> dict[str, dict[str, bool]]:
     """Which V3 features are switched on. Public: flags carry no user data."""
     return {"features": enabled_features(request.app.state.settings)}
+
+
+def parse_version(value: str | None) -> tuple[int, ...] | None:
+    """ "1.2.3" (or "1.2.3-beta") -> (1, 2, 3). None when it is not a version."""
+    parts = (value or "").split("-", 1)[0].split(".")
+    if len(parts) != 3 or not all(p.isascii() and p.isdigit() and len(p) < 6 for p in parts):
+        return None
+    return tuple(int(p) for p in parts)
+
+
+def client_too_old(settings: Settings, platform: str | None, version: str | None) -> bool:
+    """Only a client that identifies itself can be refused: this is compatibility, not security."""
+    if platform != "android":
+        return False
+    parsed = parse_version(version)
+    return parsed is not None and parsed < parse_version(settings.android_min_version)
+
+
+@router.get("/client-config")
+def client_config(request: Request) -> dict[str, dict[str, str]]:
+    """Supported app versions, so an installed app can ask for an update. Public and static."""
+    settings = request.app.state.settings
+    return {
+        "android": {
+            "min_supported_version": settings.android_min_version,
+            "latest_version": settings.android_latest_version,
+        }
+    }
