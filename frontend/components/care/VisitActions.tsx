@@ -6,8 +6,9 @@ import { api, errorMessage } from "@/lib/api-client";
 import { CAN_CANCEL, WINDOWS, bookingRange, formatDate, type Appointment, type VisitNote, type Window } from "@/lib/care";
 import { useAsync } from "@/lib/hooks";
 import { todayISO } from "@/lib/records";
+import { VisitDocuments } from "./VisitDocuments";
 
-type Part = "move" | "visit" | "notes";
+type Part = "move" | "visit" | "notes" | "documents";
 
 /** What can be done with one appointment after the request. One part is open at a time. */
 export function VisitActions({ appointment: a, onChange }: { appointment: Appointment; onChange: () => void }) {
@@ -17,6 +18,7 @@ export function VisitActions({ appointment: a, onChange }: { appointment: Appoin
     ...(active ? ([["move", "Another day"]] as Array<[Part, string]>) : []),
     ...(active && a.mode === "request_only" ? ([["visit", "Record the visit"]] as Array<[Part, string]>) : []),
     ["notes", "My notes"],
+    ["documents", "Documents"],
   ];
   // A form for something that is no longer possible closes, also after it was saved.
   const open = parts.some(([part]) => part === chosen) ? chosen : null;
@@ -42,6 +44,7 @@ export function VisitActions({ appointment: a, onChange }: { appointment: Appoin
           {open === "move" && <MoveForm appointment={a} onDone={onChange} />}
           {open === "visit" && <VisitForm appointment={a} onDone={onChange} />}
           {open === "notes" && <Notes appointment={a} />}
+          {open === "documents" && <VisitDocuments appointment={a} />}
         </div>
       )}
     </div>

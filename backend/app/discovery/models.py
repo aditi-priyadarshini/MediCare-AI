@@ -301,3 +301,27 @@ class AppointmentNote(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class AppointmentDocument(Base):
+    """A stored health record that belongs to a visit. Only the link: the record stays where it
+    is, and one record can belong to several visits."""
+
+    __tablename__ = "appointment_documents"
+    __table_args__ = (
+        UniqueConstraint("appointment_id", "record_id", name="uq_appointment_documents_pair"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    appointment_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("appointments.id", ondelete="CASCADE"), nullable=False
+    )
+    record_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("health_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    patient_user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

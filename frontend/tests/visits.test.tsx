@@ -40,7 +40,7 @@ describe("VisitActions", () => {
     expect(screen.queryByRole("button", { name: /Record the visit/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Another day/ })).toBeInTheDocument();
     rerender(<VisitActions appointment={appt({ status: "completed" })} onChange={() => {}} />);
-    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["My notes", "Documents"]);
   });
 
   it("asks for a day before moving", async () => {
@@ -71,6 +71,25 @@ describe("a note with a reminder", () => {
     fireEvent.change(screen.getByLabelText(/Remind me on/), { target: { value: "2099-03-01" } });
     await userEvent.click(screen.getByRole("button", { name: "Save note" }));
     expect(api).toHaveBeenCalledWith("/appointments/a1/notes", { method: "POST", body: { note: "Back soon", remind_on: "2099-03-01" } });
+  });
+});
+
+describe("documents", () => {
+  const rec = (id: string, title: string) => ({ id, title, record_type: "other", record_date: null, status: "active" });
+  it("offers only records that are not linked yet, and links the chosen one", async () => {
+    api.mockImplementation(async (path: string) =>
+      path === "/appointments/a1/documents" ? [rec("r1", "Letter")] : { items: [rec("r1", "Letter"), rec("r2", "Scan")], total: 2, limit: 100, offset: 0 },
+    );
+    const { container } = render(<VisitActions appointment={appt()} onChange={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: /Documents/ }));
+    const pick = await screen.findByLabelText("Add from your records");
+    expect([...pick.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Choose a document", "Scan"]);
+    expect((await axe(container)).violations).toEqual([]);
+    await userEvent.selectOptions(pick, "r2");
+    await userEvent.click(screen.getByRole("button", { name: "Add document" }));
+    expect(api).toHaveBeenCalledWith("/appointments/a1/documents/r2", { method: "PUT" });
+    await userEvent.click(screen.getByRole("button", { name: "Take off: Letter" }));
+    expect(api).toHaveBeenCalledWith("/appointments/a1/documents/r1", { method: "DELETE" });
   });
 });
 
