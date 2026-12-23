@@ -388,3 +388,11 @@ A patient lets one named person see chosen parts of their information and, if th
 
 - A supply also takes `seller` and `price_paid_inr` (for the whole pack, in rupees). `received_on` is shown as "Bought on". All three are optional.
 - `GET /medications/purchases` lists every pack, newest first, used up and thrown away ones too; packs or medicines entered by mistake are left out. `sum_paid_inr` covers all of them, not only the page, and `without_price` says how many have no price in that sum.
+
+## 26. Prepare for a visit (V3, behind `FEATURE_PREPARATION`)
+
+`GET /preparation?days=90` (7 to 730) returns one sheet for a doctor visit: allergies, conditions, active and paused medicines, the newest result of each test, reports of the period, questions and what is missing.
+
+- It is made by fixed rules from the caller's own records. No AI is used, nothing is sent to another company and nothing is stored. It therefore needs no AI consent.
+- Every question names the record it came from (`source`, `source_id`). Questions never state a cause or an advice.
+- An older result is listed too when it is outside its range. `previous_value` is only given when both results are numbers in the same unit.

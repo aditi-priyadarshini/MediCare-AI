@@ -64,6 +64,7 @@ class Settings(BaseSettings):
     feature_family: bool = False
     feature_health_devices: bool = False
     feature_analytics: bool = False
+    feature_preparation: bool = False
 
     # Uploaded records (PDF / PNG / JPEG)
     storage_dir: str = "./storage"

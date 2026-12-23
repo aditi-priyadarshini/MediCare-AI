@@ -1508,6 +1508,44 @@
    "pharmacy_id": "string"
   }
  },
+ "GET /api/v1/preparation": {
+  "required": [],
+  "response": {
+   "allergies": "array<string>",
+   "conditions": "array<string>",
+   "date_from": "string",
+   "date_of_birth": "null|string",
+   "date_to": "string",
+   "display_name": "null|string",
+   "labs": "array<object>",
+   "labs[].flag": "string",
+   "labs[].id": "string",
+   "labs[].observed_on": "string",
+   "labs[].previous_on": "null|string",
+   "labs[].previous_value": "null|string",
+   "labs[].test_name": "string",
+   "labs[].unit": "null|string",
+   "labs[].value": "string",
+   "medicines": "array<object>",
+   "medicines[].display_name": "string",
+   "medicines[].dose_text": "null|string",
+   "medicines[].id": "string",
+   "medicines[].instructions": "null|string",
+   "medicines[].started_in_period": "boolean",
+   "medicines[].status": "string",
+   "medicines[].strength_text": "null|string",
+   "missing": "array<string>",
+   "questions": "array<object>",
+   "questions[].source": "string",
+   "questions[].source_id": "string",
+   "questions[].text": "string",
+   "reports": "array<object>",
+   "reports[].id": "string",
+   "reports[].record_date": "string",
+   "reports[].record_type": "string",
+   "reports[].title": "string"
+  }
+ },
  "GET /api/v1/prescriptions": {
   "required": [],
   "response": {

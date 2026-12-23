@@ -38,13 +38,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Topbar />
         <OfflineBanner />
         {toReview > 0 && (
-          <p role="status" className="border-b border-line bg-amber-100 px-4 py-2 text-sm text-ink sm:px-6">
+          <p role="status" className="print:hidden border-b border-line bg-amber-100 px-4 py-2 text-sm text-ink sm:px-6">
             <Tr k="consent.banner" />{" "}
             <Link href="/settings#privacy" className="font-medium underline"><Tr k="consent.bannerLink" /></Link>
           </p>
         )}
         {language !== "en" && (
-          <p role="note" className="border-b border-line bg-info-100 px-4 py-2 text-xs text-ink sm:px-6">
+          <p role="note" className="print:hidden border-b border-line bg-info-100 px-4 py-2 text-xs text-ink sm:px-6">
             <Tr k="locale.notice" />
           </p>
         )}

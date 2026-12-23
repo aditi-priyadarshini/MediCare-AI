@@ -19,7 +19,7 @@ import { useT } from "@/lib/i18n";
 export function Topbar() {
   const { t } = useT();
   return (
-    <header className="sticky top-0 z-nav flex min-h-16 items-center gap-2 border-b border-line bg-surface pt-[var(--safe-area-inset-top,env(safe-area-inset-top))] px-3 sm:gap-3 sm:px-6">
+    <header className="print:hidden sticky top-0 z-nav flex min-h-16 items-center gap-2 border-b border-line bg-surface pt-[var(--safe-area-inset-top,env(safe-area-inset-top))] px-3 sm:gap-3 sm:px-6">
       <div className="lg:hidden">
         <Logo compact />
       </div>
