@@ -23,6 +23,7 @@ FEATURES: tuple[str, ...] = (
     "health_devices",
     "analytics",
     "preparation",
+    "visits",
 )
 
 

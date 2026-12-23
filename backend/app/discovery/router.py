@@ -18,7 +18,7 @@ from app.audit.service import record
 from app.core.errors import AppError
 from app.core.pagination import Page, PageDep
 from app.discovery import service as svc
-from app.discovery.models import Appointment, Doctor, Pharmacy
+from app.discovery.models import OPEN_STATUSES, Appointment, Doctor, Pharmacy
 from app.discovery.providers import AppointmentProvider, AppointmentSubmission, ProviderUnavailable
 from app.discovery.schemas import (
     NO_FEED_MESSAGE,
@@ -31,6 +31,7 @@ from app.discovery.schemas import (
     MedicineRef,
     PharmacyOut,
     PharmacyPage,
+    RescheduleIn,
 )
 from app.medications.models import Medicine
 
@@ -182,13 +183,24 @@ def status_text(appt: Appointment, doctor: Doctor) -> str:
             return f"Confirmed by the clinic on {when}."
         case "declined":
             return "The clinic could not accept this request." + phone
+        case "rescheduled":
+            if appt.mode == "request_only":
+                return "Replaced by a request for another day. The clinic was never notified."
+            return (
+                "Replaced by a request for another day. "
+                "Contact the clinic to make sure they know this day is no longer needed."
+            )
+        case "completed" | "no_show":
+            what = "visit" if appt.status == "completed" else "missed visit"
+            who = "you" if appt.mode == "request_only" else "the clinic"
+            return f"Recorded by {who} as a {what} on {appt.visit_date}."
         case _:
             if appt.mode == "request_only":
                 return "Cancelled in this app. The clinic was never notified."
             return "Cancelled here. Contact the clinic to make sure they know."
 
 
-def _appointment_out(appt: Appointment, doctor: Doctor) -> AppointmentOut:
+def appointment_out(appt: Appointment, doctor: Doctor) -> AppointmentOut:
     return AppointmentOut(
         id=appt.id,
         doctor=svc.doctor_brief(doctor),
@@ -201,11 +213,13 @@ def _appointment_out(appt: Appointment, doctor: Doctor) -> AppointmentOut:
         provider_reference=appt.provider_reference,
         provider_responded_at=appt.provider_responded_at,
         provider_message=appt.provider_message,
+        visit_date=appt.visit_date,
+        rescheduled_from=appt.rescheduled_from,
         created_at=appt.created_at,
     )
 
 
-def _owned_appointment(db, user, appointment_id: uuid.UUID) -> tuple[Appointment, Doctor]:
+def owned_appointment(db, user, appointment_id: uuid.UUID) -> tuple[Appointment, Doctor]:
     appt = db.get(Appointment, appointment_id)
     if appt is None or appt.patient_user_id != user.id:
         raise svc.not_found("appointment")
@@ -217,13 +231,29 @@ def request_appointment(body: AppointmentIn, request: Request, user: CurrentUser
     doctor = db.get(Doctor, body.doctor_id)
     if doctor is None or doctor.status != "active":
         raise svc.not_found("doctor")
+    return book(db, request, user, doctor, body, body.reason)
 
+
+def book(
+    db,
+    request: Request,
+    user,
+    doctor: Doctor,
+    body: RescheduleIn,
+    reason: str | None,
+    replaces: Appointment | None = None,
+) -> AppointmentOut:
+    """Save a request, and send it if the clinic takes them. `replaces` is closed with it, or not
+    at all."""
+    if replaces is not None:
+        replaces.status = "rescheduled"
+        db.flush()  # so that it no longer counts as open below
     open_count = db.scalar(
         select(func.count())
         .select_from(Appointment)
         .where(
             Appointment.patient_user_id == user.id,
-            Appointment.status.in_(("request_only", "sent", "confirmed")),
+            Appointment.status.in_(OPEN_STATUSES),
         )
     )
     if (open_count or 0) >= MAX_OPEN_APPOINTMENTS:
@@ -234,7 +264,7 @@ def request_appointment(body: AppointmentIn, request: Request, user: CurrentUser
             Appointment.doctor_id == doctor.id,
             Appointment.preferred_date == body.preferred_date,
             Appointment.preferred_window == body.preferred_window,
-            Appointment.status.in_(("request_only", "sent", "confirmed")),
+            Appointment.status.in_(OPEN_STATUSES),
         )
     )
     if duplicate is not None:
@@ -248,7 +278,8 @@ def request_appointment(body: AppointmentIn, request: Request, user: CurrentUser
         doctor_id=doctor.id,
         preferred_date=body.preferred_date,
         preferred_window=body.preferred_window,
-        reason=body.reason,
+        reason=reason,
+        rescheduled_from=replaces.id if replaces else None,
         mode=doctor.booking_mode,
         status="request_only",
     )
@@ -276,7 +307,7 @@ def request_appointment(body: AppointmentIn, request: Request, user: CurrentUser
     # Audit holds ids and the mode only, never the reason text.
     record(
         db,
-        "appointment.request",
+        "appointment.reschedule" if replaces else "appointment.request",
         request,
         actor_user_id=user.id,
         resource_type="appointment",
@@ -288,7 +319,7 @@ def request_appointment(body: AppointmentIn, request: Request, user: CurrentUser
     except IntegrityError as exc:  # pragma: no cover - guarded by the checks above
         db.rollback()
         raise AppError(409, "ALREADY_REQUESTED", "That request could not be saved.") from exc
-    return _appointment_out(appt, doctor)
+    return appointment_out(appt, doctor)
 
 
 @router.get("/appointments", response_model=Page[AppointmentOut])
@@ -305,7 +336,7 @@ def list_appointments(user: CurrentUser, db: DbDep, params: PageDep):
         .offset(params.offset)
     ).all()
     return {
-        "items": [_appointment_out(a, d) for a, d in rows],
+        "items": [appointment_out(a, d) for a, d in rows],
         "total": total or 0,
         "limit": params.limit,
         "offset": params.offset,
@@ -314,13 +345,13 @@ def list_appointments(user: CurrentUser, db: DbDep, params: PageDep):
 
 @router.get("/appointments/{appointment_id}", response_model=AppointmentOut)
 def get_appointment(appointment_id: uuid.UUID, user: CurrentUser, db: DbDep):
-    return _appointment_out(*_owned_appointment(db, user, appointment_id))
+    return appointment_out(*owned_appointment(db, user, appointment_id))
 
 
 @router.post("/appointments/{appointment_id}/cancel", response_model=AppointmentOut)
 def cancel_appointment(appointment_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
-    appt, doctor = _owned_appointment(db, user, appointment_id)
-    if appt.status in ("cancelled", "declined"):
+    appt, doctor = owned_appointment(db, user, appointment_id)
+    if appt.status not in OPEN_STATUSES:
         raise AppError(409, "NOT_CANCELLABLE", "That request is already closed.")
     appt.status = "cancelled"
     appt.cancelled_at = datetime.now(UTC)
@@ -334,4 +365,4 @@ def cancel_appointment(appointment_id: uuid.UUID, request: Request, user: Curren
         metadata={"mode": appt.mode},
     )
     db.commit()
-    return _appointment_out(appt, doctor)
+    return appointment_out(appt, doctor)

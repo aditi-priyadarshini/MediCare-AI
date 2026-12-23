@@ -43,6 +43,7 @@ TABLES: dict[str, str | tuple[str, str]] = {
     "notifications": "patient_user_id",
     "reminder_calls": "patient_user_id",
     "appointments": "patient_user_id",
+    "appointment_notes": "patient_user_id",
     "diet_preferences": "patient_user_id",
     "diet_plans": "patient_user_id",
     "chat_sessions": "patient_user_id",

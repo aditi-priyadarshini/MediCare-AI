@@ -34,7 +34,17 @@ LISTING_STATUSES = ("unverified", "source_listed")
 CREDENTIAL_STATUSES = ("unverified", "source_listed", "verified")
 AVAILABILITIES = ("in_stock", "low_stock", "out_of_stock")
 BOOKING_MODES = ("request_only", "provider")
-APPOINTMENT_STATUSES = ("request_only", "sent", "confirmed", "declined", "cancelled")
+APPOINTMENT_STATUSES = (
+    "request_only",
+    "sent",
+    "confirmed",
+    "declined",
+    "cancelled",
+    "rescheduled",
+    "completed",
+    "no_show",
+)
+OPEN_STATUSES = ("request_only", "sent", "confirmed")
 WINDOWS = ("any", "morning", "afternoon", "evening")
 
 
@@ -221,14 +231,26 @@ class Appointment(Base, TimestampMixin):
         CheckConstraint(_in("status", APPOINTMENT_STATUSES), name="status_valid"),
         CheckConstraint(_in("preferred_window", WINDOWS), name="window_valid"),
         CheckConstraint(
-            "(mode = 'request_only' AND status IN ('request_only','cancelled')) "
-            "OR (mode = 'provider' AND status IN ('sent','confirmed','declined','cancelled'))",
+            "status IN ('cancelled','rescheduled','completed','no_show') "
+            "OR (mode = 'request_only' AND status = 'request_only') "
+            "OR (mode = 'provider' AND status IN ('sent','confirmed','declined'))",
             name="status_matches_mode",
         ),
         CheckConstraint(
             "status NOT IN ('confirmed','declined') "
             "OR (provider_reference IS NOT NULL AND provider_responded_at IS NOT NULL)",
             name="response_needs_provider",
+        ),
+        # At a clinic that answers through this app, only a visit it confirmed can have taken place.
+        CheckConstraint(
+            "mode <> 'provider' OR status NOT IN ('completed','no_show') "
+            "OR (provider_reference IS NOT NULL AND provider_responded_at IS NOT NULL)",
+            name="outcome_needs_provider",
+        ),
+        CheckConstraint(
+            "(status IN ('completed','no_show')) "
+            "= (visit_date IS NOT NULL AND completed_at IS NOT NULL)",
+            name="outcome_has_day",
         ),
         Index("ix_appointments_patient_created", "patient_user_id", text("created_at DESC")),
     )
@@ -249,3 +271,32 @@ class Appointment(Base, TimestampMixin):
     provider_responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     provider_message: Mapped[str | None] = mapped_column(Text)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The day of the visit (or missed visit), and when that was recorded here.
+    visit_date: Mapped[date | None] = mapped_column(Date)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rescheduled_from: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("appointments.id", ondelete="RESTRICT"), unique=True
+    )
+
+
+class AppointmentNote(Base):
+    """What a patient wrote down about a visit. Their own words, never a clinician's record, and
+    not shown to caregivers."""
+
+    __tablename__ = "appointment_notes"
+    __table_args__ = (
+        CheckConstraint("char_length(note) BETWEEN 1 AND 4000", name="note_length"),
+        Index("ix_appointment_notes_appointment", "appointment_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    appointment_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("appointments.id", ondelete="CASCADE"), nullable=False
+    )
+    patient_user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    note: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

@@ -76,4 +76,6 @@ export const APPOINTMENT_STATUS: Record<string, string> = {
   sent: "Sent, waiting for the clinic",
   confirmed: "Confirmed",
   declined: "Declined by the clinic",
+  completed: "Visit recorded",
+  no_show: "Missed",
 };

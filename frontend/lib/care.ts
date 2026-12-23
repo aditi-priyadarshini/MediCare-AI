@@ -98,7 +98,8 @@ export interface CarePage<T> {
   notice: string;
 }
 
-export type AppointmentStatus = "request_only" | "sent" | "confirmed" | "declined" | "cancelled";
+export type AppointmentStatus =
+  | "request_only" | "sent" | "confirmed" | "declined" | "cancelled" | "rescheduled" | "completed" | "no_show";
 export type Window = "any" | "morning" | "afternoon" | "evening";
 
 export interface Appointment {
@@ -113,6 +114,14 @@ export interface Appointment {
   provider_reference: string | null;
   provider_responded_at: string | null;
   provider_message: string | null;
+  visit_date?: string | null;
+  rescheduled_from?: string | null;
+  created_at: string;
+}
+
+export interface VisitNote {
+  id: string;
+  note: string;
   created_at: string;
 }
 
@@ -212,10 +221,19 @@ export function bookingRange(now: Date = new Date()): { min: string; max: string
 
 export const CAN_CANCEL: AppointmentStatus[] = ["request_only", "sent", "confirmed"];
 
-export const STATUS_BADGE: Record<AppointmentStatus, { label: string; tone: "info" | "success" | "warning" | "danger" }> = {
+type Badge = { label: string; tone: "info" | "success" | "warning" | "danger" };
+
+export const STATUS_BADGE: Record<AppointmentStatus, Badge> = {
   request_only: { label: "Saved here only. Not sent", tone: "warning" },
   sent: { label: "Sent. Waiting for the clinic", tone: "info" },
   confirmed: { label: "Confirmed by the clinic", tone: "success" },
   declined: { label: "Declined by the clinic", tone: "danger" },
   cancelled: { label: "Cancelled", tone: "info" },
+  rescheduled: { label: "Moved to another day", tone: "info" },
+  completed: { label: "Visit recorded", tone: "success" },
+  no_show: { label: "Missed", tone: "warning" },
 };
+
+/** An installed app can be older than the server and meet a status it does not know. */
+export const statusBadge = (status: string): Badge =>
+  STATUS_BADGE[status as AppointmentStatus] ?? { label: "Update the app to see this", tone: "info" };

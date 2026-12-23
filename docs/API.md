@@ -413,3 +413,10 @@ A patient lets one named person see chosen parts of their information and, if th
 - `loinc_code` is a suggestion from the name and the unit; a report may mean another specimen or method. It is worked out when needed and not stored, unlike spec 05 §15.5, so that it cannot go stale after a correction. A column follows once a source delivers codes itself.
 - The assistant still groups by the written name.
 - LOINC (https://loinc.org) is copyright Regenstrief Institute, Inc. and available at no cost under the license at https://loinc.org/license.
+
+## 29. After the appointment request (V3, behind `FEATURE_VISITS`)
+
+- `POST /appointments/{id}/reschedule` (`preferred_date`, `preferred_window`) makes a new request and closes the old one as `rescheduled`; `rescheduled_from` links them. A clinic's confirmation is not carried over. If the clinic cannot be reached, the old request stays open.
+- `POST /appointments/{id}/complete` (`outcome`: `completed` or `no_show`, `visit_date`) is the patient's own statement and only for requests that were never sent to a clinic (`mode: request_only`). For a clinic connected to this app, `POST /admin/appointments/{id}/complete` records its answer, with its reference, and only after it had confirmed.
+- `GET`, `POST /appointments/{id}/notes` and `DELETE /appointments/{id}/notes/{note_id}`: the patient's own notes. Caregivers and the clinic do not see them; they are part of the data export.
+- An installed Android app from before this version cannot show the new states and its appointments page fails. Set `ANDROID_MIN_VERSION` to a version that has them before switching this on.

@@ -9,6 +9,7 @@ from app.calls.router import router as calls_router
 from app.core.features import router as meta_router
 from app.discovery.admin import router as discovery_admin_router
 from app.discovery.router import router as discovery_router
+from app.discovery.visits import router as visits_router
 from app.documents.router import router as documents_router
 from app.emergency.router import router as emergency_router
 from app.exports.router import router as exports_router
@@ -57,6 +58,7 @@ api_v1.include_router(safety_ai_alternatives_router)
 api_v1.include_router(safety_admin_router)
 api_v1.include_router(assistant_router)
 api_v1.include_router(discovery_router)
+api_v1.include_router(visits_router)
 api_v1.include_router(discovery_admin_router)
 api_v1.include_router(nutrition_router)
 api_v1.include_router(sharing_router)

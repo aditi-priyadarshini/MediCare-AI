@@ -4,13 +4,14 @@ the provider-response endpoint sees an appointment id and a provider reference, 
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import AdminUser, DbDep
 from app.audit.service import record
 from app.core.errors import AppError
+from app.core.features import require_feature
 from app.core.pagination import Page, PageDep
 from app.discovery import service as svc
 from app.discovery.models import (
@@ -31,7 +32,9 @@ from app.discovery.schemas import (
     ProviderResponseIn,
     ProviderSourceIn,
     ProviderSourceOut,
+    ProviderVisitIn,
 )
+from app.discovery.visits import set_outcome
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -210,6 +213,38 @@ def record_provider_response(
     _audit(
         db,
         "admin.appointment_provider_response",
+        request,
+        admin,
+        "appointment",
+        appt.id,
+        outcome=body.outcome,
+    )
+    db.commit()
+    return Response(status_code=204)
+
+
+@router.post(
+    "/appointments/{appointment_id}/complete",
+    status_code=204,
+    dependencies=[Depends(require_feature("visits"))],
+)
+def record_provider_visit(
+    appointment_id: uuid.UUID, body: ProviderVisitIn, request: Request, admin: AdminUser, db: DbDep
+):
+    """Stand-in for the clinic saying that a visit it had confirmed took place, or did not."""
+    appt = db.get(Appointment, appointment_id)
+    if appt is None:
+        raise svc.not_found("appointment")
+    if appt.status != "confirmed":
+        raise AppError(
+            409, "APPOINTMENT_STATE_INVALID", "Only a confirmed appointment can be completed."
+        )
+    if appt.provider_reference != body.provider_reference:
+        raise _bad("The provider reference does not match.")
+    set_outcome(appt, body)
+    _audit(
+        db,
+        "admin.appointment_outcome",
         request,
         admin,
         "appointment",

@@ -5,6 +5,13 @@
   ],
   "response": {}
  },
+ "DELETE /api/v1/appointments/{appointment_id}/notes/{note_id}": {
+  "required": [
+   "path:appointment_id",
+   "path:note_id"
+  ],
+  "response": {}
+ },
  "DELETE /api/v1/assistant/sessions/{session_id}": {
   "required": [
    "path:session_id"
@@ -402,8 +409,10 @@
    "items[].provider_reference": "null|string",
    "items[].provider_responded_at": "null|string",
    "items[].reason": "null|string",
+   "items[].rescheduled_from": "null|string",
    "items[].status": "string",
    "items[].status_text": "string",
+   "items[].visit_date": "null|string",
    "limit": "integer",
    "offset": "integer",
    "total": "integer"
@@ -429,8 +438,20 @@
    "provider_reference": "null|string",
    "provider_responded_at": "null|string",
    "reason": "null|string",
+   "rescheduled_from": "null|string",
    "status": "string",
-   "status_text": "string"
+   "status_text": "string",
+   "visit_date": "null|string"
+  }
+ },
+ "GET /api/v1/appointments/{appointment_id}/notes": {
+  "required": [
+   "path:appointment_id"
+  ],
+  "response": {
+   "[].created_at": "string",
+   "[].id": "string",
+   "[].note": "string"
   }
  },
  "GET /api/v1/assistant/messages/{message_id}/evidence": {
@@ -2165,6 +2186,15 @@
    "when_to_get_help": "null|string"
   }
  },
+ "POST /api/v1/admin/appointments/{appointment_id}/complete": {
+  "required": [
+   "body:outcome",
+   "body:provider_reference",
+   "body:visit_date",
+   "path:appointment_id"
+  ],
+  "response": {}
+ },
  "POST /api/v1/admin/appointments/{appointment_id}/provider-response": {
   "required": [
    "body:outcome",
@@ -2547,8 +2577,10 @@
    "provider_reference": "null|string",
    "provider_responded_at": "null|string",
    "reason": "null|string",
+   "rescheduled_from": "null|string",
    "status": "string",
-   "status_text": "string"
+   "status_text": "string",
+   "visit_date": "null|string"
   }
  },
  "POST /api/v1/appointments/{appointment_id}/cancel": {
@@ -2571,8 +2603,76 @@
    "provider_reference": "null|string",
    "provider_responded_at": "null|string",
    "reason": "null|string",
+   "rescheduled_from": "null|string",
    "status": "string",
-   "status_text": "string"
+   "status_text": "string",
+   "visit_date": "null|string"
+  }
+ },
+ "POST /api/v1/appointments/{appointment_id}/complete": {
+  "required": [
+   "body:outcome",
+   "body:visit_date",
+   "path:appointment_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "doctor": "object",
+   "doctor.city": "string",
+   "doctor.clinic_name": "null|string",
+   "doctor.display_name": "string",
+   "doctor.id": "string",
+   "doctor.phone": "null|string",
+   "id": "string",
+   "mode": "string",
+   "preferred_date": "string",
+   "preferred_window": "string",
+   "provider_message": "null|string",
+   "provider_reference": "null|string",
+   "provider_responded_at": "null|string",
+   "reason": "null|string",
+   "rescheduled_from": "null|string",
+   "status": "string",
+   "status_text": "string",
+   "visit_date": "null|string"
+  }
+ },
+ "POST /api/v1/appointments/{appointment_id}/notes": {
+  "required": [
+   "body:note",
+   "path:appointment_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "id": "string",
+   "note": "string"
+  }
+ },
+ "POST /api/v1/appointments/{appointment_id}/reschedule": {
+  "required": [
+   "body:preferred_date",
+   "path:appointment_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "doctor": "object",
+   "doctor.city": "string",
+   "doctor.clinic_name": "null|string",
+   "doctor.display_name": "string",
+   "doctor.id": "string",
+   "doctor.phone": "null|string",
+   "id": "string",
+   "mode": "string",
+   "preferred_date": "string",
+   "preferred_window": "string",
+   "provider_message": "null|string",
+   "provider_reference": "null|string",
+   "provider_responded_at": "null|string",
+   "reason": "null|string",
+   "rescheduled_from": "null|string",
+   "status": "string",
+   "status_text": "string",
+   "visit_date": "null|string"
   }
  },
  "POST /api/v1/assistant/sessions": {

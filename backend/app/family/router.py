@@ -264,7 +264,10 @@ def look(patient_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
         rows = db.execute(
             select(Appointment, Doctor.display_name)
             .join(Doctor, Doctor.id == Appointment.doctor_id)
-            .where(Appointment.patient_user_id == patient_id, Appointment.status != "cancelled")
+            .where(
+                Appointment.patient_user_id == patient_id,
+                Appointment.status.not_in(("cancelled", "rescheduled")),
+            )
             .order_by(Appointment.preferred_date.desc(), Appointment.id)
             .limit(MAX_APPOINTMENTS)
         ).all()

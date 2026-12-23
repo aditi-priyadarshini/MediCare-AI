@@ -32,6 +32,7 @@ def settings(settings):
             "feature_family": True,
             "feature_analytics": True,
             "feature_preparation": True,
+            "feature_visits": True,
         }
     )
 

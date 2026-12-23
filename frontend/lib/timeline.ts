@@ -43,6 +43,8 @@ const KINDS: Record<string, string> = {
   appointment_confirmed: "Appointment confirmed by the clinic",
   appointment_declined: "Appointment declined by the clinic",
   appointment_cancelled: "Appointment request cancelled",
+  visit_recorded: "Visit to the doctor",
+  visit_missed: "Missed visit",
   emergency_practice: "Emergency practice run",
   access_given: "Access given",
   access_withdrawn: "Access withdrawn",
