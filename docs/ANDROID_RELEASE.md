@@ -4,7 +4,7 @@ Why the app is built this way: [`MOBILE_ARCHITECTURE_DECISION.md`](MOBILE_ARCHIT
 
 ## Build a debug APK on your computer
 
-Needs Node 22 or newer, JDK 21 and the Android SDK (`ANDROID_HOME`). Gradle downloads SDK platform 37 by itself if the licences are accepted.
+Needs Node 24 or newer (the Capacitor CLI refuses older versions), JDK 21 and the Android SDK (`ANDROID_HOME`). Gradle downloads SDK platform 37 by itself if the licences are accepted.
 
 ```bash
 cd frontend

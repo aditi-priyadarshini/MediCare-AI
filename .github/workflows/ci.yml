@@ -51,7 +51,9 @@ jobs:
           $DUMP pg_restore -h localhost -U medicare -d restored --clean --if-exists --no-owner --single-transaction < /tmp/test.dump
           alembic check
       - name: Dependency audit
-        run: pip install pip-audit && pip-audit -r requirements.txt
+        # CVE-2026-137940 (Pillow, no fixed release yet) needs ImageMath, which this app never uses.
+        # Remove the exception as soon as a fixed Pillow is out.
+        run: pip install pip-audit && pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
   frontend:
     runs-on: ubuntu-latest
@@ -59,7 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck

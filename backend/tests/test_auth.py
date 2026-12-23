@@ -286,3 +286,14 @@ def test_auth_events_are_audited_without_secrets(make_actor, app, outbox, db):
     assert {"auth.register", "auth.email_verified", "auth.login_failed"} <= actions
     dump = " ".join(f"{r.action} {r.event_metadata} {r.resource_id}" for r in rows)
     assert PASSWORD not in dump and "wrong-password" not in dump
+
+
+def test_production_password_hashing_keeps_its_full_cost():
+    """The harness lowers the cost for speed; what ships must not be lowered with it."""
+    from argon2 import DEFAULT_RANDOM_SALT_LENGTH, Type
+    from argon2.profiles import RFC_9106_LOW_MEMORY as floor
+
+    from tests.conftest import PRODUCTION_HASHER as shipped
+
+    assert shipped.type is Type.ID and shipped.salt_len >= DEFAULT_RANDOM_SALT_LENGTH
+    assert shipped.memory_cost >= floor.memory_cost and shipped.time_cost >= floor.time_cost
