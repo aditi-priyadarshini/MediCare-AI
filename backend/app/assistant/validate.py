@@ -16,6 +16,7 @@ the side of falling back: a rejected draft costs the patient a plainer answer, n
 import re
 from dataclasses import dataclass
 
+from app.assistant import phrases
 from app.assistant.evidence import Bundle, numbers_in
 
 MAX_ANSWER_CHARS = 1800
@@ -38,7 +39,7 @@ _ADVICE = [
     r"hyperthyroidism|kidney disease|cancer|an infection|heart disease)\b",
     r"\bbecause (of )?(your|the) (medicine|medication|tablet|pill|drug)\b",
 ]
-_ADVICE_RE = [re.compile(p, re.IGNORECASE) for p in _ADVICE]
+_ADVICE_RE = phrases.compiled(_ADVICE + phrases.ADVICE)
 ADVICE_PATTERNS = _ADVICE_RE  # reused by other modules that screen model wording
 
 
@@ -68,6 +69,6 @@ def validate_answer(text: str, bundle: Bundle, question: str) -> Validation:
     if numbers_in(body) - allowed:
         reasons.append("unsupported_number")
 
-    if any(p.search(body) for p in _ADVICE_RE):
+    if any(p.search(phrases.fold(body)) for p in _ADVICE_RE):
         reasons.append("advice_or_causal_claim")
     return Validation(not reasons, tuple(reasons))
