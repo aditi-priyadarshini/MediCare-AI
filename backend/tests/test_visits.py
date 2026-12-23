@@ -181,3 +181,34 @@ def test_a_note_can_remind_without_repeating_itself(alice, world, db, outbox, se
     alice.delete(f"{url}/{dropped['id']}")
     got = reminders(alice, db, local(tomorrow(30), 9), outbox, settings)
     assert [r["title"] for r in got] == ["Reminder: Dr Amy"] and "scan" not in got[0]["body"]
+
+
+def record_of(actor, title: str) -> str:
+    r = actor.post("/records", json={"record_type": "other", "title": title})
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+def test_documents_are_linked_not_copied(alice, bob, world):  # noqa: F811
+    url = f"/appointments/{book(alice, world['doctor']('Dr Amy')).json()['id']}/documents"
+    letter, theirs = record_of(alice, "Letter"), record_of(bob, "Private")
+    for _ in range(2):  # a second tap changes nothing
+        assert alice.put(f"{url}/{letter}").status_code == 204
+    assert [d["title"] for d in alice.get(url).json()] == ["Letter"]
+    assert alice.put(f"{url}/{theirs}").status_code == 404
+    assert bob.put(f"{url}/{theirs}").status_code == 404
+    assert bob.get(url).status_code == 404
+    assert bob.delete(f"{url}/{letter}").status_code == 404
+    assert alice.delete(f"{url}/{letter}").status_code == 204
+    assert alice.delete(f"{url}/{letter}").status_code == 404
+    assert alice.get(url).json() == [] and alice.get(f"/records/{letter}").status_code == 200
+
+
+def test_a_record_removed_as_a_mistake_disappears_from_the_visit(alice, world):  # noqa: F811
+    url = f"/appointments/{book(alice, world['doctor']('Dr Amy')).json()['id']}/documents"
+    letter = record_of(alice, "Letter")
+    alice.put(f"{url}/{letter}")
+    gone = alice.patch(f"/records/{letter}", json={"status": "entered_in_error"})
+    assert gone.status_code == 200
+    assert alice.get(url).json() == []
+    assert alice.put(f"{url}/{letter}").status_code == 404

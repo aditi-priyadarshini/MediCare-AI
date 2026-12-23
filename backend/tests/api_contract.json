@@ -5,6 +5,13 @@
   ],
   "response": {}
  },
+ "DELETE /api/v1/appointments/{appointment_id}/documents/{record_id}": {
+  "required": [
+   "path:appointment_id",
+   "path:record_id"
+  ],
+  "response": {}
+ },
  "DELETE /api/v1/appointments/{appointment_id}/notes/{note_id}": {
   "required": [
    "path:appointment_id",
@@ -442,6 +449,26 @@
    "status": "string",
    "status_text": "string",
    "visit_date": "null|string"
+  }
+ },
+ "GET /api/v1/appointments/{appointment_id}/documents": {
+  "required": [
+   "path:appointment_id"
+  ],
+  "response": {
+   "[].created_at": "string",
+   "[].file_content_type": "null|string",
+   "[].file_name": "null|string",
+   "[].file_size": "integer|null",
+   "[].has_file": "boolean",
+   "[].id": "string",
+   "[].notes": "null|string",
+   "[].provider_name": "null|string",
+   "[].record_date": "null|string",
+   "[].record_type": "string",
+   "[].status": "string",
+   "[].title": "string",
+   "[].verification_status": "string"
   }
  },
  "GET /api/v1/appointments/{appointment_id}/notes": {
@@ -4210,6 +4237,13 @@
   "required": [
    "body:ingredients",
    "path:medicine_id"
+  ],
+  "response": {}
+ },
+ "PUT /api/v1/appointments/{appointment_id}/documents/{record_id}": {
+  "required": [
+   "path:appointment_id",
+   "path:record_id"
   ],
   "response": {}
  },
