@@ -107,6 +107,7 @@ export type RecordType =
   | "prescription"
   | "imaging"
   | "discharge_summary"
+  | "medical_certificate"
   | "vaccination"
   | "other";
 

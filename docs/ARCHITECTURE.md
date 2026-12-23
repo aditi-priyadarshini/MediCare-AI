@@ -282,6 +282,9 @@ Consent to outside AI companies is separate from consent to AI use of records an
 ### ADR-024: Duplicate files are looked up before saving
 Accepted (V3 phase 3). The app computes the SHA-256 of a chosen file and asks the server whether the person already has it, before it creates a record. Spec `05` §15.8 describes a `409 DUPLICATE_DOCUMENT` on upload instead; in today's flow the record is created before its file is sent, so that answer would leave an empty record behind. The existing `file_sha256` column is used as it is, without a new index: a person has at most 100 files. Only identical files are found, not a second photo of the same page. If the check cannot run, saving goes on.
 
+### ADR-025: A read document stays a draft until it is confirmed
+Accepted (V3 phase 3). The job row holds the draft and the review row what the person made of it; clinical tables are written only by `confirm`, in one transaction. The draft is tied to the SHA-256 of the file that was read, so a reading of a replaced file cannot be saved. Reading uses the local engine of scan-to-fill: no page leaves the server. The full text is not stored, only the found fields with the line each came from. Jobs run after the response in the API process, like data exports, because the queue does not run in production yet; a job that a restart ends is reported as `INTERRUPTED` after ten minutes and can be started again.
+
 ## 12. Operational requirements
 
 - `/health/live` and `/health/ready` endpoints.

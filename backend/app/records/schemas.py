@@ -5,7 +5,13 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 RecordType = Literal[
-    "lab_report", "prescription", "imaging", "discharge_summary", "vaccination", "other"
+    "lab_report",
+    "prescription",
+    "imaging",
+    "discharge_summary",
+    "vaccination",
+    "medical_certificate",
+    "other",
 ]
 RecordStatus = Literal["active", "entered_in_error"]
 LabFlag = Literal["low", "normal", "high", "unknown"]
