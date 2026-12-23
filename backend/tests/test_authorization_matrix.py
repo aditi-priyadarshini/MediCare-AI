@@ -19,6 +19,13 @@ import pytest
 API = "/api/v1"
 UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
 
+
+@pytest.fixture
+def settings(settings):
+    """Flagged features on: switched off they answer 404 and would escape the sweep."""
+    return settings.model_copy(update={"feature_timeline": True})
+
+
 # (method, path template). Everything here is deliberately reachable without a session; each
 # entry is either an auth flow, a recipient flow protected by its own token + one-time code, or
 # a static fact. Adding an endpoint here is a security decision: review it.

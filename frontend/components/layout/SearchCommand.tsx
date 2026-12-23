@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAuth } from "@/lib/auth-context";
 import { cn } from "@/lib/cn";
+import { useFeatures } from "@/lib/features";
 import { useT } from "@/lib/i18n";
 import { labelText, QUICK_ACTIONS, routesFor } from "@/lib/nav";
 
@@ -44,11 +45,12 @@ export function SearchCommand() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const features = useFeatures();
   const items = useMemo<Item[]>(() => {
-    const pages = routesFor(user?.role === "admin").map((r) => ({ id: `p-${r.href}`, href: r.href, text: labelText(r.label, t), kind: "page" as const, icon: r.icon, words: r.keywords?.join(" ") ?? "" }));
+    const pages = routesFor(user?.role === "admin", features).map((r) => ({ id: `p-${r.href}`, href: r.href, text: labelText(r.label, t), kind: "page" as const, icon: r.icon, words: r.keywords?.join(" ") ?? "" }));
     const actions = QUICK_ACTIONS.map((a) => ({ id: `a-${a.id}`, href: a.href, text: t(a.label), kind: "action" as const, icon: a.icon, words: a.keywords.join(" ") }));
     return [...actions, ...pages];
-  }, [t, user?.role]);
+  }, [t, user?.role, features]);
 
   const q = query.trim().toLowerCase();
   const results = q ? items.filter((i) => `${i.text} ${i.words}`.toLowerCase().includes(q)) : items;

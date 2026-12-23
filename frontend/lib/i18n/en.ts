@@ -26,6 +26,7 @@ export const en = {
 
   "nav.dashboard": "Dashboard",
   "nav.healthProfile": "Health Profile",
+  "nav.timeline": "Health Timeline",
   "nav.medicalRecords": "Medical Records",
   "nav.labResults": "Lab Results",
   "nav.medications": "Medications",

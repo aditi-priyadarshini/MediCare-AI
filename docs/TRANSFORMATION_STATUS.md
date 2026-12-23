@@ -17,6 +17,8 @@ Last updated 23 December 2026, branch `v3/transformation`. Update this file when
 | 6 Backend hardening and infrastructure | Partly done | A monitoring host with alert rules (metrics are ready), tracing, the job queue in production, a real restore, a running ClamAV |
 | 7 Testing and release readiness | Partly done | Screen-reader pass, load test, penetration test, clinical and legal review |
 
+The table above follows the transformation work. In the phases of spec `05` §16, phase 1 lacks tracing, alerts and the queue in production. Phase 2 has the health timeline (`FEATURE_TIMELINE`, off by default). Still to build in phase 2: timeline export, search across everything, the health summary and full data export, and the consent extensions.
+
 ## What the audit found
 
 **The code before this work.** The frontend had 411 tests, of which one failed because it contained a date that had since passed. That test was corrected, not removed.
