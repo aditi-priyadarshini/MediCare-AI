@@ -112,6 +112,14 @@ def _ai(request: Request, settings) -> CheckOut:
         return _check("ai", "AI model", "off", "None configured. The assistant lists records only.")
     members = llm.status()
     paused = sum(1 for m in members if m.cooling_down)
+    if llm.budget is not None:
+        spent = {m.name: llm.budget.spent(m.name) for m in members}
+        if stopped := [n for n, s in spent.items() if s.reached]:
+            text = f"Monthly cost limit reached, not used: {', '.join(stopped)}."
+            return _check("ai", "AI model", "error", text)
+        if near := [n for n, s in spent.items() if s.near]:
+            text = f"Over 70% of the monthly cost limit: {', '.join(near)}."
+            return _check("ai", "AI model", "warning", text)
     if settings.assistant_open_mode:
         return _check(
             "ai",

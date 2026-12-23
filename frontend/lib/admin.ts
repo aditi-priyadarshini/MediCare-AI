@@ -171,6 +171,10 @@ export interface LlmProviderRow {
   cooling_down: boolean;
   last_ok_at: string | null;
   last_error: string | null;
+  /** This month, all models of the same company together. */
+  spent_usd: number | null;
+  limit_usd: number | null;
+  limit_reached: boolean;
 }
 
 export interface LlmProviders {
@@ -192,7 +196,8 @@ export const KIND_LABEL: Record<string, string> = {
 };
 
 /** One plain-words state per provider; never colour alone. */
-export function providerState(p: Pick<LlmProviderRow, "cooling_down" | "consecutive_failures" | "calls">): string {
+export function providerState(p: Pick<LlmProviderRow, "cooling_down" | "consecutive_failures" | "calls" | "limit_reached">): string {
+  if (p.limit_reached) return "Stopped: monthly limit reached";
   if (p.cooling_down) return "Paused after repeated failures";
   if (p.consecutive_failures > 0) return "Last request failed";
   return p.calls === 0 ? "Not used yet" : "Working";

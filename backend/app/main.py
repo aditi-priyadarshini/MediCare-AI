@@ -15,7 +15,9 @@ from app.assistant.provider import (
     LLMProvider,
     build_provider,
     outside_companies,
+    resolve_specs,
 )
+from app.assistant.spend import Budget, rules
 from app.core.config import Settings, get_settings
 from app.core.db import make_engine, make_sessionmaker
 from app.core.errors import error_body, install_error_handlers
@@ -123,6 +125,9 @@ def create_app(
     )
     if isinstance(app.state.llm, FailoverProvider):
         app.state.llm.observer = app.state.metrics.ai
+        app.state.llm.budget = Budget(
+            app.state.sessionmaker, rules(settings, resolve_specs(settings))
+        )
 
     # No clinic booking system is integrated: provider-mode requests fail with "call the clinic".
     app.state.appointments = appointments or UnsupportedAppointmentProvider()

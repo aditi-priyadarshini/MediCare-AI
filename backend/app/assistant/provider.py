@@ -23,11 +23,14 @@ import re
 import threading
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
-from typing import Protocol
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Protocol
 from urllib.parse import urlsplit
 
 import httpx
+
+if TYPE_CHECKING:
+    from app.assistant.spend import Budget
 
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 ANTHROPIC_VERSION = "2023-06-01"
@@ -45,6 +48,15 @@ class LLMUnavailable(Exception):  # noqa: N818 - reads better than LLMUnavailabl
     def __init__(self, message: str, attempted: tuple[str, ...] = ()):
         super().__init__(message)
         self.attempted = attempted
+        # Set when the provider did answer, only not usably: that is still billed.
+        self.usage: Usage | None = None
+
+
+@dataclass(frozen=True)
+class Usage:
+    input_tokens: int
+    output_tokens: int
+    estimated: bool = False  # the reply did not say; the most it can have been
 
 
 @dataclass(frozen=True)
@@ -62,6 +74,7 @@ class LLMResult:
     provider: str
     # Every provider that was sent this request (in order), including ones that then failed.
     attempted: tuple[str, ...] = ()
+    usage: Usage | None = None
 
 
 class LLMProvider(Protocol):
@@ -106,6 +119,47 @@ def _post(provider: str, url: str, headers: dict, body: dict, timeout: float) ->
     if not isinstance(data, dict):
         raise LLMUnavailable(f"{provider} returned an unexpected response.")
     return data
+
+
+def _count(value) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0
+
+
+def _finish(
+    data: dict, parse: Callable[[dict], LLMResult], sent: str, max_out: int, pictures: int
+) -> LLMResult:
+    """Read the answer and what it cost. The counts have a different name at each vendor."""
+    u = data.get("usage") or data.get("usageMetadata")
+    u = u if isinstance(u, dict) else {}
+    tokens_in = sum(
+        _count(u.get(k))
+        for k in (
+            "input_tokens",
+            "cache_creation_input_tokens",
+            "cache_read_input_tokens",
+            "prompt_tokens",
+            "promptTokenCount",
+        )
+    )
+    tokens_out = sum(
+        _count(u.get(k))
+        for k in (
+            "output_tokens",
+            "completion_tokens",
+            "candidatesTokenCount",
+            "thoughtsTokenCount",
+        )
+    )
+    usage = Usage(tokens_in, tokens_out)
+    if not tokens_in:
+        # No counts: assume a short token (3 bytes), large pictures and the longest answer.
+        size = len(sent.encode()) // 3 + 1 + 2000 * pictures
+        usage = Usage(size, tokens_out or max_out, estimated=True)
+    try:
+        return replace(parse(data), usage=usage)
+    except LLMUnavailable as exc:
+        exc.usage = usage
+        raise
 
 
 def _anthropic_content(user: str, images: Sequence[ImageInput] | None):
@@ -165,6 +219,9 @@ class AnthropicProvider:
             },
             self._timeout,
         )
+        return _finish(data, self._parse, system + user, max_tokens, len(images or ()))
+
+    def _parse(self, data: dict) -> LLMResult:
         parts = [
             str(block.get("text") or "")
             for block in (data.get("content") or [])
@@ -216,6 +273,9 @@ class OpenAICompatibleProvider:
             },
             self._timeout,
         )
+        return _finish(data, self._parse, system + user, max_tokens, len(images or ()))
+
+    def _parse(self, data: dict) -> LLMResult:
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
@@ -262,6 +322,9 @@ class GeminiProvider:
             },
             self._timeout,
         )
+        return _finish(data, self._parse, system + user, max_tokens + 1024, len(images or ()))
+
+    def _parse(self, data: dict) -> LLMResult:
         try:
             candidate = data["candidates"][0]
             parts = candidate["content"]["parts"]
@@ -321,6 +384,8 @@ class FailoverProvider:
     configured: bool = True
     # Told about every call as (provider, succeeded, seconds); the app plugs its metrics in here.
     observer: Callable[[str, bool, float], None] | None = None
+    # Asked before and told after every call (spend.Budget); the app plugs it in here.
+    budget: "Budget | None" = None
     _stats: dict[str, _Stats] = field(default_factory=dict, init=False)
     _lock: threading.Lock = field(default_factory=threading.Lock, init=False)
 
@@ -357,6 +422,13 @@ class FailoverProvider:
             ready = [m for m in self.members if self._stats[m.name].cooldown_until <= now]
         return ready or list(self.members)
 
+    def _allowed(self, name: str) -> bool:
+        return self.budget is None or self.budget.allows(name)
+
+    def _spend(self, name: str, usage: Usage | None) -> None:
+        if self.budget is not None and usage is not None:
+            self.budget.add(name, usage.input_tokens, usage.output_tokens, usage.estimated)
+
     def complete(
         self, *, system: str, user: str, max_tokens: int, images: Sequence[ImageInput] | None = None
     ) -> LLMResult:
@@ -365,6 +437,9 @@ class FailoverProvider:
         # working for plain text.
         extra = {"images": images} if images else {}
         for member in self._order():
+            if not self._allowed(member.name):
+                log.warning("llm_monthly_limit_reached provider=%s", member.name)
+                continue
             attempted.append(member.name)
             started = time.perf_counter()
             try:
@@ -373,23 +448,28 @@ class FailoverProvider:
                 if not isinstance(exc, LLMUnavailable):
                     exc = LLMUnavailable(f"{member.name} failed ({type(exc).__name__}).")
                 self._record(member.name, str(exc))
+                self._spend(member.name, exc.usage)
                 self._observe(member.name, False, time.perf_counter() - started)
                 # Operators need to see why the assistant fell back; the message is already
                 # scrubbed of keys, URLs and prompt text.
                 log.warning("llm_provider_failed provider=%s error=%s", member.name, exc)
                 continue
             self._record(member.name, None)
+            self._spend(member.name, result.usage)
             self._observe(member.name, True, time.perf_counter() - started)
-            return LLMResult(result.text, result.model, result.provider, tuple(attempted))
-        raise LLMUnavailable("Every configured provider failed.", tuple(attempted))
+            return replace(result, attempted=tuple(attempted))
+        why = "Every configured provider failed." if attempted else "The monthly limit is reached."
+        raise LLMUnavailable(why, tuple(attempted))
 
     def test(self, name: str) -> tuple[bool, str | None]:
         """One harmless request to a single named provider, bypassing the chain. Used by admins."""
         member = next((m for m in self.members if m.name == name), None)
         if member is None:
             raise KeyError(name)
+        if not self._allowed(name):
+            return False, f"{name} has reached its monthly limit. Nothing was sent."
         try:
-            member.complete(
+            result = member.complete(
                 system="Reply with the single word OK.", user="Connectivity check.", max_tokens=16
             )
         except Exception as exc:  # noqa: BLE001
@@ -399,8 +479,10 @@ class FailoverProvider:
                 else f"{name} failed ({type(exc).__name__})."
             )
             self._record(name, msg)
+            self._spend(name, getattr(exc, "usage", None))
             return False, msg
         self._record(name, None)
+        self._spend(name, result.usage)
         return True, None
 
     def status(self) -> list[ProviderStatus]:

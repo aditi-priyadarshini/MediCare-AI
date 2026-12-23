@@ -35,8 +35,9 @@ describe("admin helpers", () => {
 });
 
 it("states provider health in words", () => {
-  expect(providerState({ cooling_down: true, consecutive_failures: 3, calls: 9 })).toBe("Paused after repeated failures");
-  expect(providerState({ cooling_down: false, consecutive_failures: 1, calls: 9 })).toBe("Last request failed");
-  expect(providerState({ cooling_down: false, consecutive_failures: 0, calls: 0 })).toBe("Not used yet");
-  expect(providerState({ cooling_down: false, consecutive_failures: 0, calls: 5 })).toBe("Working");
+    expect(providerState({ limit_reached: true, cooling_down: true, consecutive_failures: 3, calls: 9 })).toBe("Stopped: monthly limit reached");
+  expect(providerState({ limit_reached: false, cooling_down: true, consecutive_failures: 3, calls: 9 })).toBe("Paused after repeated failures");
+  expect(providerState({ limit_reached: false, cooling_down: false, consecutive_failures: 1, calls: 9 })).toBe("Last request failed");
+  expect(providerState({ limit_reached: false, cooling_down: false, consecutive_failures: 0, calls: 0 })).toBe("Not used yet");
+  expect(providerState({ limit_reached: false, cooling_down: false, consecutive_failures: 0, calls: 5 })).toBe("Working");
 });
