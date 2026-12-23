@@ -52,6 +52,10 @@ class DraftMedicine(BaseModel):
     source_line: str
     # A current medicine of the person has this name already.
     already_listed: bool = False
+    # Its strength(s) in that list, and whether the page says something else. None: one of the
+    # two does not say a strength, so they cannot be compared.
+    listed_strengths: list[str] = []
+    strength_differs: bool | None = None
 
 
 class DraftOut(BaseModel):
@@ -59,6 +63,8 @@ class DraftOut(BaseModel):
     diagnosis: str | None
     labs: list[DraftLab]
     medicines: list[DraftMedicine]
+    # Current medicines a prescription does not mention. Not a sign that they should stop.
+    not_on_document: list[str] = []
     name_fits: bool | None
     method: str | None
     pages_read: int

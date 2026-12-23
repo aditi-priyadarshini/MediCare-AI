@@ -93,16 +93,12 @@ def _draft(db: Session, job: DocumentJob, user) -> DraftOut | None:
     if job.extracted_fields is None:
         return None
     draft = DraftOut(**job.extracted_fields, method=job.method)
-    listed = {
-        " ".join(n.split()).casefold()
-        for n in db.scalars(
-            select(Medication.display_name).where(
-                Medication.patient_user_id == user.id, Medication.status == "active"
-            )
-        )
-    }
-    for m in draft.medicines:
-        m.already_listed = m.display_name.casefold() in listed
+    current = db.scalars(
+        select(Medication)
+        .where(Medication.patient_user_id == user.id, Medication.status == "active")
+        .order_by(func.lower(Medication.display_name), Medication.created_at)
+    ).all()
+    svc.compare_with_list(draft, [(m.display_name, m.strength_text) for m in current])
     return draft
 
 

@@ -7,7 +7,7 @@ import { PagePreview } from "@/components/records/PagePreview";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Alert, Button, CheckboxField, SelectField, Skeleton, TextField } from "@/components/ui/primitives";
 import { ApiError, errorMessage, hasCode } from "@/lib/api-client";
-import { type DocumentDraft, type Extraction, failureText, loadExtraction, medicineRows, saveReviewed, startReading } from "@/lib/documents";
+import { type DocumentDraft, type Extraction, failureText, listNote, loadExtraction, medicineRows, saveReviewed, startReading } from "@/lib/documents";
 import { RECORD_TYPES, todayISO } from "@/lib/records";
 import { CONFIDENCE_LABEL, dateProblem, reviewProblems, reviewRows } from "@/lib/scan";
 import type { HealthRecord, RecordType } from "@/lib/types";
@@ -188,11 +188,17 @@ function ReviewForm({ record, jobId, draft, onSaved, onReadAgain }: { record: He
               <li key={m.key} className={`space-y-3 rounded-lg border border-line p-3 ${m.include ? "" : "bg-canvas"}`}>
                 <CheckboxField
                   label={m.name || "Medicine"}
-                  description={m.draft.already_listed ? "Already in your medicines" : m.draft.confidence === "high" ? "Name, strength and dose read" : CONFIDENCE_LABEL[m.draft.confidence]}
+                  description={listNote(m.draft) ?? (m.draft.confidence === "high" ? "Name, strength and dose read" : CONFIDENCE_LABEL[m.draft.confidence])}
                   checked={m.include}
                   onChange={(e) => patch(m.key, { include: e.target.checked })}
                   disabled={busy}
                 />
+                {m.draft.strength_differs && (
+                  <p className="text-sm text-ink">
+                    This document says <strong>{m.draft.strength_text}</strong>. Ask your doctor or pharmacist which one is right, then change it in Medications.
+                    {m.include && " Saving it here adds a second entry and leaves the old one."}
+                  </p>
+                )}
                 {m.include && (
                   <div className="grid gap-3">
                     <TextField label="Medicine name" value={m.name} onChange={(e) => patch(m.key, { name: e.target.value })} maxLength={120} error={tried && !m.name.trim() ? "Enter the name." : undefined} />
@@ -206,6 +212,11 @@ function ReviewForm({ record, jobId, draft, onSaved, onReadAgain }: { record: He
               </li>
             ))}
           </ul>
+          {draft.not_on_document.length > 0 && (
+            <p className="text-sm text-ink-soft">
+              Also in your medicines, but not found on this document: {draft.not_on_document.join(", ")}. That does not mean you should stop them.
+            </p>
+          )}
         </section>
       )}
 

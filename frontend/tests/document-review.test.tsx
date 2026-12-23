@@ -20,14 +20,14 @@ const record = {
   has_file: true, file_name: "a.pdf", file_content_type: "application/pdf", file_size: 3, created_at: "2026-03-04T00:00:00Z",
 } as HealthRecord;
 const med = (display_name: string, over = {}) => ({
-  display_name, strength_text: "500 mg", form: "tablet", instructions: "1-0-1", confidence: "high" as const, source_line: `Tab ${display_name}`, already_listed: false, ...over,
+  display_name, strength_text: "500 mg", form: "tablet", instructions: "1-0-1", confidence: "high" as const, source_line: `Tab ${display_name}`, already_listed: false, listed_strengths: [], strength_differs: null, ...over,
 });
 const draft = (over: Partial<DocumentDraft> = {}): DocumentDraft => ({
   record: { record_type: "prescription", title: null, record_date: "2026-03-04", date_ambiguous: true, provider_name: "Dr Anita Rao" },
   diagnosis: "Type 2 diabetes",
   labs: [{ test_name: "Hemoglobin", result: "11.2", unit: "g/dL", ref_low: 12, ref_high: 15.5, confidence: "high", source_line: "Hemoglobin 11.2" }],
-  medicines: [med("Metformin"), med("Omeprazole", { already_listed: true }), med("Shelcal", { confidence: "low", strength_text: null })],
-  name_fits: true, method: "pdf_text", pages_read: 1, pages_total: 1, ...over,
+  medicines: [med("Metformin"), med("Omeprazole", { already_listed: true, listed_strengths: ["500 mg"], strength_differs: false }), med("Shelcal", { confidence: "low", strength_text: null })],
+  not_on_document: [], name_fits: true, method: "pdf_text", pages_read: 1, pages_total: 1, ...over,
 });
 const job = (status: string, error_code: string | null = null) => ({ id: "j1", record_id: "r1", status, error_code });
 let answers: unknown[]; // for GET extractions, the last one repeats
@@ -55,12 +55,27 @@ const start = async () => {
 };
 
 describe("checking a read document", () => {
+  it("points out another strength and what is missing, without deciding", async () => {
+    answers = [{ job: job("ready"), draft: draft({
+      medicines: [med("Metformin", { already_listed: true, listed_strengths: ["850 mg"], strength_differs: true })], not_on_document: ["Aspirin"],
+    }) }];
+    const { user } = await start();
+    const box = await screen.findByRole("checkbox", { name: /^Metformin/ });
+    expect(box).not.toBeChecked();
+    expect(screen.getByText("Already in your medicines, but there as 850 mg")).toBeInTheDocument();
+    expect(screen.getByText(/Ask your doctor or pharmacist which one is right/)).toHaveTextContent("This document says 500 mg");
+    expect(screen.queryByText(/adds a second entry/)).toBeNull();
+    await user.click(box);
+    expect(screen.getByText(/adds a second entry/)).toBeInTheDocument();
+    expect(screen.getByText(/not found on this document: Aspirin/)).toHaveTextContent("does not mean you should stop");
+  });
+
   it("saves only what is ticked, with corrections, and keeps the notes", async () => {
     const { user, onClose, onChanged } = await start();
     const list = await screen.findByRole("list", { name: "Medicines found on the document" });
     const ticks = within(list).getAllByRole("checkbox").map((c) => (c as HTMLInputElement).checked);
     expect(ticks).toEqual([true, false, false]); // on the list already, and unsure
-    expect(screen.getByText("Already in your medicines")).toBeInTheDocument();
+    expect(screen.getByText("Already in your medicines, with this strength")).toBeInTheDocument();
     expect(screen.getByLabelText(/^Title/)).toHaveValue("Scan");
     expect(sent("/documents/r1/review")).toEqual([]); // looking saves nothing
     const strength = screen.getByLabelText(/^Strength/);
