@@ -229,6 +229,24 @@ export interface Supply {
   quantity_initial: number;
   quantity_remaining: number;
   status: "active" | "discarded" | "entered_in_error";
+  seller: string | null;
+  price_paid_inr: number | null;
+}
+
+export interface Purchase {
+  id: string;
+  medication_id: string;
+  medication_name: string;
+  strength_text: string | null;
+  bought_on: string | null;
+  quantity: number;
+  unit: string | null;
+  seller: string | null;
+  price_paid_inr: number | null;
+}
+export interface Purchases extends Page<Purchase> {
+  sum_paid_inr: number;
+  without_price: number;
 }
 
 export type DoseStatus = "pending" | "taken" | "skipped";

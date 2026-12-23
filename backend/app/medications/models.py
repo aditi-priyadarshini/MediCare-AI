@@ -175,6 +175,7 @@ class MedicationSupply(Base, TimestampMixin):
         CheckConstraint("status IN ('active','discarded','entered_in_error')", name="status_valid"),
         CheckConstraint("quantity_initial > 0", name="initial_positive"),
         CheckConstraint("quantity_remaining >= 0", name="remaining_nonneg"),
+        CheckConstraint("price_paid_inr IS NULL OR price_paid_inr >= 0", name="price_nonneg"),
         Index("ix_medication_supplies_medication", "medication_id", "expiry_date"),
     )
 
@@ -188,7 +189,9 @@ class MedicationSupply(Base, TimestampMixin):
     lot_number: Mapped[str | None] = mapped_column(String(64))
     manufacturer: Mapped[str | None] = mapped_column(Text)
     expiry_date: Mapped[date | None] = mapped_column(Date)
-    received_on: Mapped[date | None] = mapped_column(Date)
+    received_on: Mapped[date | None] = mapped_column(Date)  # shown as "bought on"
+    seller: Mapped[str | None] = mapped_column(Text)
+    price_paid_inr: Mapped[float | None] = mapped_column(Numeric(10, 2))  # for the whole pack
     unit: Mapped[str | None] = mapped_column(String(16))
     quantity_initial: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
     quantity_remaining: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)

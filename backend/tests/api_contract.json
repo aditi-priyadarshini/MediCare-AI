@@ -1202,6 +1202,26 @@
    "[].supply_id": "null|string"
   }
  },
+ "GET /api/v1/medications/purchases": {
+  "required": [],
+  "response": {
+   "items": "array<object>",
+   "items[].bought_on": "null|string",
+   "items[].id": "string",
+   "items[].medication_id": "string",
+   "items[].medication_name": "string",
+   "items[].price_paid_inr": "null|number",
+   "items[].quantity": "number",
+   "items[].seller": "null|string",
+   "items[].strength_text": "null|string",
+   "items[].unit": "null|string",
+   "limit": "integer",
+   "offset": "integer",
+   "sum_paid_inr": "number",
+   "total": "integer",
+   "without_price": "integer"
+  }
+ },
  "GET /api/v1/medications/{medication_id}": {
   "required": [
    "path:medication_id"
@@ -1253,9 +1273,11 @@
    "[].lot_number": "null|string",
    "[].manufacturer": "null|string",
    "[].medication_id": "string",
+   "[].price_paid_inr": "null|number",
    "[].quantity_initial": "number",
    "[].quantity_remaining": "number",
    "[].received_on": "null|string",
+   "[].seller": "null|string",
    "[].status": "string",
    "[].unit": "null|string"
   }
@@ -2036,9 +2058,11 @@
    "lot_number": "null|string",
    "manufacturer": "null|string",
    "medication_id": "string",
+   "price_paid_inr": "null|number",
    "quantity_initial": "number",
    "quantity_remaining": "number",
    "received_on": "null|string",
+   "seller": "null|string",
    "status": "string",
    "unit": "null|string"
   }
@@ -3220,9 +3244,11 @@
    "lot_number": "null|string",
    "manufacturer": "null|string",
    "medication_id": "string",
+   "price_paid_inr": "null|number",
    "quantity_initial": "number",
    "quantity_remaining": "number",
    "received_on": "null|string",
+   "seller": "null|string",
    "status": "string",
    "unit": "null|string"
   }

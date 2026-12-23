@@ -58,6 +58,9 @@ export default function MedicationsPage() {
         <RemindersCard version={version} onChange={refresh} />
         <AlertsCard alerts={alerts} />
         <DosesCard list={doses} meds={meds} onChange={refresh} />
+        <Link href="/medications/purchases" className="flex min-h-[44px] items-center font-semibold text-teal-700 underline">
+          See what you bought
+        </Link>
         {analytics && (
           <Link href="/medications/history" className="inline-flex min-h-[44px] items-center font-semibold text-teal-700 underline">
             See what you recorded over time
