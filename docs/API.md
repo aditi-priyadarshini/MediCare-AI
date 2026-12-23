@@ -396,3 +396,12 @@ A patient lets one named person see chosen parts of their information and, if th
 - It is made by fixed rules from the caller's own records. No AI is used, nothing is sent to another company and nothing is stored. It therefore needs no AI consent.
 - Every question names the record it came from (`source`, `source_id`). Questions never state a cause or an advice.
 - An older result is listed too when it is outside its range. `previous_value` is only given when both results are numbers in the same unit.
+
+## 27. Comparing lab values
+
+`GET /labs/trend` returns every point in the unit of the newest result.
+
+- Units that mean the same are recognised (`10^3/uL`, `K/uL`, `10^9/L`; `gm%`, `g/dL`). Known conversions are in `app/records/units.py` with their sources: metric steps, blood cell counts (`lakh/cumm` too), glucose, cholesterol, triglycerides, creatinine and HbA1c.
+- A converted point also has `original_value` and `original_unit`. Nothing converted is stored, and `flag` still refers to the range on its own report.
+- Results whose unit cannot be compared are left out and counted in `excluded`. A missing unit only matches a missing unit.
+- The assistant recognises units that mean the same, but still converts nothing.

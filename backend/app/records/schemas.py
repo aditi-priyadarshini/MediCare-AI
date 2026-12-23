@@ -178,8 +178,11 @@ class LabTestSummary(BaseModel):
 class TrendPoint(BaseModel):
     id: uuid.UUID
     observed_on: date
-    value: float
+    value: float  # in the unit of the trend
     flag: LabFlag
+    # As written on the report, only when the value above was converted.
+    original_value: float | None = None
+    original_unit: str | None = None
 
 
 class LabTrend(BaseModel):
@@ -188,6 +191,7 @@ class LabTrend(BaseModel):
     ref_low: float | None
     ref_high: float | None
     points: list[TrendPoint]
+    excluded: int = 0  # results whose unit cannot be compared with the newest one
 
 
 class LabBulkItem(LabIn):

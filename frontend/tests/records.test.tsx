@@ -80,6 +80,7 @@ describe("TrendChart", () => {
     unit: "g/dL",
     ref_low: 12,
     ref_high: 15.5,
+    excluded: 0,
     points: [
       { id: "1", observed_on: "2026-08-01", value: 13, flag: "normal" },
       { id: "2", observed_on: "2026-11-01", value: 11.2, flag: "low" },
@@ -100,7 +101,7 @@ describe("TrendChart", () => {
   });
 });
 
-import { comparableTrend, filterRecords, labBody, labFormProblems, emptyLabForm, normUnit } from "@/lib/records";
+import { filterRecords, labBody, labFormProblems, emptyLabForm } from "@/lib/records";
 
 describe("filterRecords", () => {
   const rec = (o: Partial<{ title: string; provider_name: string | null; notes: string | null; record_type: "lab_report" | "prescription"; record_date: string | null }>) => ({
@@ -118,26 +119,13 @@ describe("filterRecords", () => {
   });
 });
 
-describe("comparableTrend", () => {
-  const trend: LabTrend = {
-    test_name: "Glucose", unit: "mg/dL", ref_low: 70, ref_high: 100,
-    points: [
-      { id: "a", observed_on: "2026-01-01", value: 5.2, flag: "normal" },
-      { id: "b", observed_on: "2026-02-01", value: 95, flag: "normal" },
-      { id: "c", observed_on: "2026-03-01", value: 110, flag: "high" },
-    ],
-  };
-  it("keeps only points in the newest result's unit and counts the rest", () => {
-    const r = comparableTrend(trend, [
-      { id: "a", unit: "mmol/L" }, { id: "b", unit: " MG/DL " }, { id: "c", unit: "mg/dL" },
-    ]);
-    expect(r.trend.points.map((p) => p.id)).toEqual(["b", "c"]);
-    expect(r.excluded).toBe(1);
+describe("TrendChart", () => {
+  it("shows the original next to a converted value", () => {
+    const point = { observed_on: "2026-01-01", flag: "normal" as const, original_value: null, original_unit: null };
+    render(<TrendChart trend={{ test_name: "Glucose", unit: "mg/dL", ref_low: 70, ref_high: 100, excluded: 0, points: [{ ...point, id: "a", value: 100, original_value: 5.55, original_unit: "mmol/L" }, { ...point, id: "b", value: 95 }] }} />);
+    expect(screen.getByText("Converted. On the report: 5.55 mmol/L").closest("td")).toHaveTextContent("100 mg/dL");
+    expect(screen.getAllByText(/Converted/)).toHaveLength(1);
   });
-  it("drops points it cannot check", () => {
-    expect(comparableTrend(trend, [{ id: "c", unit: "mg/dL" }]).trend.points).toHaveLength(1);
-  });
-  it("normalises units", () => expect(normUnit(" G/dL ")).toBe("g/dl"));
 });
 
 describe("lab form", () => {

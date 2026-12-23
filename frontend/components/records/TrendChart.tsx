@@ -61,6 +61,11 @@ export function TrendChart({ trend }: { trend: LabTrend }) {
               <td className="py-1.5 pr-3 tabular-nums">
                 {p.value}
                 {unit ? ` ${unit}` : ""}
+                {p.original_value != null && (
+                  <span className="block text-xs text-ink-soft">
+                    Converted. On the report: {p.original_value} {p.original_unit}
+                  </span>
+                )}
               </td>
               <td className="py-1.5">{FLAG_LABEL[p.flag]}</td>
             </tr>
