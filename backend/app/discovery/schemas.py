@@ -13,7 +13,16 @@ BookingMode = Literal["request_only", "provider"]
 SourceKind = Literal["directory", "inventory", "credential"]
 CredentialStatus = Literal["unverified", "source_listed", "verified"]
 Window = Literal["any", "morning", "afternoon", "evening"]
-AppointmentStatus = Literal["request_only", "sent", "confirmed", "declined", "cancelled"]
+AppointmentStatus = Literal[
+    "request_only",
+    "sent",
+    "confirmed",
+    "declined",
+    "cancelled",
+    "rescheduled",
+    "completed",
+    "no_show",
+]
 
 PHARMACY_NOTICE = (
     "Hours, stock and prices come from the sources shown and may be out of date. "
@@ -185,18 +194,16 @@ class AppointmentOut(BaseModel):
     provider_reference: str | None
     provider_responded_at: datetime | None
     provider_message: str | None
+    visit_date: date | None = None
+    rescheduled_from: uuid.UUID | None = None
     created_at: datetime
 
 
 # ------------------------------------------------------------------------ patient input
-class AppointmentIn(BaseModel):
+class RescheduleIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    doctor_id: uuid.UUID
     preferred_date: date
     preferred_window: Window = "any"
-    reason: str | None = Field(default=None, max_length=500)
-
-    _c = field_validator("reason")(_clean)
 
     @field_validator("preferred_date")
     @classmethod
@@ -206,6 +213,48 @@ class AppointmentIn(BaseModel):
         if v < today - timedelta(days=1) or v > today + timedelta(days=90):
             raise ValueError("Choose a date within the next 90 days.")
         return v
+
+
+class AppointmentIn(RescheduleIn):
+    doctor_id: uuid.UUID
+    reason: str | None = Field(default=None, max_length=500)
+
+    _c = field_validator("reason")(_clean)
+
+
+class VisitIn(BaseModel):
+    """What happened. The day is asked for because the clinic may have given another one."""
+
+    model_config = ConfigDict(extra="forbid")
+    outcome: Literal["completed", "no_show"]
+    visit_date: date
+
+    @field_validator("visit_date")
+    @classmethod
+    def _has_passed(cls, v: date) -> date:
+        today = datetime.now(UTC).date()  # one day of slack for a patient ahead of UTC
+        if v > today + timedelta(days=1) or v < today - timedelta(days=3650):
+            raise ValueError("Choose a day that has already come.")
+        return v
+
+
+class NoteIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    note: str = Field(max_length=4000)
+
+    @field_validator("note")
+    @classmethod
+    def _not_empty(cls, v: str) -> str:
+        if not (v := v.strip()):
+            raise ValueError("Write something first.")
+        return v
+
+
+class NoteOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    note: str
+    created_at: datetime
 
 
 # --------------------------------------------------------------------------- admin input
@@ -347,6 +396,10 @@ class InventoryFeedIn(_Strict):
 
 class InventoryFeedOut(BaseModel):
     accepted: int
+
+
+class ProviderVisitIn(VisitIn):
+    provider_reference: str = Field(min_length=1, max_length=120)
 
 
 class ProviderResponseIn(_Strict):

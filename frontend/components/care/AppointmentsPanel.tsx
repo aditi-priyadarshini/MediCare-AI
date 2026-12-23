@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Alert, Button, Card, EmptyState, PageLoading } from "@/components/ui/primitives";
+import { VisitActions } from "@/components/care/VisitActions";
 import { api, errorMessage } from "@/lib/api-client";
-import { CAN_CANCEL, STATUS_BADGE, WINDOWS, formatDate, telHref, type Appointment } from "@/lib/care";
+import { CAN_CANCEL, WINDOWS, formatDate, statusBadge, telHref, type Appointment } from "@/lib/care";
 import { useFeatures } from "@/lib/features";
 import { useAsync } from "@/lib/hooks";
 import type { Page } from "@/lib/types";
@@ -17,7 +18,7 @@ const TONE = {
 } as const;
 
 export function AppointmentsPanel({ version }: { version: number }) {
-  const { preparation } = useFeatures();
+  const { preparation, visits } = useFeatures();
   const [local, setLocal] = useState(0);
   const list = useAsync(() => api<Page<Appointment>>("/appointments?limit=50"), [version, local]);
   const [failure, setFailure] = useState<string | null>(null);
@@ -59,7 +60,7 @@ export function AppointmentsPanel({ version }: { version: number }) {
       )}
       <ul className="space-y-3">
         {(list.data?.items ?? []).map((a) => {
-          const badge = STATUS_BADGE[a.status];
+          const badge = statusBadge(a.status);
           const tel = telHref(a.doctor.phone);
           const windowLabel = WINDOWS.find((w) => w.value === a.preferred_window)?.label;
           return (
@@ -89,6 +90,7 @@ export function AppointmentsPanel({ version }: { version: number }) {
                   </Button>
                 )}
               </div>
+              {visits && <VisitActions appointment={a} onChange={() => setLocal((n) => n + 1)} />}
             </li>
           );
         })}

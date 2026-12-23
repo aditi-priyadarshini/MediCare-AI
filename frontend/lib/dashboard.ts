@@ -2,7 +2,7 @@
  * Pure helpers behind the dashboard. Everything here reshapes data the API already returned;
  * nothing is estimated, scored or invented (master spec §3).
  */
-import type { Appointment } from "./care";
+import { CAN_CANCEL, type Appointment } from "./care";
 import { dayKey, doseWhen } from "./medications";
 import type { Dose, HealthRecord, LabResult, Profile } from "./types";
 
@@ -131,10 +131,10 @@ export function trendCandidate(labs: LabResult[]): string | null {
 }
 
 /* ------------------------------------------------------------------ appointments */
-/** Requests that are still open and not in the past, soonest first. Cancelled and declined are dropped. */
+/** Requests that are still open and not in the past, soonest first. */
 export function upcomingRequests(items: Appointment[], todayISO: string, limit = 3): Appointment[] {
   return items
-    .filter((a) => a.status !== "cancelled" && a.status !== "declined" && a.preferred_date >= todayISO)
+    .filter((a) => CAN_CANCEL.includes(a.status) && a.preferred_date >= todayISO)
     .sort((a, b) => a.preferred_date.localeCompare(b.preferred_date))
     .slice(0, limit);
 }
