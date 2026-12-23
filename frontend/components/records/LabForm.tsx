@@ -110,7 +110,7 @@ export function LabForm({
         {showResult && (
           <>
             <TextField label="Result" value={form.result} onChange={(e) => set("result", e.target.value)} error={errors.result ?? errors.value_numeric} hint="A number, or words like “Negative”" maxLength={200} />
-            <TextField label="Unit" optional value={form.unit} onChange={(e) => set("unit", e.target.value)} error={errors.unit} maxLength={32} hint="Only results in the same unit are compared." />
+            <TextField label="Unit" optional value={form.unit} onChange={(e) => set("unit", e.target.value)} error={errors.unit} maxLength={32} hint="As written on the report. It decides which results can be compared." />
           </>
         )}
         {showRange && (
