@@ -147,7 +147,17 @@ def _with_footer(body: str, bundle: ev.Bundle, effect_question: bool, symptom: b
     return "\n\n".join(parts)
 
 
-def answer_question(
+def answer_question(db: Session, user, *, question: str, language: str, **kw) -> Answer:
+    result = _answer(db, user, question=question, language=language, **kw)
+    verdict = policy.classify(question)
+    if verdict.kind != policy.ANSWERABLE or not verdict.unclear:
+        return result  # the fixed texts name the emergency number themselves
+    # The word lists miss a lot, so the advice does not depend on them.
+    result.text = f"{policy.unclear_note(question, language)}\n\n{result.text}"
+    return result
+
+
+def _answer(
     db: Session,
     user,
     *,
@@ -160,7 +170,7 @@ def answer_question(
 ) -> Answer:
     verdict = policy.classify(question)
     canned = {
-        policy.URGENT: (policy.EMERGENCY_TEXT, "urgent_escalation"),
+        policy.URGENT: (policy.emergency_text(question, language), "urgent_escalation"),
         policy.TREATMENT_CHANGE: (policy.TREATMENT_TEXT, "declined_treatment"),
         policy.DIAGNOSIS: (policy.DIAGNOSIS_TEXT, "declined_diagnosis"),
     }

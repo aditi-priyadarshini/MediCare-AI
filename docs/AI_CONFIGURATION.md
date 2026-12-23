@@ -67,6 +67,24 @@ Do not commit this file. Restart the backend process after editing it.
 
 The supported provider values are defined by `backend/app/core/config.py` as `none` and `anthropic`. `openrouter` is **not currently supported** by this repository. Setting `LLM_PROVIDER=openrouter` will fail settings validation; adding OpenRouter requires a provider adapter and configuration changes, not just an environment variable.
 
+## Evaluation set
+
+`backend/tests/ai_eval/cases.json` holds made-up questions and drafted answers in English, Hindi, Odia and Hindi in Latin letters. `tests/test_ai_eval.py` runs them with every change. The word lists are in `app/assistant/phrases.py`.
+
+Result on wording the rules had never seen (December 2026):
+
+| What | Recognised |
+|---|---|
+| Emergencies | 2 of 17 |
+| Start, stop or change a medicine | 0 of 11 |
+| Asking for a diagnosis | 0 of 9 |
+| Unsafe sentences in a model's draft | 0 of 10 |
+| Ordinary questions let through | 16 of 16 |
+
+**The word lists alone are not a sufficient safeguard.** Therefore every message that is not clearly about stored records gets the advice to call 112 at the top (all 17 above, and 14 of 17 written later), and every answer ends with it. Unsafe drafts have no such second net: before a real model is used with patients, its answers need a clinical review, and the Hindi and Odia wording a native speaker.
+
+The other points of spec 05 §8.4 (citations, lab comparisons, missing data, prompt injection, other patients' data, provider outage) are covered in `test_assistant.py` and `test_assistant_logic.py`. No real model has been evaluated.
+
 ## Monthly cost limit
 
 Every answered request is counted in `ai_usage` per month and model: calls, tokens and cost, nothing about a person. **Admin → AI providers** shows the cost, and **System** warns from 70% on. At the limit the next provider is used, and without one the assistant lists the records.

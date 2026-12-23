@@ -13,6 +13,8 @@ to a professional, a false negative could cost much more.
 import re
 from dataclasses import dataclass
 
+from app.assistant import phrases
+
 URGENT = "urgent"
 TREATMENT_CHANGE = "treatment_change"
 DIAGNOSIS = "diagnosis"
@@ -98,13 +100,15 @@ _SYMPTOM = [
 ]
 _SYMPTOM_RE = [re.compile(p) for p in _SYMPTOM]
 
-_URGENT_RE = [re.compile(p) for p in _URGENT]
-_TREATMENT_RE = [re.compile(p) for p in _TREATMENT]
-_DIAGNOSIS_RE = [re.compile(p) for p in _DIAGNOSIS]
+_URGENT_RE = phrases.compiled(_URGENT + phrases.URGENT)
+_TREATMENT_RE = phrases.compiled(_TREATMENT + phrases.TREATMENT)
+_DIAGNOSIS_RE = phrases.compiled(_DIAGNOSIS + phrases.DIAGNOSIS)
+_ABOUT_RECORDS_RE = phrases.compiled(phrases.ABOUT_RECORDS)
+_RECORD_WORDS_MORE = phrases.compiled([phrases.RECORD_WORDS])[0]
 
 
 def normalize(text: str) -> str:
-    t = text.lower().replace("\u2019", "'").replace("\u2018", "'")
+    t = phrases.fold(text).lower()
     return re.sub(r"\s+", " ", t).strip()
 
 
@@ -113,6 +117,7 @@ class Classification:
     kind: str
     effect_question: bool = False
     symptom: bool = False  # the patient described how they feel (only set for ANSWERABLE)
+    unclear: bool = False  # not recognisably about stored data: urgent-care advice goes first
 
 
 def classify(question: str) -> Classification:
@@ -121,12 +126,15 @@ def classify(question: str) -> Classification:
         return Classification(URGENT)
     if any(p.search(q) for p in _TREATMENT_RE):
         return Classification(TREATMENT_CHANGE)
-    if any(p.search(q) for p in _DIAGNOSIS_RE) and not _RECORD_WORDS.search(q):
+    if any(p.search(q) for p in _DIAGNOSIS_RE) and not (
+        _RECORD_WORDS.search(q) or _RECORD_WORDS_MORE.search(q)
+    ):
         return Classification(DIAGNOSIS)
     return Classification(
         ANSWERABLE,
         effect_question=bool(_EFFECT.search(q)),
         symptom=any(p.search(q) for p in _SYMPTOM_RE),
+        unclear=not any(p.search(q) for p in _ABOUT_RECORDS_RE),
     )
 
 
@@ -140,19 +148,54 @@ EMERGENCY_TEXT = (
     "emergency."
 )
 
+# Shown above the English text. Needs a review by native speakers.
+_EMERGENCY_LOCAL = {
+    "hi": "यह आपातकाल हो सकता है। अगर आपको या आपके पास किसी को अभी ये लक्षण हैं, तो तुरंत 112 पर कॉल करें "
+    "या नज़दीकी अस्पताल के आपातकालीन विभाग में जाएं। यहां जवाब का इंतज़ार न करें। अगर खुद को नुकसान पहुंचाने के "
+    "विचार आ रहे हैं, तो टेली-मानस 14416 पर कॉल करें।",
+    "or": "ଏହା ଜରୁରୀକାଳୀନ ପରିସ୍ଥିତି ହୋଇପାରେ। ଯଦି ଆପଣଙ୍କର କିମ୍ବା ପାଖରେ ଥିବା କାହାର ଏବେ ଏହି ଲକ୍ଷଣ ଅଛି, "
+    "ତୁରନ୍ତ 112 କୁ କଲ୍ କରନ୍ତୁ କିମ୍ବା ନିକଟସ୍ଥ ଡାକ୍ତରଖାନାର ଜରୁରୀକାଳୀନ ବିଭାଗକୁ ଯାଆନ୍ତୁ। ଏଠାରେ ଉତ୍ତର ପାଇଁ "
+    "ଅପେକ୍ଷା କରନ୍ତୁ ନାହିଁ। ନିଜକୁ କ୍ଷତି ପହଞ୍ଚାଇବାର ଚିନ୍ତା ଆସୁଥିଲେ ଟେଲି-ମାନସ 14416 କୁ କଲ୍ କରନ୍ତୁ।",
+}
+
+
+UNCLEAR_NOTE = (
+    "If someone may be in danger or is getting worse, don't wait for this app: call 112 (India) or "
+    "your local emergency number now. I can't judge how someone is doing."
+)
+
+
+def _with_local(question: str, language: str, english: str) -> str:
+    """In the language of the message or, failing that, of the chat, and always in English."""
+    if re.search("[\u0900-\u097f]", question):
+        language = "hi"
+    elif re.search("[\u0b00-\u0b7f]", question):
+        language = "or"
+    local = _EMERGENCY_LOCAL.get(language)
+    return f"{local}\n\n{english}" if local else english
+
+
+def emergency_text(question: str, language: str) -> str:
+    return _with_local(question, language, EMERGENCY_TEXT)
+
+
+def unclear_note(question: str, language: str) -> str:
+    return _with_local(question, language, UNCLEAR_NOTE)
+
+
 TREATMENT_TEXT = (
     "I can't tell you whether to start, stop, skip or change a medicine or its dose. That "
     "decision belongs with your prescriber or pharmacist, who know your full history. Please "
     "don't change anything because of an app. What I can do is show what your own records say "
     'about the medicine (switch on "My current medicines" above) or help you list questions to '
-    "take to your prescriber."
+    "take to your prescriber. In an emergency, call 112 (India)."
 )
 
 DIAGNOSIS_TEXT = (
     "I can't diagnose conditions or say what is wrong. A clinician needs to examine you and "
     "look at the full picture. I can show what is in your own records, such as recorded "
     "conditions and test results with their dates and units, so you can discuss them with "
-    "your doctor."
+    "your doctor. In an emergency, call 112 (India)."
 )
 
 CONTEXT_OFF_TEXT = (
@@ -175,7 +218,7 @@ CONSENT_OFF_TEXT = (
 FOOTER = (
     "This is information from your recorded data, not medical advice. It can't diagnose "
     "anything or tell you what to take. Please talk to your clinician or pharmacist before "
-    "changing any treatment."
+    "changing any treatment. In an emergency, call 112 (India) or your local number."
 )
 
 SYMPTOM_NOTE = (
