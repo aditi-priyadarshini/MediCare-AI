@@ -8,6 +8,7 @@
  * - Never logs request or response bodies.
  */
 import { apiUrl, CHANGED_EVENT, CLIENT_HEADERS, IS_NATIVE, UPGRADE_EVENT } from "./platform";
+import type { ErrorCode } from "./error-codes";
 import type { AuthState } from "./types";
 
 export interface FieldIssue {
@@ -27,6 +28,9 @@ export class ApiError extends Error {
     this.name = "ApiError";
   }
 }
+
+/** Compares with the shared catalogue, so a misspelt or removed code fails the type check. */
+export const hasCode = (err: unknown, code: ErrorCode): err is ApiError => err instanceof ApiError && err.code === code;
 
 let csrfToken: string | null = null;
 export const setCsrfToken = (token: string | null) => {
@@ -78,7 +82,7 @@ export async function api<T = void>(path: string, options: Options = {}): Promis
   let res = await send(path, options);
   if (!res.ok && res.status === 403 && (options.method ?? "GET") !== "GET") {
     const err = await toError(res.clone());
-    if (err.code === "CSRF_INVALID") {
+    if (hasCode(err, "CSRF_INVALID")) {
       const me = await send("/auth/me", {});
       if (me.ok) {
         setCsrfToken(((await me.json()) as AuthState).csrf_token);

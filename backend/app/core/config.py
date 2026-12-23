@@ -91,6 +91,13 @@ class Settings(BaseSettings):
 
     # Reminder worker (python -m app.scripts.run_worker)
     worker_interval_seconds: int = 60
+    # Let the Celery job queue run the reminder rounds instead (needs REDIS_URL and a running
+    # queue process, see app/jobs/celery_app.py). Off = the plain worker loop.
+    queue_reminders: bool = False
+
+    # Prometheus metrics at /metrics, for a scraper that sends this as a bearer token.
+    # Unset = the address answers 404.
+    metrics_token: str | None = None
 
     # Reminder calls (WebRTC). Off by default. A call is a push to the patient's phone app that
     # rings like an incoming call; once answered, the app and this server set up a WebRTC audio
@@ -210,6 +217,10 @@ class Settings(BaseSettings):
                 raise ValueError("COOKIE_SECURE must be true in production")
             if self.email_backend == "memory":
                 raise ValueError("EMAIL_BACKEND=memory is not allowed in production")
+        if self.queue_reminders and not self.redis_url:
+            raise ValueError("REDIS_URL is required when QUEUE_REMINDERS=true")
+        if self.metrics_token and len(self.metrics_token) < 24:
+            raise ValueError("METRICS_TOKEN must be at least 24 characters")
         if bool(self.smtp_username) != bool(self.smtp_password):
             raise ValueError("SMTP_USERNAME and SMTP_PASSWORD must be set together")
         if self.smtp_username and self.smtp_security == "none":

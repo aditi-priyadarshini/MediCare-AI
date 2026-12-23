@@ -319,6 +319,8 @@ class FailoverProvider:
     clock: Callable[[], float] = time.monotonic
     name: str = "chain"
     configured: bool = True
+    # Told about every call as (provider, succeeded, seconds); the app plugs its metrics in here.
+    observer: Callable[[str, bool, float], None] | None = None
     _stats: dict[str, _Stats] = field(default_factory=dict, init=False)
     _lock: threading.Lock = field(default_factory=threading.Lock, init=False)
 
@@ -345,6 +347,10 @@ class FailoverProvider:
                 if st.consecutive_failures >= self.failure_threshold:
                     st.cooldown_until = self.clock() + self.cooldown
 
+    def _observe(self, name: str, ok: bool, seconds: float) -> None:
+        if self.observer is not None:
+            self.observer(name, ok, seconds)
+
     def _order(self) -> list:
         now = self.clock()
         with self._lock:
@@ -360,17 +366,20 @@ class FailoverProvider:
         extra = {"images": images} if images else {}
         for member in self._order():
             attempted.append(member.name)
+            started = time.perf_counter()
             try:
                 result = member.complete(system=system, user=user, max_tokens=max_tokens, **extra)
             except Exception as exc:  # noqa: BLE001 - a vendor must never turn into a 500
                 if not isinstance(exc, LLMUnavailable):
                     exc = LLMUnavailable(f"{member.name} failed ({type(exc).__name__}).")
                 self._record(member.name, str(exc))
+                self._observe(member.name, False, time.perf_counter() - started)
                 # Operators need to see why the assistant fell back; the message is already
                 # scrubbed of keys, URLs and prompt text.
                 log.warning("llm_provider_failed provider=%s error=%s", member.name, exc)
                 continue
             self._record(member.name, None)
+            self._observe(member.name, True, time.perf_counter() - started)
             return LLMResult(result.text, result.model, result.provider, tuple(attempted))
         raise LLMUnavailable("Every configured provider failed.", tuple(attempted))
 

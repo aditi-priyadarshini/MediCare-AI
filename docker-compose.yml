@@ -18,7 +18,7 @@ services:
     image: axllent/mailpit
     ports: ["127.0.0.1:8025:8025"]
 
-  redis: # shared rate limits (V3); the job queue later
+  redis: # shared rate limits and the optional job queue
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes"]
     ports: ["127.0.0.1:6379:6379"] # loopback only, like postgres
@@ -47,6 +47,8 @@ services:
       # networks (the stack and the TLS proxy on this host), so limits and audit rows are per visitor.
       FORWARDED_ALLOW_IPS: 127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
       CLAMAV_HOST: ${CLAMAV_HOST:-}
+      QUEUE_REMINDERS: ${QUEUE_REMINDERS:-false}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       STORAGE_DIR: /data/files
@@ -108,6 +110,16 @@ services:
     volumes: ["./secrets:/run/call-secrets:ro"]
     depends_on:
       migrate: { condition: service_completed_successfully }
+
+  jobs: # optional job queue: COMPOSE_PROFILES=jobs and QUEUE_REMINDERS=true in .env. Run only one.
+    profiles: ["jobs"]
+    build: ./backend
+    command: ["celery", "-A", "app.jobs.celery_app", "worker", "--beat", "--concurrency", "1", "--schedule", "/tmp/celerybeat"]
+    environment: *api-env
+    volumes: ["./secrets:/run/call-secrets:ro"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
 
   turn: # optional TURN relay for reminder calls: docker compose --profile calls up
     profiles: ["calls"]

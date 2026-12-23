@@ -108,6 +108,7 @@ describe("requests from the app", () => {
 describe("a version the server no longer accepts", () => {
   it("covers the app with an update message and keeps the emergency number", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ error: { code: "CLIENT_UPGRADE_REQUIRED", message: "old" } }, 426)));
+    cap.pending = [{ id: 1 }];
     const { api } = await import("@/lib/api-client");
     const { AuthProvider } = await import("@/lib/auth-context");
     const { NativeEvents } = await import("@/components/native/NativeBridge");
@@ -115,6 +116,8 @@ describe("a version the server no longer accepts", () => {
     await act(async () => void (await api("/profile").catch(() => undefined)));
     expect(await screen.findByRole("heading", { name: "Update MediCare AI to continue" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /112/ })).toHaveAttribute("href", "tel:112");
+    // Nobody is signed in, so the phone's reminders go too. Waiting also keeps this out of the next test.
+    await waitFor(() => expect(cap.cancel).toHaveBeenCalledWith({ notifications: [{ id: 1 }] }));
   });
 });
 
@@ -146,10 +149,12 @@ describe("phone reminders", () => {
 
 describe("files and the back button", () => {
   it("shares a private file from the app cache under a safe name", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("pdf")));
+    // Node's Response makes a Node Blob, which jsdom's FileReader refuses. A WebView has only one Blob.
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, blob: async () => new Blob(["pdf"]) })));
     const n = await import("@/lib/native");
     await n.openFile("/records/1/file", "../../blood test.pdf");
-    const arg = (cap.write.mock.calls as unknown as Array<[{ path: string; directory: string }]>)[0]![0];
+    const arg = (cap.write.mock.calls as unknown as Array<[{ path: string; directory: string; data: string }]>)[0]![0];
+    expect(arg.data).toBe(btoa("pdf"));
     expect(arg.path).toBe("shared-files/.._.._blood test.pdf");
     expect(arg.directory).toBe("CACHE");
     expect(cap.share).toHaveBeenCalled();

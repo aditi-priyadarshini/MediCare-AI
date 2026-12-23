@@ -285,3 +285,7 @@ A dose is marked taken only by the existing `POST /doses/{id}/take`.
 `POST /auth/login` accepts an optional `mfa_code`. With two-factor sign-in on, it answers `401 MFA_REQUIRED` without a code and `401 MFA_INVALID` with a wrong one.
 
 Every version the Android app was built for keeps working: see `backend/tests/api_contract.json` and ADR-017. The app sends `X-Client-Platform` and `X-Client-Version`; versions below `ANDROID_MIN_VERSION` get `426 CLIENT_UPGRADE_REQUIRED`.
+
+## 16. Error codes
+
+Every code the API can return is listed with its meaning in `backend/app/core/error_codes.py`. The web client's typed copy, `frontend/lib/error-codes.ts`, is generated from it with `python -m app.scripts.error_codes`. A released code is never renamed, removed or reused.

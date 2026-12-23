@@ -14,7 +14,7 @@ Last updated 23 December 2026, branch `v3/transformation`. Update this file when
 | 3 Care features and assistant | Done within what the backend supports | No clinic, stock or ambulance provider is connected. No live AI provider was tested |
 | 4 Admin platform | Done | English only. Two endpoints for outside systems have no screen on purpose: appointment provider response and the reported-stock feed |
 | 5 Android | Proof of concept | Device testing, server push, reminder calls. Expo stays until then |
-| 6 Backend hardening and infrastructure | Partly done | Monitoring and alerts, a real restore, a running ClamAV, first run of the new workflows |
+| 6 Backend hardening and infrastructure | Partly done | A monitoring host with alert rules (metrics are ready), tracing, the job queue in production, a real restore, a running ClamAV |
 | 7 Testing and release readiness | Partly done | Screen-reader pass, load test, penetration test, clinical and legal review |
 
 ## What the audit found

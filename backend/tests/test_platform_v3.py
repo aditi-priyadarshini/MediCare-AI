@@ -9,7 +9,7 @@ import pytest
 from app.admin.system import REMINDER_WORKER
 from app.core.scanning import ClamAvScanner, ScannerUnavailable
 from app.identity.models import User
-from app.scripts.run_worker import beat
+from app.jobs.reminders import beat
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
 EVIL = b"%PDF-EVIL"

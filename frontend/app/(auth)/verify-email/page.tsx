@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthHeading } from "@/components/auth/AuthHeading";
 import { Alert, Button, PageLoading, TextField } from "@/components/ui/primitives";
-import { ApiError, api, errorMessage } from "@/lib/api-client";
+import { api, errorMessage, hasCode } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { useCountdown } from "@/lib/hooks";
 import { isSixDigitCode } from "@/lib/validation";
@@ -53,7 +53,7 @@ export default function VerifyEmailPage() {
       setNotice("We’ve sent a new code. Earlier codes no longer work.");
       cooldown.restart(RESEND_SECONDS);
     } catch (err) {
-      if (err instanceof ApiError && err.code === "RESEND_COOLDOWN") cooldown.restart(RESEND_SECONDS);
+      if (hasCode(err, "RESEND_COOLDOWN")) cooldown.restart(RESEND_SECONDS);
       setError(errorMessage(err));
     }
   }

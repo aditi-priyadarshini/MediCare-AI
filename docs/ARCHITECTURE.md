@@ -259,6 +259,12 @@ The Android app packs a static export of the web app with Capacitor (decision an
 ### ADR-017: The API contract only grows
 Installed apps keep calling the API they were built for. `backend/tests/api_contract.json` records every operation, required input and response field; the test fails when one is removed, retyped or newly required.
 
+### ADR-018: One reminder round, two ways to start it
+Accepted (V3 phase 1). `app/jobs/reminders.py` holds the round. The plain loop (`run_worker`) runs it by default; with `QUEUE_REMINDERS=true` Celery beat does (`app/jobs/celery_app.py`) and the loop only waits. Both take the same PostgreSQL advisory lock and a round is idempotent, so switching either way cannot send a reminder twice. Rounds are not retried: the next one starts within a minute and repeats what was missed. Celery logs a job's exception text and traceback, which can quote patient data, so jobs raise `JobFailed` with the error type only. Exactly one process may run `--beat`. Consequence: jobs that carry work of their own (document reading, phase 3) still need retries, a dead-letter record and a job-status table; those come with the first such job, not before.
+
+### ADR-019: Metrics are pulled, private and free of identities
+Accepted (V3 phase 1). `GET /metrics` serves Prometheus text on the backend port only (the web proxy forwards nothing but `/api/v1`), and answers 404 until `METRICS_TOKEN` is set. Labels are route templates, status codes and provider names. Worker health comes from the heartbeat table at scrape time, so the workers need no port. Consequence: counts restart with the process and are per process; run one backend process per scrape target. Tracing (OpenTelemetry) and the alert rules themselves are still to do and need a chosen monitoring host.
+
 ## 12. Operational requirements
 
 - `/health/live` and `/health/ready` endpoints.

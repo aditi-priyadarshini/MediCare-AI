@@ -8,12 +8,14 @@ from sqlalchemy import text
 
 from app.api.deps import SAFE_METHODS
 from app.api.v1 import api_v1
-from app.assistant.provider import LLMProvider, build_provider
+from app.assistant.provider import FailoverProvider, LLMProvider, build_provider
 from app.core.config import Settings, get_settings
 from app.core.db import make_engine, make_sessionmaker
 from app.core.errors import error_body, install_error_handlers
 from app.core.features import CLIENT_UPGRADE_MESSAGE, client_too_old
 from app.core.logging import configure_logging, request_id_ctx
+from app.core.metrics import Metrics
+from app.core.metrics import router as metrics_router
 from app.core.ratelimit import build_limiter
 from app.core.scanning import FileScanner, build_scanner
 from app.discovery.providers import AppointmentProvider, UnsupportedAppointmentProvider
@@ -70,6 +72,7 @@ def create_app(
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessionmaker = make_sessionmaker(engine)
+    app.state.metrics = Metrics(app.state.sessionmaker)
     app.state.limiter = build_limiter(settings.redis_url)
     if settings.environment == "production" and not settings.redis_url:
         logging.getLogger("app.ratelimit").warning(
@@ -93,6 +96,8 @@ def create_app(
 
     # No model unless configured: the assistant then lists matching records itself.
     app.state.llm = llm or build_provider(settings)
+    if isinstance(app.state.llm, FailoverProvider):
+        app.state.llm.observer = app.state.metrics.ai
 
     # No clinic booking system is integrated: provider-mode requests fail with "call the clinic".
     app.state.appointments = appointments or UnsupportedAppointmentProvider()
@@ -113,6 +118,20 @@ def create_app(
         request.state.request_id = rid
         token = request_id_ctx.set(rid)
         started = time.perf_counter()
+
+        def finished(status: int) -> None:
+            seconds, route = time.perf_counter() - started, _route_template(request)
+            app.state.metrics.http(request.method, route, status, seconds)
+            log.info(
+                "request",
+                extra={
+                    "method": request.method,
+                    "path": route,
+                    "status": status,
+                    "duration_ms": round(seconds * 1000, 1),
+                },
+            )
+
         try:
             # Cookie-session CSRF defence in depth: reject cross-origin state changes outright.
             origin = request.headers.get("origin")
@@ -148,16 +167,13 @@ def create_app(
                 )
             if not request.url.path.startswith(("/docs", "/openapi")):
                 response.headers["Content-Security-Policy"] = API_CSP
-            log.info(
-                "request",
-                extra={
-                    "method": request.method,
-                    "path": _route_template(request),
-                    "status": response.status_code,
-                    "duration_ms": round((time.perf_counter() - started) * 1000, 1),
-                },
-            )
+            finished(response.status_code)
             return response
+        except Exception:
+            # The handler that turns this into a 500 runs outside this middleware. Without this
+            # line, crashes would be the one kind of answer missing from the log and the metrics.
+            finished(500)
+            raise
         finally:
             request_id_ctx.reset(token)
 
@@ -174,6 +190,7 @@ def create_app(
             return JSONResponse({"status": "unavailable"}, status_code=503)
         return {"status": "ok"}
 
+    app.include_router(metrics_router)
     app.include_router(api_v1)
     return app
 

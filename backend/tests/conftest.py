@@ -8,10 +8,12 @@ import re
 
 import pytest
 from alembic.config import Config
+from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from alembic import command
+from app.core import security
 from app.core.config import Settings
 from app.identity.providers import GoogleIdentity, MemoryEmailProvider
 from app.main import create_app
@@ -28,6 +30,12 @@ PASSWORD = "correct-horse-battery-staple"
 for _name in [n for n in os.environ if n.upper().endswith("_API_KEY")]:
     del os.environ[_name]
 
+# Real Argon2id, but with the smallest cost: tests sign in hundreds of times and production
+# strength would only make them slow. test_auth checks the production hasher separately.
+PRODUCTION_HASHER = security._hasher
+security._hasher = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+security.DUMMY_HASH = security._hasher.hash("not-a-real-password")
+
 
 @pytest.fixture(scope="session", autouse=True)
 def _migrated_database():
@@ -41,9 +49,12 @@ def _migrated_database():
 @pytest.fixture(autouse=True)
 def _clean_tables():
     engine = create_engine(TEST_DB_URL)
-    names = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    # DELETE, not TRUNCATE: with this many tables a TRUNCATE costs more than most tests. The
+    # replica role skips foreign keys and the append-only audit trigger, for this transaction only.
     with engine.begin() as conn:
-        conn.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+        conn.execute(text("SET LOCAL session_replication_role = replica"))
+        for table in Base.metadata.sorted_tables:
+            conn.execute(table.delete())
     engine.dispose()
     yield
 
