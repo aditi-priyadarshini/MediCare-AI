@@ -93,13 +93,15 @@ export function buildTimeline(
 }
 
 /* ------------------------------------------------------------------ labs */
+const testKey = (l: LabResult) => l.test_key ?? l.test_name.trim().toLowerCase();
+
 /** The newest active result of each test, newest first. */
 export function latestLabsByTest(labs: LabResult[], limit = 4): LabResult[] {
   const seen = new Set<string>();
   const out: LabResult[] = [];
   const sorted = labs.filter((l) => l.status === "active").sort((a, b) => ms(b.observed_on) - ms(a.observed_on));
   for (const l of sorted) {
-    const key = l.test_name.trim().toLowerCase();
+    const key = testKey(l);
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(l);
@@ -116,7 +118,7 @@ export function trendCandidate(labs: LabResult[]): string | null {
   const groups = new Map<string, { name: string; n: number; latest: number }>();
   for (const l of labs) {
     if (l.status !== "active" || l.value_numeric === null) continue;
-    const key = `${l.test_name.trim().toLowerCase()}|${(l.unit ?? "").trim().toLowerCase()}`;
+    const key = `${testKey(l)}|${(l.unit ?? "").trim().toLowerCase()}`;
     const g = groups.get(key) ?? { name: l.test_name, n: 0, latest: 0 };
     g.n += 1;
     g.latest = Math.max(g.latest, ms(l.observed_on));

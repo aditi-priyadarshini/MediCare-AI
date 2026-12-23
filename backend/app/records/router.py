@@ -19,6 +19,7 @@ from app.core.storage import (
     sniff_content_type,
 )
 from app.records import service as svc
+from app.records.lab_tests import is_test, known_test, test_key
 from app.records.models import HealthRecord, LabResult
 from app.records.schemas import (
     FileHashIn,
@@ -34,7 +35,7 @@ from app.records.schemas import (
     RecordType,
     TrendPoint,
 )
-from app.records.units import convert, norm_unit
+from app.records.units import convert, loinc, norm_unit
 
 router = APIRouter(tags=["records"])
 
@@ -292,7 +293,7 @@ def list_labs(
     if not include_archived:
         filters.append(LabResult.status == "active")
     if test_name:
-        filters.append(func.lower(LabResult.test_name) == " ".join(test_name.split()).lower())
+        filters.append(is_test(LabResult.test_name, test_name))
     if record_id:
         filters.append(LabResult.record_id == record_id)
     return _page(
@@ -307,7 +308,7 @@ def list_labs(
 
 @router.get("/labs/tests", response_model=list[LabTestSummary])
 def lab_tests(user: CurrentUser, db: DbDep):
-    """One row per distinct test (case-insensitive) with its most recent result."""
+    """One row per test, whatever its spelling, with its most recent result."""
     rows = db.scalars(
         select(LabResult)
         .where(LabResult.patient_user_id == user.id, LabResult.status == "active")
@@ -315,13 +316,16 @@ def lab_tests(user: CurrentUser, db: DbDep):
     ).all()
     groups: dict[str, list[LabResult]] = {}
     for r in rows:
-        groups.setdefault(r.test_name.casefold(), []).append(r)
+        groups.setdefault(test_key(r.test_name), []).append(r)
     out = []
     for items in groups.values():
         latest = items[0]
         out.append(
             LabTestSummary(
                 test_name=latest.test_name,
+                also_called=sorted({r.test_name for r in items} - {latest.test_name}),
+                known_test=known_test(latest.test_name) is not None,
+                loinc_code=loinc(latest.test_name, latest.unit),
                 count=len(items),
                 latest_observed_on=latest.observed_on,
                 latest_value_numeric=latest.value_numeric,
@@ -341,14 +345,13 @@ def lab_trend(
     test_name: Annotated[str, Query(min_length=1, max_length=120)],
 ):
     """Numeric results for one test over time, oldest first, all in the newest result's unit."""
-    wanted = " ".join(test_name.split()).lower()
     rows = db.scalars(
         select(LabResult)
         .where(
             LabResult.patient_user_id == user.id,
             LabResult.status == "active",
             LabResult.value_numeric.is_not(None),
-            func.lower(LabResult.test_name) == wanted,
+            is_test(LabResult.test_name, test_name),
         )
         .order_by(LabResult.observed_on.desc(), LabResult.created_at.desc())
         .limit(TREND_LIMIT)

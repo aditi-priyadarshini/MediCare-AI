@@ -405,3 +405,11 @@ A patient lets one named person see chosen parts of their information and, if th
 - A converted point also has `original_value` and `original_unit`. Nothing converted is stored, and `flag` still refers to the range on its own report.
 - Results whose unit cannot be compared are left out and counted in `excluded`. A missing unit only matches a missing unit.
 - The assistant recognises units that mean the same, but still converts nothing.
+
+## 28. Names and codes of lab tests
+
+- `GET /labs/tests`, `/labs/trend` and `/labs?test_name=` treat the usual names of one test as one: `Hb`, `Hgb` and `Haemoglobin`. The list is in `app/records/lab_tests.py`. Fasting, random and unspecified glucose stay apart, and so does anything from urine.
+- `LabTestSummary` has `also_called` (other spellings found), `known_test` (`false`: compared by name and unit only) and `loinc_code`. Each result has `test_key`, equal for results of the same test, and `loinc_code`.
+- `loinc_code` is a suggestion from the name and the unit; a report may mean another specimen or method. It is worked out when needed and not stored, unlike spec 05 §15.5, so that it cannot go stale after a correction. A column follows once a source delivers codes itself.
+- The assistant still groups by the written name.
+- LOINC (https://loinc.org) is copyright Regenstrief Institute, Inc. and available at no cost under the license at https://loinc.org/license.

@@ -17,6 +17,7 @@ from app.core.features import require_feature
 from app.medications import service as medicines
 from app.medications.models import DoseLog, Medication
 from app.patients.models import PatientAllergy, PatientCondition, PatientProfile
+from app.records.lab_tests import test_key
 from app.records.models import HealthRecord, LabResult
 from app.records.units import norm_unit
 
@@ -92,7 +93,7 @@ def _latest_labs(rows: list[LabResult], first: date) -> list[PrepLab]:
     """The newest result of each test: those in the period, and older ones outside their range."""
     tests: dict[str, list[LabResult]] = defaultdict(list)
     for r in rows:  # newest first
-        tests[" ".join(r.test_name.split()).casefold()].append(r)
+        tests[test_key(r.test_name)].append(r)
     out = []
     for results in tests.values():
         new = results[0]

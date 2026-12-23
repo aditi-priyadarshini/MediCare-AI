@@ -97,6 +97,8 @@ export function LabsSection() {
   }
 
   const trend = detail.data?.trend ?? null;
+  const isNamed = (t: LabTestSummary, n: string | null) => t.test_name === n || Boolean(n && t.also_called?.includes(n));
+  const test = tests.data?.find((t) => isNamed(t, name));
 
   return (
     <div className="space-y-6">
@@ -227,7 +229,7 @@ export function LabsSection() {
               )}
               {(() => {
                 const q = filter.trim().toLowerCase();
-                const shown = q ? tests.data.filter((t) => t.test_name.toLowerCase().includes(q)) : tests.data;
+                const shown = q ? tests.data.filter((t) => [t.test_name, ...(t.also_called ?? [])].some((n) => n.toLowerCase().includes(q))) : tests.data;
                 return (
                   <ul
                     aria-label="Tests"
@@ -236,7 +238,7 @@ export function LabsSection() {
                   >
                     {shown.length === 0 && <li className="p-3 text-sm text-ink-soft">No tests match “{filter}”.</li>}
                     {shown.map((t) => {
-                      const active = t.test_name === name;
+                      const active = isNamed(t, name);
                       return (
                         <li key={t.test_name}>
                           <button
@@ -268,7 +270,16 @@ export function LabsSection() {
                 <Skeleton className="h-48 w-full" />
               ) : detail.data ? (
                 <>
-                  <h3 className="text-h3 text-navy-900">{name}</h3>
+                  <div>
+                    <h3 className="text-h3 text-navy-900">{test?.test_name ?? name}</h3>
+                    {test?.also_called && test.also_called.length > 0 && (
+                      <p className="break-words text-sm text-ink-soft">Also saved as {test.also_called.join(", ")}. These count as the same test.</p>
+                    )}
+                    {test?.known_test === false && test.count > 1 && (
+                      <p className="text-sm text-ink-soft">Compared by name and unit only.</p>
+                    )}
+                    {test?.loinc_code && <p className="text-xs text-ink-soft">Likely LOINC code, from the name and unit: {test.loinc_code}</p>}
+                  </div>
                   {trend && trend.points.length >= 2 ? (
                     <TrendChart trend={trend} />
                   ) : trend ? (

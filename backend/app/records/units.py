@@ -11,6 +11,8 @@ ngsp.org "IFCC Standardization of HbA1c" (NGSP = 0.09148 * IFCC + 2.152).
 import re
 from decimal import Decimal
 
+from app.records.lab_tests import TESTS, known_test
+
 _CHARS = str.maketrans({"³": "3", "⁶": "6", "⁹": "9", "¹": "1", "²": "2", "×": "x", "μ": "u"})
 _SAME = {
     "gm/dl": "g/dl",
@@ -42,24 +44,13 @@ _SCALE = {
     "lakh/ul": ("count", Decimal(100000)),
     "10*6/ul": ("count", Decimal(1000000)),
 }
-# Grams per mole. Only names that can mean nothing else.
-_GLUCOSE, _CHOLESTEROL = Decimal("180.156"), Decimal("386.65")
+# Grams per mole, by lab_tests key.
 _MOLAR_MASS = {
-    **dict.fromkeys(
-        ("glucose", "blood glucose", "fasting glucose", "fasting blood glucose", "random glucose",
-         "glucose fasting", "glucose random", "blood sugar", "fasting blood sugar"),
-        _GLUCOSE,
-    ),
-    **dict.fromkeys(
-        ("cholesterol", "total cholesterol", "hdl", "hdl cholesterol", "ldl", "ldl cholesterol"),
-        _CHOLESTEROL,
-    ),
+    **dict.fromkeys(("glucose", "glucose_random", "glucose_fasting"), Decimal("180.156")),
+    **dict.fromkeys(("cholesterol", "hdl", "ldl"), Decimal("386.65")),
     "triglycerides": Decimal("885.4"),
     "creatinine": Decimal("113.12"),
-    "serum creatinine": Decimal("113.12"),
-}  # fmt: skip
-_HBA1C = {"hba1c", "a1c", "hemoglobin a1c", "haemoglobin a1c", "glycated hemoglobin",
-          "glycated haemoglobin"}  # fmt: skip
+}
 
 
 def norm_unit(unit: str | None) -> str:
@@ -70,8 +61,17 @@ def norm_unit(unit: str | None) -> str:
     return _SAME.get(u, u)
 
 
-def _norm_test(name: str) -> str:
-    return " ".join(re.sub(r"[^a-z0-9]+", " ", name.casefold()).split())
+def unit_kind(unit: str | None) -> str:
+    u = norm_unit(unit)
+    if u in ("miu/l", "mu/l", "uu/ml"):  # the same size as uIU/mL
+        return "uiu/ml"
+    return _SCALE[u][0] if u in _SCALE else u
+
+
+def loinc(test_name: str, unit: str | None) -> str | None:
+    """The likely LOINC code. Without a fitting unit there is none: the unit is part of a code."""
+    key = known_test(test_name)
+    return TESTS[key].codes.get(unit_kind(unit)) if key else None
 
 
 def _three_digits(value: Decimal) -> Decimal:
@@ -83,7 +83,7 @@ def convert(test_name: str, value, unit: str | None, to: str | None) -> Decimal 
     value, a, b = Decimal(str(value)), norm_unit(unit), norm_unit(to)
     if a == b:
         return value
-    if _norm_test(test_name) in _HBA1C and {a, b} == {"%", "mmol/mol"}:
+    if known_test(test_name) == "hba1c" and {a, b} == {"%", "mmol/mol"}:
         if a == "%":
             return _three_digits((value - Decimal("2.152")) / Decimal("0.09148"))
         return _three_digits(value * Decimal("0.09148") + Decimal("2.152"))
@@ -92,7 +92,7 @@ def convert(test_name: str, value, unit: str | None, to: str | None) -> Decimal 
     (kind_a, size_a), (kind_b, size_b) = _SCALE[a], _SCALE[b]
     if kind_a == kind_b:
         return value * size_a / size_b
-    grams = _MOLAR_MASS.get(_norm_test(test_name))
+    grams = _MOLAR_MASS.get(known_test(test_name) or "")
     if grams is None or "count" in (kind_a, kind_b):
         return None
     # g/L and mmol/L differ by grams per mole / 1000.

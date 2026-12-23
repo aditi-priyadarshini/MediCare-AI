@@ -2,7 +2,10 @@ import uuid
 from datetime import date, datetime, timedelta
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
+
+from app.records.lab_tests import test_key
+from app.records.units import loinc
 
 RecordType = Literal[
     "lab_report",
@@ -164,9 +167,24 @@ class LabOut(BaseModel):
     status: RecordStatus
     verification_status: str
 
+    @computed_field
+    @property
+    def test_key(self) -> str:
+        """Equal for results of the same test, however it was spelled."""
+        return test_key(self.test_name)
+
+    @computed_field
+    @property
+    def loinc_code(self) -> str | None:
+        """Suggested from the name and the unit; not taken from the report."""
+        return loinc(self.test_name, self.unit)
+
 
 class LabTestSummary(BaseModel):
     test_name: str
+    also_called: list[str]  # other spellings among these results
+    known_test: bool  # False: compared by name and unit only
+    loinc_code: str | None  # suggested for the latest result
     count: int
     latest_observed_on: date
     latest_value_numeric: float | None
