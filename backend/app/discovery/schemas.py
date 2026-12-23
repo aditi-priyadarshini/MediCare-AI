@@ -241,6 +241,7 @@ class VisitIn(BaseModel):
 class NoteIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     note: str = Field(max_length=4000)
+    remind_on: date | None = None
 
     @field_validator("note")
     @classmethod
@@ -249,11 +250,20 @@ class NoteIn(BaseModel):
             raise ValueError("Write something first.")
         return v
 
+    @field_validator("remind_on")
+    @classmethod
+    def _ahead(cls, v: date | None) -> date | None:
+        today = datetime.now(UTC).date()
+        if v is not None and not today <= v <= today + timedelta(days=730):
+            raise ValueError("Choose a day within the next two years.")
+        return v
+
 
 class NoteOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     note: str
+    remind_on: date | None
     created_at: datetime
 
 

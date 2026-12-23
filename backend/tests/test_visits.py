@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import select, text
@@ -10,6 +11,8 @@ from sqlalchemy.exc import IntegrityError
 from app.audit.models import AuditLog
 from app.discovery.providers import ProviderUnavailable
 from app.main import create_app
+from app.medications import worker
+from app.medications.models import Notification
 from tests.test_discovery import admin, book, tomorrow, world  # noqa: F401
 
 
@@ -140,3 +143,41 @@ def test_notes_are_private_and_not_in_the_audit_log(alice, bob, world, db):  # n
     rows = db.scalars(select(AuditLog).where(AuditLog.action.like("appointment.note%"))).all()
     assert {r.action for r in rows} == {"appointment.note_add", "appointment.note_delete"}
     assert "March" not in str([r.event_metadata for r in rows])
+
+
+def local(day: str, hour: int) -> datetime:
+    return datetime.fromisoformat(f"{day}T{hour:02d}:00").replace(tzinfo=ZoneInfo("Asia/Kolkata"))
+
+
+def reminders(actor, db, when, outbox, settings) -> list[dict]:
+    worker.tick(db, when, outbox, settings)
+    rows = db.scalars(select(Notification).where(Notification.kind == "appointment")).all()
+    return [{"title": r.title, "body": r.body, "due": r.due_at} for r in rows]
+
+
+def test_the_morning_before(alice, world, db, outbox, settings):  # noqa: F811
+    book(alice, world["doctor"]("Dr Amy"), preferred_date=tomorrow(5))
+    gone = book(alice, world["doctor"]("Dr Bo"), preferred_date=tomorrow(5)).json()
+    alice.post(f"/appointments/{gone['id']}/cancel")
+    assert reminders(alice, db, local(tomorrow(4), 8), outbox, settings) == []
+    got = reminders(alice, db, local(tomorrow(4), 9), outbox, settings)
+    assert [r["title"] for r in got] == ["Tomorrow: Dr Amy"] and "NOT sent" in got[0]["body"]
+    assert len(reminders(alice, db, local(tomorrow(4), 12), outbox, settings)) == 1
+
+
+def test_no_late_reminder(alice, world, db, outbox, settings):  # noqa: F811
+    book(alice, world["doctor"]("Dr Amy"), preferred_date=tomorrow(5))
+    off = settings.model_copy(update={"feature_visits": False})
+    assert reminders(alice, db, local(tomorrow(4), 10), outbox, off) == []
+    assert reminders(alice, db, local(tomorrow(5), 10), outbox, settings) == []
+
+
+def test_a_note_can_remind_without_repeating_itself(alice, world, db, outbox, settings):  # noqa: F811
+    url = f"/appointments/{book(alice, world['doctor']('Dr Amy')).json()['id']}/notes"
+    assert alice.post(url, json={"note": "x", "remind_on": today(-2)}).status_code == 422
+    kept = alice.post(url, json={"note": "Secret scan", "remind_on": tomorrow(30)}).json()
+    dropped = alice.post(url, json={"note": "Other", "remind_on": tomorrow(30)}).json()
+    assert kept["remind_on"] == tomorrow(30)
+    alice.delete(f"{url}/{dropped['id']}")
+    got = reminders(alice, db, local(tomorrow(30), 9), outbox, settings)
+    assert [r["title"] for r in got] == ["Reminder: Dr Amy"] and "scan" not in got[0]["body"]

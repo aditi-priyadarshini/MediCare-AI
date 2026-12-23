@@ -100,7 +100,11 @@ def add_note(
     if count >= MAX_NOTES:
         raise AppError(409, "NOTE_LIMIT", "Delete an older note before adding another.")
     note = AppointmentNote(
-        id=uuid.uuid4(), appointment_id=appt.id, patient_user_id=user.id, note=body.note
+        id=uuid.uuid4(),
+        appointment_id=appt.id,
+        patient_user_id=user.id,
+        note=body.note,
+        remind_on=body.remind_on,
     )
     db.add(note)
     _audit_note(db, "appointment.note_add", request, user, appt)

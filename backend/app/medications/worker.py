@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from app.calls import worker as call_worker
 from app.calls.push import PushProvider
 from app.core.config import Settings
+from app.discovery.reminders import appointment_reminders
 from app.identity.models import User
 from app.identity.providers import EmailProvider
 from app.medications import service as svc
@@ -182,7 +183,7 @@ def send_emails(db: Session, now: datetime, email: EmailProvider, settings: Sett
         body = (
             f"You have {count} new reminder{'s' if count != 1 else ''} in MediCare AI.\n\n"
             f"Sign in to see {'them' if count != 1 else 'it'}: "
-            f"{settings.frontend_base_url}/medications\n\n"
+            f"{settings.frontend_base_url}/notifications\n\n"
             "You are receiving this because you turned on reminder emails. "
             "You can turn them off in your account settings."
         )
@@ -209,6 +210,8 @@ def tick(
     stats.notifications_created = create_dose_notifications(db, now) + create_alert_notifications(
         db, now
     )
+    if settings.feature_visits:
+        stats.notifications_created += _insert_notifications(db, appointment_reminders(db, now))
     stats.delivered = deliver(db, now)
     db.flush()
     stats.emails_sent = send_emails(db, now, email, settings)

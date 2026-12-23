@@ -297,6 +297,7 @@ class AppointmentNote(Base):
         ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     note: Mapped[str] = mapped_column(Text, nullable=False)
+    remind_on: Mapped[date | None] = mapped_column(Date, index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

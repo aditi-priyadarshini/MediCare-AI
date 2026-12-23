@@ -451,7 +451,8 @@
   "response": {
    "[].created_at": "string",
    "[].id": "string",
-   "[].note": "string"
+   "[].note": "string",
+   "[].remind_on": "null|string"
   }
  },
  "GET /api/v1/assistant/messages/{message_id}/evidence": {
@@ -2645,7 +2646,8 @@
   "response": {
    "created_at": "string",
    "id": "string",
-   "note": "string"
+   "note": "string",
+   "remind_on": "null|string"
   }
  },
  "POST /api/v1/appointments/{appointment_id}/reschedule": {
