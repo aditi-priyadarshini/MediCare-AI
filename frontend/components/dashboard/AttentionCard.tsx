@@ -67,14 +67,14 @@ export function AttentionCard() {
           {(alerts.data ?? []).map((a) => {
             const k = KIND[a.kind];
             return (
-              <li key={`${a.kind}-${a.supply_id ?? a.medication_id}`} className="rounded-lg border border-line p-3">
+              <li key={`${a.kind}-${a.supply_id ?? a.medication_id}`} className="rounded-lg bg-sunken p-3.5">
                 <StatusBadge tone={k.tone}>{t(k.key)}</StatusBadge>
                 <p className="mt-1.5 text-sm text-ink">{alertText(a)}</p>
               </li>
             );
           })}
           {unread.map((n) => (
-            <li key={n.id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-line p-3">
+            <li key={n.id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-sunken p-3.5">
               <div className="min-w-0">
                 <StatusBadge tone="info" icon={BellRing}>
                   {t("dash.attn.reminder")}

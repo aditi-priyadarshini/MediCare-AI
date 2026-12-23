@@ -92,7 +92,7 @@ export function DosesCard({ list, meds, onChange }: { list: AsyncState<Page<Dose
 
   return (
     <Card aria-labelledby="doses-heading">
-      <h2 id="doses-heading" className="mb-1 flex items-center gap-2 font-semibold text-navy-900">
+      <h2 id="doses-heading" className="mb-1 flex items-center gap-2 text-h3 text-navy-900">
         <Clock className="h-5 w-5 text-ink-soft" aria-hidden /> Your doses
       </h2>
       <p className="mb-4 text-sm text-ink-soft">
@@ -123,8 +123,8 @@ export function DosesCard({ list, meds, onChange }: { list: AsyncState<Page<Dose
                   const style = STATE_STYLE[state];
                   const busy = busyId === d.id;
                   return (
-                    <li key={d.id} className="relative flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line p-3">
-                      <span aria-hidden className="absolute -left-[1.4rem] top-5 h-3 w-3 rounded-full border-2 border-surface bg-teal-700" />
+                    <li key={d.id} className="relative flex flex-wrap items-center justify-between gap-3 rounded-lg bg-sunken p-3 pl-4">
+                      <span aria-hidden className="absolute -left-[1.44rem] top-5 h-3 w-3 rounded-full border-2 border-surface bg-teal-700" />
                       <div className="min-w-0">
                         <p className="font-medium text-ink">
                           <span className="tnum">{formatInstant(doseWhen(d), tz)}</span>
@@ -145,7 +145,7 @@ export function DosesCard({ list, meds, onChange }: { list: AsyncState<Page<Dose
                       <div className="flex flex-wrap gap-2">
                         {d.status === "pending" && (
                           <>
-                            <Button loading={busy} onClick={() => void act(d.id, "take", {})} aria-label={`Mark ${d.medication_name} as taken`}>
+                            <Button variant={state === "upcoming" ? "secondary" : "primary"} loading={busy} onClick={() => void act(d.id, "take", {})} aria-label={`Mark ${d.medication_name} as taken`}>
                               <Check className="h-4 w-4" aria-hidden /> Taken
                             </Button>
                             <Button variant="secondary" disabled={busy} onClick={() => void act(d.id, "skip", {})} aria-label={`Skip ${d.medication_name}`}>

@@ -1,11 +1,13 @@
 /**
  * Thin fetch wrapper for the MediCare API.
  *
- * - Same-origin (`/api/v1`, proxied by Next) so the HttpOnly session cookie is first-party.
+ * - Same-origin (`/api/v1`, proxied by Next) so the HttpOnly session cookie is first-party. The
+ *   Android build calls the server address instead, through the phone's own HTTP client.
  * - Sends the session-bound CSRF token on state-changing requests and retries once if the
  *   server says it is stale (e.g. after session rotation in another tab).
  * - Never logs request or response bodies.
  */
+import { apiUrl, CHANGED_EVENT, CLIENT_HEADERS, IS_NATIVE, UPGRADE_EVENT } from "./platform";
 import type { AuthState } from "./types";
 
 export interface FieldIssue {
@@ -32,8 +34,6 @@ export const setCsrfToken = (token: string | null) => {
 };
 export const getCsrfToken = () => csrfToken;
 
-const BASE = "/api/v1";
-
 interface Options {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
@@ -59,16 +59,16 @@ async function toError(res: Response): Promise<ApiError> {
 }
 
 function send(path: string, { method = "GET", body, signal }: Options): Promise<Response> {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...CLIENT_HEADERS };
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   // FormData: the browser sets the multipart boundary itself.
   if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
-  return fetch(`${BASE}${path}`, {
+  return fetch(apiUrl(path), {
     method,
     headers,
     body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
-    credentials: "same-origin",
+    credentials: IS_NATIVE ? "include" : "same-origin",
     cache: "no-store",
     signal,
   });
@@ -86,7 +86,9 @@ export async function api<T = void>(path: string, options: Options = {}): Promis
       }
     }
   }
+  if (IS_NATIVE && res.status === 426) window.dispatchEvent(new Event(UPGRADE_EVENT));
   if (!res.ok) throw await toError(res);
+  if (IS_NATIVE && (options.method ?? "GET") !== "GET") window.dispatchEvent(new Event(CHANGED_EVENT));
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }

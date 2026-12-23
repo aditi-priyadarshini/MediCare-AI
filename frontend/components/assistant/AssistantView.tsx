@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MessagesSquare, ShieldAlert, SlidersHorizontal, Trash2 } from "lucide-react";
+import { MessagesSquare, ShieldAlert, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Composer } from "@/components/assistant/Composer";
 import { ContextPanel } from "@/components/assistant/ContextControls";
@@ -12,7 +12,7 @@ import { Drawer } from "@/components/ui/Drawer";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Alert, Button, Card, EmptyState, PageLoading } from "@/components/ui/primitives";
 import { api, errorMessage } from "@/lib/api-client";
-import { assistantErrorKey } from "@/lib/assistant";
+import { assistantErrorKey, SUGGESTED_PROMPTS, SUGGESTED_PROMPTS_OPEN } from "@/lib/assistant";
 import { cn } from "@/lib/cn";
 import { useExperience } from "@/lib/experience";
 import { useAsync, useMediaQuery } from "@/lib/hooks";
@@ -201,6 +201,8 @@ export function AssistantView() {
 
   const openMode = status.data?.open_mode === true;
   const list = sessions.data?.items ?? [];
+  // Before the first chat the column would only repeat the "New chat" button.
+  const showChats = isLg && (list.length > 0 || detail !== null);
   const consent = detail?.consent_granted ?? status.data?.consent_granted ?? false;
   const showPanel = isXl && panelOpen && detail !== null && !openMode;
   const controls = detail && {
@@ -232,11 +234,11 @@ export function AssistantView() {
     <div
       className={cn(
         "grid gap-4",
-        isLg && !showPanel && "grid-cols-[15rem_minmax(0,1fr)]",
-        isLg && showPanel && "grid-cols-[15rem_minmax(0,1fr)_20rem]",
+        showChats && !showPanel && "grid-cols-[15rem_minmax(0,1fr)]",
+        showChats && showPanel && "grid-cols-[15rem_minmax(0,1fr)_20rem]",
       )}
     >
-      {isLg && <aside aria-label={t("assistant.chats")}>{chats}</aside>}
+      {showChats && <aside aria-label={t("assistant.chats")}>{chats}</aside>}
 
       <div className="min-w-0 space-y-4">
         {status.data?.mode === "evidence_only" && (
@@ -260,10 +262,26 @@ export function AssistantView() {
 
         {!detail ? (
           <>
-            <EmptyState
-              title={t("assistant.empty.title")}
-              action={
-                <div className="flex flex-wrap justify-center gap-2">
+            <section aria-labelledby="ask-first" className="rounded-card bg-lavender-100 p-6 sm:p-10">
+              <Sparkles className="h-7 w-7 text-lavender-700" aria-hidden />
+              <h2 id="ask-first" className="mt-4 text-h1 text-navy-900">{t("assistant.empty.title")}</h2>
+              <p className="mt-2 max-w-[60ch] text-base text-ink">{openMode ? t("assistant.empty.bodyOpen") : t("assistant.empty.body")}</p>
+              <p className="mt-6 text-sm font-semibold text-ink" id="first-prompts">{t("assistant.prompts.title")}</p>
+              <ul aria-labelledby="first-prompts" className="mt-2 grid gap-2 sm:grid-cols-2">
+                {(openMode ? SUGGESTED_PROMPTS_OPEN : SUGGESTED_PROMPTS).slice(0, easy ? 2 : 4).map((k) => (
+                  <li key={k}>
+                    <button
+                      type="button"
+                      disabled={busy !== null}
+                      onClick={() => void create().then(() => setQuestion(t(k)))}
+                      className="flex min-h-[52px] w-full items-center rounded-lg bg-surface px-4 py-2 text-left text-sm font-medium text-ink shadow-1 hover:shadow-2 disabled:opacity-60"
+                    >
+                      {t(k)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-6 flex flex-wrap gap-2">
                   <Button onClick={() => void create()} loading={busy === "create"} disabled={busy !== null}>
                     {t("assistant.newChat")}
                   </Button>
@@ -272,11 +290,8 @@ export function AssistantView() {
                       <MessagesSquare className="h-4 w-4" aria-hidden /> {t("assistant.chats.open")}
                     </Button>
                   )}
-                </div>
-              }
-            >
-              {openMode ? t("assistant.empty.bodyOpen") : t("assistant.empty.body")}
-            </EmptyState>
+              </div>
+            </section>
             <SafetyNotice open={openMode} />
           </>
         ) : (

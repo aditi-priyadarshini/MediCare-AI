@@ -77,6 +77,9 @@ beforeEach(() => {
     if (p.startsWith("/notifications/unread-count")) return { count: notes.filter((n) => !n.read_at).length };
     if (p.startsWith("/notifications?")) return { items: notes, total: notes.length, limit: 20, offset: 0 };
     if (p === "/notifications/read-all") { notes = notes.map((n) => ({ ...n, read_at: "x" })); return; }
+    if (p === "/security/mfa") return { enabled: false, enabled_at: null, recovery_codes_left: 0, available: true, required: false };
+    if (p === "/security/sessions") return [];
+    if (p === "/consents") return [];
     if (p.endsWith("/read") && o?.method === "POST") { notes = notes.map((n) => ({ ...n, read_at: "x" })); return; }
     return undefined;
   });

@@ -270,3 +270,18 @@ the `reminder_call` consent.
 | WS | `/calls/{id}/ws?ticket=` | Signalling. Client sends `{type:"offer", sdp}` (all ICE candidates gathered); server replies `{type:"answer", sdp}`, may send `{type:"info"\|"error", code}`; either side may send `{type:"bye"}`. Close code 4401 for a bad or premature ticket. |
 
 A dose is marked taken only by the existing `POST /doses/{id}/take`.
+
+## 15. Security centre and system status (V3)
+
+| Method and path | Purpose |
+|---|---|
+| `GET /security/sessions` | Where this account is signed in; the current session is marked |
+| `DELETE /security/sessions/{id}`, `POST /security/sessions/revoke-others` | End one session, or all except this one |
+| `POST /security/password` | Change the password; ends all other sessions |
+| `GET /security/mfa`, `POST /security/mfa/{setup,verify,disable,recovery-codes}` | Two-factor sign-in |
+| `GET /security/activity` | Recent security events of this account |
+| `GET /admin/system` | Component checks, settings (never secrets) and feature flags; administrators only |
+
+`POST /auth/login` accepts an optional `mfa_code`. With two-factor sign-in on, it answers `401 MFA_REQUIRED` without a code and `401 MFA_INVALID` with a wrong one.
+
+Every version the Android app was built for keeps working: see `backend/tests/api_contract.json` and ADR-017. The app sends `X-Client-Platform` and `X-Client-Version`; versions below `ANDROID_MIN_VERSION` get `426 CLIENT_UPGRADE_REQUIRED`.

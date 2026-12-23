@@ -136,7 +136,7 @@ export function DoctorFinder() {
                 )}
                 <PlaceActions phone={d.phone} latitude={d.latitude} longitude={d.longitude} distanceKm={d.distance_km} />
                 <p className="text-sm text-ink-soft">{d.appointment_note}</p>
-                <LinkButton href={`/care/book/${d.id}`} variant="secondary">
+                <LinkButton href={`/care/book?doctor=${d.id}`} variant="secondary">
                   Request an appointment
                 </LinkButton>
                 <SourceLine source={d.source} freshness={d.freshness} />

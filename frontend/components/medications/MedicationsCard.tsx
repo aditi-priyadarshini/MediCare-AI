@@ -144,7 +144,7 @@ export function MedicationsCard({
 
   return (
     <Card aria-labelledby="your-medications">
-      <h2 id="your-medications" className="mb-4 text-h3 font-semibold text-navy-900">
+      <h2 id="your-medications" className="mb-4 text-h3 text-navy-900">
         Your medicines
       </h2>
       {meds.error && !meds.data ? (

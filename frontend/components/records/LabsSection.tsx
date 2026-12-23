@@ -1,6 +1,6 @@
 "use client";
 
-import { FlaskConical, Plus, ScanLine, Search } from "lucide-react";
+import { FlaskConical, Plus, ScanLine, Search, Info } from "lucide-react";
 import { useState } from "react";
 import { LabForm } from "@/components/records/LabForm";
 import { LabImport } from "@/components/records/LabImport";
@@ -10,7 +10,9 @@ import { TrendChart } from "@/components/records/TrendChart";
 import { ConfirmationDialog } from "@/components/ui/Dialog";
 import { Drawer } from "@/components/ui/Drawer";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/Toast";
+import { useT } from "@/lib/i18n";
 import { Alert, Button, Card, EmptyState, Skeleton } from "@/components/ui/primitives";
 import { api, errorMessage } from "@/lib/api-client";
 import { TABLE_QUERY, useAsync, useMediaQuery } from "@/lib/hooks";
@@ -34,6 +36,7 @@ function ResultList({ items, showTest, onEdit, onRemove }: { items: LabResult[];
 }
 
 export function LabsSection() {
+  const { t } = useT();
   const { show } = useToast();
   const tests = useAsync(() => api<LabTestSummary[]>("/labs/tests"), []);
   const [view, setView] = useState<View>("test");
@@ -88,12 +91,11 @@ export function LabsSection() {
 
   return (
     <div className="space-y-6">
-      <Alert tone="info" title="How to read this page">
-        Results are compared only with the range printed on your own lab report. MediCare AI does not
-        interpret results or tell you whether a value is healthy. Talk to your doctor about what yours mean.
-      </Alert>
-
-      <div className="flex flex-wrap justify-end gap-2">
+      <PageHeader
+        className="mb-0 lg:mb-0"
+        title={t("nav.labResults")}
+        description="Track a test over time, using the ranges printed on your own reports."
+        actions={<>
         {canScan.data?.available && (
           <Button variant="secondary" onClick={() => setScanning(true)}>
             <ScanLine className="h-4 w-4" aria-hidden /> Scan a report
@@ -102,7 +104,13 @@ export function LabsSection() {
         <Button onClick={() => setAdding(true)}>
           <Plus className="h-4 w-4" aria-hidden /> Add result
         </Button>
-      </div>
+        </>}
+      />
+      <p className="flex max-w-[75ch] gap-2 text-sm text-ink-soft">
+        <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+        Results are compared only with the range printed on your own lab report. MediCare AI does not interpret results or
+        tell you whether a value is healthy. Talk to your doctor about what yours mean.
+      </p>
 
       <Drawer
         open={scanning}
@@ -149,7 +157,7 @@ export function LabsSection() {
 
       <Card aria-labelledby="your-labs">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="your-labs" className="text-h3 font-semibold text-navy-900">
+          <h2 id="your-labs" className="text-h3 text-navy-900">
             Your tests
           </h2>
           <div role="group" aria-label="View" className="inline-flex rounded-lg border border-line p-0.5">
@@ -193,7 +201,7 @@ export function LabsSection() {
             </>
           ) : null
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[280px_1fr] lg:gap-6">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] lg:gap-6">
             <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
               {tests.data.length > 6 && (
                 <div className="relative mb-2">
@@ -251,7 +259,7 @@ export function LabsSection() {
                 <Skeleton className="h-48 w-full" />
               ) : detail.data ? (
                 <>
-                  <h3 className="text-h3 font-semibold text-navy-900">{name}</h3>
+                  <h3 className="text-h3 text-navy-900">{name}</h3>
                   {chartable ? (
                     <TrendChart trend={comparable.trend} />
                   ) : hasNumeric ? (

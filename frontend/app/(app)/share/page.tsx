@@ -20,9 +20,9 @@ export default function SharePage() {
           </LinkButton>
         }
       />
-      <details className="rounded-card border border-info-700/30 bg-info-100 p-4 text-sm">
-        <summary className="min-h-[44px] cursor-pointer font-semibold text-info-700">How sharing works</summary>
-        <p className="mt-1 text-ink">
+      <details className="rounded-card border border-line bg-surface px-4 text-sm shadow-1 sm:px-6">
+        <summary className="flex min-h-[48px] cursor-pointer items-center font-semibold text-teal-700">How sharing works</summary>
+        <p className="max-w-[75ch] pb-4 text-ink">
           You choose exactly what is shown and for how long. The person gets a link and must also enter a one-time code emailed to
           the address you give. You can see every time it was opened and withdraw access whenever you like. Attached documents and
           your private notes are never shared.

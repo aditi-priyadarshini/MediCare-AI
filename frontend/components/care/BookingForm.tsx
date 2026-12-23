@@ -5,7 +5,7 @@ import { Alert, Button, SelectField, TextField } from "@/components/ui/primitive
 import { api, errorMessage, fieldErrors } from "@/lib/api-client";
 import { WINDOWS, bookingRange, type Appointment, type Doctor, type Window } from "@/lib/care";
 
-/** Ask for an appointment with one doctor. Opens on its own page (/care/book/<id>). */
+/** Ask for an appointment with one doctor. Opens on its own page (/care/book?doctor=<id>). */
 export function BookingForm({
   doctor,
   onDone,

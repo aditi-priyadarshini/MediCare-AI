@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Card, EmptyState, PageLoading } from "@/components/ui/primitives";
+import { AdminPage, Loaded } from "@/components/admin/ui";
+import { Button, EmptyState } from "@/components/ui/primitives";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { api, errorMessage } from "@/lib/api-client";
 import { KIND_LABEL, providerState, type LlmProviders, type LlmTestResult } from "@/lib/admin";
 import { useAsync } from "@/lib/hooks";
@@ -25,42 +27,28 @@ export function AiProviders() {
   }
 
   return (
-    <Card aria-labelledby="ai-h" className="space-y-4">
-      <div>
-        <h2 id="ai-h" className="text-lg font-semibold text-ink">
-          AI providers
-        </h2>
-        <p className="text-sm text-ink-soft">
-          The assistant tries these in order and moves to the next if one fails. Each provider that is sent a question
-          is recorded in that patient’s data-use log. Keys and models are set on the server (see .env.example) and are
-          never shown here. A test sends one fixed message with no patient data.
-        </p>
-      </div>
-      {q.loading && !q.data ? (
-        <PageLoading label="Loading providers" />
-      ) : !q.data ? (
-        <Alert tone="danger" title="Could not load providers">
-          {errorMessage(q.error)}
-        </Alert>
-      ) : !q.data.configured ? (
+    <AdminPage
+      title="AI providers"
+      description="The assistant tries these in order and moves to the next if one fails. Keys and models are set on the server and are never shown here. A test sends one fixed message with no patient data."
+    >
+      <Loaded state={q} label="Loading providers" errorTitle="Could not load providers">
+        {(d) => !d.configured ? (
         <EmptyState title="No AI provider is configured">
           The assistant lists matching records without writing a summary. Set LLM_PROVIDER on the server to turn a
           model on.
         </EmptyState>
       ) : (
         <ol className="space-y-3">
-          {q.data.providers.map((p) => {
+          {d.providers.map((p) => {
             const r = results[p.name];
             return (
-              <li key={p.name} className="rounded-lg border border-line p-4">
+              <li key={p.name} className="rounded-card border border-line bg-surface p-5 shadow-1">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <p className="font-medium text-ink">
                     {p.position}. {p.name}
                     <span className="ml-2 text-sm font-normal text-ink-soft">{KIND_LABEL[p.kind] ?? p.kind}</span>
                   </p>
-                  <span className="rounded-full bg-mint-100 px-2 py-0.5 text-xs font-medium text-teal-700">
-                    {providerState(p)}
-                  </span>
+                  <StatusBadge tone={p.cooling_down ? "danger" : p.consecutive_failures > 0 ? "caution" : p.calls === 0 ? "neutral" : "success"}>{providerState(p)}</StatusBadge>
                 </div>
                 <p className="mt-1 text-sm text-ink">
                   Model {p.model} at {p.host}
@@ -90,7 +78,8 @@ export function AiProviders() {
             );
           })}
         </ol>
-      )}
-    </Card>
+        )}
+      </Loaded>
+    </AdminPage>
   );
 }

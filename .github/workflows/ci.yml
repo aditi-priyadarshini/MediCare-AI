@@ -13,9 +13,15 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U medicare" --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
     defaults: { run: { working-directory: backend } }
     env:
       TEST_DATABASE_URL: postgresql+psycopg://medicare:medicare@localhost:5432/medicare_test
+      TEST_REDIS_URL: redis://localhost:6379/15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,6 +36,20 @@ jobs:
         run: alembic upgrade head && alembic check
         env:
           DATABASE_URL: postgresql+psycopg://medicare:medicare@localhost:5432/medicare_test
+      - name: The newest migration can be undone and applied again
+        run: alembic downgrade -1 && alembic upgrade head
+        env:
+          DATABASE_URL: postgresql+psycopg://medicare:medicare@localhost:5432/medicare_test
+      - name: A database dump restores into an empty database
+        env:
+          PGPASSWORD: medicare
+          DATABASE_URL: postgresql+psycopg://medicare:medicare@localhost:5432/restored
+          DUMP: docker run --rm -i --network host -e PGPASSWORD postgres:16
+        run: |
+          $DUMP createdb -h localhost -U medicare restored
+          $DUMP pg_dump -h localhost -U medicare -Fc medicare_test > /tmp/test.dump
+          $DUMP pg_restore -h localhost -U medicare -d restored --clean --if-exists --no-owner --single-transaction < /tmp/test.dump
+          alembic check
       - name: Dependency audit
         run: pip install pip-audit && pip-audit -r requirements.txt
 
@@ -45,7 +65,21 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # The Android app needs every page to work without a server.
+      - name: Static bundle for the Android app
+        run: npm run build:native
+        env: { MOBILE_API_ORIGIN: "https://app.example.com" }
       - run: npm audit --omit=dev --audit-level=high
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
 
   secrets-scan:
     runs-on: ubuntu-latest

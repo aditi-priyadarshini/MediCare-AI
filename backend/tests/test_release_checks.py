@@ -1,5 +1,6 @@
 """Phase 9 release checks: demo data, security headers, configuration guards, repository hygiene."""
 
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -159,6 +160,8 @@ SKIP_DIRS = {
     "node_modules",
     ".next",
     "__pycache__",
+    ".venv",  # local virtualenv (gitignored): third-party code, not ours
+    "venv",
     ".ruff_cache",
     ".pytest_cache",
     "storage",
@@ -185,11 +188,17 @@ TEXT_SUFFIXES = {
 }
 
 
+def _walk():
+    """Every file outside SKIP_DIRS. Skipped folders are never entered: node_modules is huge."""
+    for folder, dirs, files in os.walk(ROOT):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        yield from (Path(folder) / f for f in files if f not in SKIP_DIRS)
+
+
 def _repo_files():
-    for path in ROOT.rglob("*"):
-        if path.is_file() and not (set(path.relative_to(ROOT).parts) & SKIP_DIRS):
-            if path.suffix in TEXT_SUFFIXES and path.name != "package-lock.json":
-                yield path
+    for path in _walk():
+        if path.suffix in TEXT_SUFFIXES and path.name != "package-lock.json":
+            yield path
 
 
 def test_no_secrets_in_repository():
@@ -209,11 +218,11 @@ def test_no_secrets_in_repository():
 
 
 def test_no_real_env_files_and_examples_hold_placeholders_only():
-    for p in ROOT.rglob(".env*"):
-        if SKIP_DIRS & set(p.relative_to(ROOT).parts):
-            continue
+    env_files = [p for p in _walk() if p.name.startswith(".env")]
+    assert env_files
+    for p in env_files:
         assert p.name.endswith(".example"), f"{p.relative_to(ROOT)} must not be committed"
-    for p in ROOT.rglob(".env.example"):
+    for p in (p for p in env_files if p.name == ".env.example"):
         for line in p.read_text().splitlines():
             key, _, value = line.partition("=")
             if re.search(r"(PASSWORD|SECRET|KEY|TOKEN)", key) and value.strip():

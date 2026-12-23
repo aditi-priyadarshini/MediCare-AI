@@ -34,7 +34,7 @@ export function ProfileSection({
 
   return (
     <Card id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-24 p-0 lg:p-5">
-      <h2 id={`${id}-heading`} className="text-h3 font-semibold text-navy-900">
+      <h2 id={`${id}-heading`} className="text-h3 text-navy-900">
         {desktop ? (
           <span className="block">{title}</span>
         ) : (

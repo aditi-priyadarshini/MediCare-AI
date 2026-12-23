@@ -41,7 +41,7 @@ export function FeedbackForm() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-navy-900">Send feedback</h1>
+        <h1 className="text-h1 text-navy-900">Send feedback</h1>
         <p className="mt-1 text-ink-soft">Tell the team what is broken, confusing or missing in this app.</p>
       </div>
       <Alert tone="warning" title="Not for health problems">
@@ -71,7 +71,7 @@ export function FeedbackForm() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               aria-describedby="fb-count"
-              className="min-h-[140px] w-full rounded-lg border border-line bg-surface px-3 py-2 text-base"
+              className="min-h-[140px] w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-base"
             />
             <p id="fb-count" className="text-sm text-ink-soft">
               {message.length} of 2000 characters

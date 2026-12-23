@@ -165,7 +165,7 @@ export function AddRecordForm({
     </div>
   ) : (
     <Card aria-labelledby="add-record">
-      <h2 id="add-record" className="mb-4 text-h3 font-semibold text-navy-900">
+      <h2 id="add-record" className="mb-4 text-h3 text-navy-900">
         Add a record
       </h2>
       <div className="mb-4">{scanner}</div>

@@ -34,6 +34,8 @@ PUBLIC = {
     ("GET", "/share-access/summary"),
     ("GET", "/emergency/status"),
     ("GET", "/auth/providers"),  # static: which sign-in methods are configured
+    ("GET", "/meta/features"),  # static: which features this server has switched on
+    ("GET", "/meta/client-config"),  # static: supported app versions
     ("POST", "/auth/logout"),  # idempotent: signing out when already signed out is a no-op
 }
 

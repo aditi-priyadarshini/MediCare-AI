@@ -42,10 +42,8 @@ export default function DashboardPage() {
 
   return (
     <div className="dash-root mx-auto min-w-0 max-w-[1200px] space-y-6">
-      <PageHeader className="mb-0" title={t("dash.hello", { name: firstName(profile.display_name) })} description={context} />
-
-      {/* A slim full-width strip, so it no longer leaves a hole beside the greeting. */}
-      {standard && <CompletionTile />}
+      <PageHeader
+        className="mb-0 lg:mb-0" title={t("dash.hello", { name: firstName(profile.display_name) })} description={context} />
 
       <div className="grid gap-4 lg:grid-cols-12">
         <div className={easy ? "lg:col-span-7" : "lg:col-span-8"}>
@@ -55,6 +53,11 @@ export default function DashboardPage() {
           <AttentionCard />
         </div>
       </div>
+
+      {/* Once the profile is complete the space belongs to today's care. It stays on the profile page. */}
+      {standard && profile.completeness < 100 && <CompletionTile />}
+
+      <QuickActions />
 
       {standard && <HealthSection doses={doses} />}
 
@@ -70,7 +73,6 @@ export default function DashboardPage() {
         )}
       </div>
 
-      <QuickActions />
     </div>
   );
 }

@@ -23,6 +23,11 @@ TEST_DB_URL = os.environ.get(
 ORIGIN = "http://localhost:3000"
 PASSWORD = "correct-horse-battery-staple"
 
+# A key exported on the developer's machine must never reach a test: it changes results and could
+# make a real, paid call.
+for _name in [n for n in os.environ if n.upper().endswith("_API_KEY")]:
+    del os.environ[_name]
+
 
 @pytest.fixture(scope="session", autouse=True)
 def _migrated_database():

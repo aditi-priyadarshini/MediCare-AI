@@ -77,7 +77,9 @@ const DEVICE_KEY = "mc.deviceId";
 
 export const api = {
   // auth
-  login: (email: string, password: string) => post<T.AuthState>("/auth/login", { email, password }),
+  /** `code`: authenticator or recovery code, asked for after the server answers MFA_REQUIRED. */
+  login: (email: string, password: string, code?: string) =>
+    post<T.AuthState>("/auth/login", { email, password, ...(code ? { mfa_code: code } : {}) }),
   me: () => get<T.AuthState>("/auth/me"),
   logout: () => post<void>("/auth/logout"),
   forgetSession: () => {

@@ -38,7 +38,7 @@ export function ScheduleFields({
               aria-label={`Time ${i + 1}`}
               value={t}
               onChange={(e) => set("times", draft.times.map((x, j) => (j === i ? e.target.value : x)))}
-              className="min-h-[44px] rounded-lg border border-line bg-surface px-3 text-base tnum"
+              className="min-h-[44px] rounded-control border border-line-strong bg-surface px-3 text-base tnum"
             />
             {draft.times.length > 1 && (
               <Button variant="ghost" aria-label={`Remove time ${i + 1}`} onClick={() => set("times", draft.times.filter((_, j) => j !== i))}>

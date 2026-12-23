@@ -1,6 +1,5 @@
 "use client";
 
-import { AdminNav } from "@/components/admin/AdminNav";
 import { Alert } from "@/components/ui/primitives";
 import { useAuth } from "@/lib/auth-context";
 
@@ -18,15 +17,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-navy-900">Administration</h1>
-        <p className="mt-1 text-ink-soft">
-          Reference data, accounts, feedback and the audit log. Administrators cannot open patients’ health records.
-        </p>
-      </div>
-      <AdminNav />
+    <>
       {children}
-    </div>
+      <p className="mt-10 border-t border-line pt-4 text-xs text-ink-soft">
+        Administrators cannot open patients’ health records. What you do here is written to the audit log.
+      </p>
+    </>
   );
 }

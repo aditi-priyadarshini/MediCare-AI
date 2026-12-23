@@ -3,7 +3,7 @@ import re
 import secrets
 from datetime import UTC, datetime, timedelta
 
-from fastapi import Response
+from fastapi import Request, Response
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -55,12 +55,14 @@ def create_user(
     display_name: str,
     email_verified: bool = False,
     role: str = "patient",
+    is_synthetic: bool = False,
 ) -> User:
     user = User(
         email=normalize_email(email),
         password_hash=password_hash,
         role=role,
         email_verified_at=now() if email_verified else None,
+        is_synthetic=is_synthetic,
     )
     db.add(user)
     db.flush()
@@ -73,13 +75,42 @@ def get_user_by_email(db: Session, email: str) -> User | None:
 
 
 # ---------------------------------------------------------------------- sessions
-def create_session(db: Session, settings: Settings, user: User) -> str:
+_BROWSERS = (("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"), ("Chrome/", "Chrome"))
+_SYSTEMS = (("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"), ("Windows", "Windows"))
+
+
+def describe_device(request: Request | None) -> tuple[str | None, str | None]:
+    """(name, platform) a person can recognise. Built from known words only, so nothing a client
+    sends is stored verbatim."""
+    if request is None:
+        return None, None
+    agent = request.headers.get("user-agent", "")
+    system = next((label for token, label in _SYSTEMS if token in agent), None)
+    if system is None:
+        system = "Mac" if "Macintosh" in agent else "Linux" if "Linux" in agent else None
+    if request.headers.get("x-client-platform") == "android":
+        return "MediCare AI app on Android", "android"
+    browser = next((label for token, label in _BROWSERS if token in agent), None)
+    if browser is None and "Safari/" in agent:
+        browser = "Safari"
+    if browser and system:
+        return f"{browser} on {system}", "web"
+    return browser or system, "web"
+
+
+def create_session(
+    db: Session, settings: Settings, user: User, request: Request | None = None
+) -> str:
     token = new_session_token()
+    device_name, platform = describe_device(request)
     db.add(
         SessionRecord(
             user_id=user.id,
             session_token_hash=hash_token(token),
             expires_at=now() + timedelta(hours=settings.session_ttl_hours),
+            device_name=device_name,
+            device_platform=platform,
+            last_seen_at=now(),
         )
     )
     return token

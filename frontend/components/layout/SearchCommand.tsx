@@ -107,7 +107,7 @@ export function SearchCommand() {
             setActive(0);
           }}
           onKeyDown={onKeyDown}
-          className="min-h-control w-full rounded-lg border border-line bg-surface px-3 text-base text-ink placeholder:text-ink-soft/70"
+          className="min-h-control w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink placeholder:text-ink-soft/70"
         />
         <p className="mt-2 text-xs text-ink-soft">{t("shell.search.hint")}</p>
         <p role="status" className="sr-only">

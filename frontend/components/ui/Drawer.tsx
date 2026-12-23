@@ -40,7 +40,7 @@ export function Drawer({
         tabIndex={-1}
         onKeyDown={onKeyDown}
         className={cn(
-          "drawer-in absolute inset-y-0 flex w-[min(22rem,100vw)] flex-col overflow-y-auto bg-surface pb-[env(safe-area-inset-bottom)] shadow-3",
+          "drawer-in absolute inset-y-0 flex w-[min(22rem,100vw)] flex-col overflow-y-auto bg-surface pt-[var(--safe-area-inset-top,env(safe-area-inset-top))] pb-[var(--safe-area-inset-bottom,env(safe-area-inset-bottom))] shadow-3",
           side === "right" ? "right-0" : "left-0",
           className,
         )}

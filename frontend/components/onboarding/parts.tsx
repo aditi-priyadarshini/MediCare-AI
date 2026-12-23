@@ -33,7 +33,7 @@ export function StepPanel({
 /** Sticky bottom bar. Keeps the main action in reach on phones and respects the home-indicator inset. */
 export function ActionBar({ children }: { children: React.ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-line bg-surface/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:mx-0 sm:rounded-card sm:border sm:px-4">
+    <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-line bg-surface/95 px-4 pb-[max(0.75rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))] pt-3 backdrop-blur sm:mx-0 sm:rounded-card sm:border sm:px-4">
       <div className="flex flex-wrap items-center justify-between gap-3">{children}</div>
     </div>
   );

@@ -29,7 +29,17 @@ REVIEWER_EMAIL = "demo.reviewer@example.com"
 def _ensure_user(db, email: str, name: str, password: str, role: str) -> None:
     user = svc.get_user_by_email(db, email)
     if user is None:
-        svc.create_user(db, email, hash_password(password), name, email_verified=True, role=role)
+        svc.create_user(
+            db,
+            email,
+            hash_password(password),
+            name,
+            email_verified=True,
+            role=role,
+            is_synthetic=True,
+        )
+    else:
+        user.is_synthetic = True  # accounts seeded before V3
     db.commit()
 
 

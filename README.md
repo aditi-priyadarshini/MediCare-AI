@@ -1,7 +1,9 @@
 # MediCare AI
 
 Patient-centred healthcare coordination platform (academic build). Specification lives in [`docs/`](docs/README.md).
-Synthetic data only. Not a medical device and not for real patient records.
+Synthetic data only. Not approved as a medical device, not clinically reviewed and not for real patient records.
+
+**V3 transformation:** what is built, what was tested and what blocks a release is in [`docs/TRANSFORMATION_STATUS.md`](docs/TRANSFORMATION_STATUS.md).
 
 ## Status
 
@@ -17,6 +19,7 @@ Synthetic data only. Not a medical device and not for real patient records.
 | 7 | Discovery: sourced pharmacy and doctor directories, reported-stock contract, credential status, appointment requests, educational diet planner | Done (see notes) |
 | 8 | Sharing and emergency: consent-based share links with recipient code check, revocation and access log; minimum-necessary emergency summary; clearly labelled practice ambulance flow; ambulance provider contract (none integrated) | Done; run and verified in Phase 9 |
 | 9 | Admin console (accounts, safety-rule versioning and second-person review, sources and catalogue, feedback moderation, audit review), append-only audit log, authorization sweep over every route, security checks, demo data, release documentation | Done (see Phase 9 notes) |
+| V3 | Redesigned web app and admin console, two-step sign-in, upload scanning, system status, shared rate limits, Android proof of concept (Capacitor), encrypted backup scripts | In progress; see the status document |
 
 Phase 2 notes:
 - Uploads are identified by magic bytes (the client's Content-Type and filename are never trusted), capped at `MAX_UPLOAD_BYTES` (10 MB), stored under random keys in `STORAGE_DIR`, and only ever served back to their owner as attachments. Docker Compose mounts a named volume for them.
@@ -96,7 +99,7 @@ Phase 8 notes:
 - **The ambulance flow is a labelled simulation.** `emergency_simulations` has a database check `mode = 'simulated'`, so a row can never look like a real dispatch. Starting a run needs two confirmations, one run can be open at a time, and it only advances when the patient taps (requested, acknowledged, en route, arrived), with "SIMULATION ONLY ... call 112" on every response and screen.
 - **Real dispatch needs a provider that accepts.** `AmbulanceDispatchProvider` (`emergency/providers.py`) has no integration; the default raises `ProviderUnavailable` and `POST /emergency/dispatch-requests` answers 503 "nothing was requested. Call 112 now." An acceptance without the provider's own reference is also treated as unavailable. `GET /emergency/status` tells the UI whether a provider exists, so the screen shows no request button when none does.
 - **Security-header change:** `Permissions-Policy` in `frontend/next.config.mjs` was `geolocation=()`, which blocks the browser location prompt everywhere (including the Phase 7 "Use my location" button). It is now `geolocation=(self)`. `microphone` is fixed in Phase 9.
-- **Not built:** caregiver delegation (workflow 12), sending the emergency summary to an emergency contact, a real ambulance adapter and its lifecycle storage, shared-file access, notifying a patient when a share is opened, translations of the new pages (only the two nav labels are translated, machine-generated), a manual screen-reader pass, Redis-backed rate limits (still in-process).
+- **Not built:** caregiver delegation (workflow 12), sending the emergency summary to an emergency contact, a real ambulance adapter and its lifecycle storage, shared-file access, notifying a patient when a share is opened, translations of the new pages (only the two nav labels are translated, machine-generated), a manual screen-reader pass. (Redis-backed rate limits arrived in V3 phase 0: set `REDIS_URL`.)
 - **Found while building (fixed in Phase 9):** `microphone=()` blocked Phase 6 voice dictation. It is now `microphone=(self)`.
 - Endpoints: `/shares` (+ `/preview`, `/{id}/access`, `/{id}/revoke`), public `/share-access/{start,verify,summary}`, `/emergency/{status,settings,summary,simulations,dispatch-requests}` (+ simulations `/{id}/advance`, `/{id}/cancel`).
 
@@ -136,8 +139,9 @@ Deferred from Phase 1: optional phone OTP, caregiver delegation. Onboarding stil
 
 ## Prototype open mode (AI answers, photos, AI Safety Checker)
 
-This build is a prototype, so the strict "explain only the records" rules are off by default
-(`ASSISTANT_OPEN_MODE=true`). Set it to `false` to get the original behaviour back.
+Since V3 the strict evidence-only behaviour is the default (`ASSISTANT_OPEN_MODE=false`). Set
+`ASSISTANT_OPEN_MODE=true` deliberately (for example for a demo) to get the prototype behaviour
+described below.
 
 - **AI Health Assistant** answers any health question, including over-the-counter suggestions that
   take the medicines, conditions and allergies already on the patient's list into account. The
@@ -175,6 +179,19 @@ uvicorn app.main:app_factory --factory --reload
 cd frontend && npm install && npm run dev
 ```
 
+### Android app (proof of concept)
+
+The Android app is the web app packaged with Capacitor. It needs JDK 21 and the Android SDK.
+
+```bash
+cd frontend
+MOBILE_API_ORIGIN=https://your-server.example npm run build:native   # static export + cap sync
+cd android && ./gradlew assembleDebug
+```
+
+Signing, versions and the release workflow: [`docs/ANDROID_RELEASE.md`](docs/ANDROID_RELEASE.md). The older Expo app in
+`mobile/` stays until the new one has passed parity and real-device testing.
+
 ## Test
 
 ```bash
@@ -185,7 +202,7 @@ cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 ## Layout
 
 `backend/app/{core,identity,patients,records,audit,admin,api}` modular monolith (see `docs/ARCHITECTURE.md`);
-`frontend/{app,components,lib}`; decisions in `docs/ARCHITECTURE.md` (ADR-006..008).
+`frontend/{app,components,lib}` web app, also packaged by `frontend/android`; `mobile/` the Expo app; `deploy/` backup and restore scripts; decisions in `docs/ARCHITECTURE.md` (ADR-006..008).
 
 ## Deployment (GitHub Actions to OCI)
 
@@ -209,3 +226,14 @@ SMTP_FROM=MediCare AI <no-reply@yourdomain.com>
 `SMTP_FROM` must be the authenticated mailbox or one of its aliases, or Zoho rejects the message. With two-factor authentication on, create an app password in Zoho Accounts > Security. Both the API and the reminder worker read these settings.
 
 To roll back, re-run the workflow on an earlier commit, or on the server run `IMAGE_PREFIX=ghcr.io/<owner> IMAGE_TAG=<old-sha> docker compose -f docker-compose.prod.yml up -d`.
+
+### Backups
+
+`deploy/backup.sh` dumps the database and the uploaded files and encrypts both with GPG. `deploy/restore.sh` restores them.
+Neither is scheduled for you and neither has been run on a real server yet: schedule the backup, copy it off the server, and
+practise a restore before storing anything you cannot lose.
+
+### Before going live
+
+Set `CLAMAV_HOST`, `REDIS_URL`, `ADMIN_MFA_REQUIRED=true` and a long random `SECRET_KEY`, run the reminder worker, then open
+**Admin > System status**: it checks these live. The full list of blockers is in `docs/TRANSFORMATION_STATUS.md`.

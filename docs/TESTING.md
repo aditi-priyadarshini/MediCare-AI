@@ -98,3 +98,16 @@ A feature is not Done because the page renders. It is Done only when:
 - Accessibility is reviewed.
 - Automated tests pass.
 - Documentation is updated.
+
+## 5. V3 additions
+
+| What | Where | Command |
+|---|---|---|
+| API contract: nothing an installed app uses may disappear | `backend/tests/test_api_contract.py` | `python -m app.scripts.api_contract` |
+| Security centre, two-factor sign-in, scanning | `backend/tests/test_security_center.py`, `test_platform_v3.py` | `pytest` |
+| Whole pages with axe | `frontend/tests/pages-a11y.test.tsx` | `npm test` |
+| Android layer: address, reminders, back button, offline start, old version | `frontend/tests/native.test.tsx` | `npm test` |
+| Every page works without a server | CI | `npm run build:native` |
+| Packaging on a device or emulator | `frontend/android/app/src/androidTest` | `./gradlew connectedDebugAndroidTest` |
+
+Test keys: `*_API_KEY` variables of the computer are removed before tests run, so a test can never make a paid call.

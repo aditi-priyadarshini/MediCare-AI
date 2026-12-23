@@ -7,6 +7,7 @@ import { ConfirmationDialog } from "@/components/ui/Dialog";
 import { Alert, Button, SelectField, TextField, VerificationBadge } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/Toast";
 import { api, errorMessage, fieldErrors } from "@/lib/api-client";
+import { apiUrl, IS_NATIVE } from "@/lib/platform";
 import { checkUpload, EDIT_RESETS_NOTICE, formatBytes, formatDate, RECORD_TYPES, recordTypeLabel, REPLACE_RESETS_NOTICE, todayISO } from "@/lib/records";
 import type { HealthRecord, RecordType } from "@/lib/types";
 import { uploadRecordFile } from "./AddRecordForm";
@@ -22,6 +23,27 @@ export function RecordDrawer({ record, onClose, onChanged }: { record: HealthRec
     <Drawer open={record !== null} onClose={onClose} title={record?.title ?? "Record"} closeLabel="Close record details" className="sm:w-[28rem]">
       {record && <Body key={record.id} record={record} onClose={onClose} onChanged={onChanged} />}
     </Drawer>
+  );
+}
+
+/** The Android app has no browser downloads, so the file goes to the phone's own save or share sheet. */
+function NativeDownload({ path, name }: { path: string; name: string }) {
+  const { show } = useToast();
+  const [busy, setBusy] = useState(false);
+  async function open() {
+    setBusy(true);
+    try {
+      await (await import("@/lib/native")).openFile(path, name);
+    } catch (e) {
+      show(errorMessage(e), "danger");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Button variant="secondary" loading={busy} onClick={() => void open()}>
+      <Download className="h-4 w-4" aria-hidden /> Save or share {name}
+    </Button>
   );
 }
 
@@ -137,9 +159,13 @@ function Body({ record, onClose, onChanged }: { record: HealthRecord; onClose: (
               {record.file_name} {record.file_size !== null && <span className="text-ink-soft tnum">({formatBytes(record.file_size)})</span>}
             </p>
             <div className="flex flex-wrap gap-2">
-              <a href={`/api/v1/records/${record.id}/file`} className="inline-flex min-h-control items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium text-teal-700 hover:bg-mint-100">
-                <Download className="h-4 w-4" aria-hidden /> Download {record.file_name}
-              </a>
+              {IS_NATIVE ? (
+                <NativeDownload path={`/records/${record.id}/file`} name={record.file_name ?? "record"} />
+              ) : (
+                <a href={apiUrl(`/records/${record.id}/file`)} className="inline-flex min-h-control items-center gap-2 rounded-control border border-line px-3 text-sm font-medium text-teal-700 hover:bg-mint-100">
+                  <Download className="h-4 w-4" aria-hidden /> Download {record.file_name}
+                </a>
+              )}
               <Button variant="ghost" onClick={() => pick.current?.click()}>Replace file</Button>
               <Button variant="ghost" onClick={() => setConfirm("removeFile")}>Remove file</Button>
             </div>

@@ -12,8 +12,10 @@ from app.assistant.provider import LLMProvider, build_provider
 from app.core.config import Settings, get_settings
 from app.core.db import make_engine, make_sessionmaker
 from app.core.errors import error_body, install_error_handlers
+from app.core.features import CLIENT_UPGRADE_MESSAGE, client_too_old
 from app.core.logging import configure_logging, request_id_ctx
-from app.core.ratelimit import InMemoryRateLimiter
+from app.core.ratelimit import build_limiter
+from app.core.scanning import FileScanner, build_scanner
 from app.discovery.providers import AppointmentProvider, UnsupportedAppointmentProvider
 from app.emergency.providers import AmbulanceDispatchProvider, UnsupportedAmbulanceProvider
 from app.identity.providers import (
@@ -52,6 +54,7 @@ def create_app(
     llm: LLMProvider | None = None,
     appointments: AppointmentProvider | None = None,
     ambulance: AmbulanceDispatchProvider | None = None,
+    scanner: FileScanner | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
@@ -67,7 +70,11 @@ def create_app(
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessionmaker = make_sessionmaker(engine)
-    app.state.limiter = InMemoryRateLimiter()
+    app.state.limiter = build_limiter(settings.redis_url)
+    if settings.environment == "production" and not settings.redis_url:
+        logging.getLogger("app.ratelimit").warning(
+            "REDIS_URL is not set: rate limits are per process, not shared"
+        )
     app.state.email = email or (
         MemoryEmailProvider()
         if settings.email_backend == "memory"
@@ -93,6 +100,11 @@ def create_app(
     # No ambulance service is integrated: dispatch requests fail with "call 112", nothing is sent.
     app.state.ambulance = ambulance or UnsupportedAmbulanceProvider()
 
+    # Uploads are scanned only when ClamAV is configured (then a failed scan refuses the upload).
+    app.state.scanner = scanner or build_scanner(settings)
+    if settings.environment == "production" and app.state.scanner is None:
+        logging.getLogger("app.scanning").warning("CLAMAV_HOST is not set: uploads are not scanned")
+
     install_error_handlers(app)
 
     @app.middleware("http")
@@ -112,6 +124,17 @@ def create_app(
                 response = JSONResponse(
                     error_body(request, "ORIGIN_NOT_ALLOWED", "Cross-origin request blocked."),
                     status_code=403,
+                )
+            elif not request.url.path.startswith(
+                (f"{API_PREFIX}/auth/", f"{API_PREFIX}/meta/", "/health/")
+            ) and client_too_old(
+                settings,
+                request.headers.get("x-client-platform"),
+                request.headers.get("x-client-version"),
+            ):
+                response = JSONResponse(
+                    error_body(request, "CLIENT_UPGRADE_REQUIRED", CLIENT_UPGRADE_MESSAGE),
+                    status_code=426,
                 )
             else:
                 response = await call_next(request)

@@ -1,6 +1,12 @@
-import { redirect } from "next/navigation";
+import { Landing } from "@/components/landing/Landing";
+import { NativeStart } from "@/components/native/NativeStart";
+import { IS_NATIVE } from "@/lib/platform";
 
-/** The root is not a screen of its own: signed-in people land on the dashboard, and the app layout sends anyone signed out to the login page. */
-export default function HomePage() {
-  redirect("/dashboard");
+export const metadata = {
+  title: { absolute: "MediCare AI: medicines, reports and care in one place" },
+  description: "Keep your medicines, lab reports and care contacts together, check medicines against sourced rules, and share a summary only when you choose.",
+};
+
+export default function Home() {
+  return IS_NATIVE ? <NativeStart /> : <Landing />;
 }

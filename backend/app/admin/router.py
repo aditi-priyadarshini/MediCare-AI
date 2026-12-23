@@ -18,7 +18,7 @@ from app.api.deps import AdminUser, DbDep
 from app.audit.models import AuditLog
 from app.audit.service import record
 from app.core.errors import AppError
-from app.core.pagination import Page, PageDep
+from app.core.pagination import Page, PageDep, paginate
 from app.feedback.models import Feedback
 from app.identity import service as identity
 from app.identity.models import User
@@ -29,7 +29,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 # Audit events an administrator may review. Events about reading or sharing a patient's own
 # health data (records, shares, emergency, assistant) are for that patient, not for admins.
-AUDIT_VISIBLE_PREFIXES = ("admin.", "auth.", "feedback.")
+AUDIT_VISIBLE_PREFIXES = ("admin.", "auth.", "feedback.", "security.")
 
 
 def _not_found() -> AppError:
@@ -45,6 +45,7 @@ class AdminUserOut(BaseModel):
     role: str
     is_active: bool
     email_verified: bool
+    is_synthetic: bool = False
     created_at: datetime
 
 
@@ -55,24 +56,44 @@ def _user_out(u: User) -> AdminUserOut:
         role=u.role,
         is_active=u.is_active,
         email_verified=u.email_verified_at is not None,
+        is_synthetic=u.is_synthetic,
         created_at=u.created_at,
     )
 
 
 @router.get("/users", response_model=Page[AdminUserOut])
-def list_users(request: Request, admin: AdminUser, db: DbDep, params: PageDep):
-    total = db.scalar(select(func.count()).select_from(User)) or 0
-    rows = db.scalars(
-        select(User).order_by(User.created_at.desc()).limit(params.limit).offset(params.offset)
-    ).all()
-    record(db, "admin.users_listed", request, actor_user_id=admin.id, resource_type="user")
+def list_users(
+    request: Request,
+    admin: AdminUser,
+    db: DbDep,
+    params: PageDep,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    role: Annotated[str | None, Query(pattern="^(patient|admin|doctor|caregiver)$")] = None,
+    status: Annotated[str | None, Query(pattern="^(active|deactivated|unverified)$")] = None,
+):
+    query = select(User)
+    if q and q.strip():
+        query = query.where(User.email.contains(q.strip(), autoescape=True))
+    if role:
+        query = query.where(User.role == role)
+    if status == "active":
+        query = query.where(User.is_active.is_(True))
+    elif status == "deactivated":
+        query = query.where(User.is_active.is_(False))
+    elif status == "unverified":
+        query = query.where(User.email_verified_at.is_(None))
+    page = paginate(db, query.order_by(User.created_at.desc(), User.id), params)
+    # The search text can be someone's address, so only the fact that one was used is kept.
+    record(
+        db,
+        "admin.users_listed",
+        request,
+        actor_user_id=admin.id,
+        resource_type="user",
+        metadata={"searched": bool(q and q.strip()), "rows": len(page["items"])},
+    )
     db.commit()
-    return {
-        "items": [_user_out(u) for u in rows],
-        "total": total,
-        "limit": params.limit,
-        "offset": params.offset,
-    }
+    return {**page, "items": [_user_out(u) for u in page["items"]]}
 
 
 def _set_active(db: DbDep, request: Request, admin: User, user_id: uuid.UUID, active: bool):
@@ -293,9 +314,12 @@ def overview(admin: AdminUser, db: DbDep):
         return db.scalar(stmt) or 0
 
     return OverviewOut(
-        users=count(select(func.count()).select_from(User)),
+        # Synthetic (demo/seed) accounts are not users for statistics (spec 05 §15.9).
+        users=count(select(func.count()).select_from(User).where(User.is_synthetic.is_(False))),
         inactive_users=count(
-            select(func.count()).select_from(User).where(User.is_active.is_(False))
+            select(func.count())
+            .select_from(User)
+            .where(User.is_active.is_(False), User.is_synthetic.is_(False))
         ),
         feedback_new=count(
             select(func.count()).select_from(Feedback).where(Feedback.status == "new")

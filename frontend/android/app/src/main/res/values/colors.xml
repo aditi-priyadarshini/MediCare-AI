@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same values as brand-900, teal-700 and canvas in app/globals.css. -->
+<resources>
+    <color name="brand">#123B43</color>
+    <color name="colorPrimary">#123B43</color>
+    <color name="colorPrimaryDark">#123B43</color>
+    <color name="colorAccent">#157873</color>
+    <color name="canvas">#F8F7F3</color>
+</resources>

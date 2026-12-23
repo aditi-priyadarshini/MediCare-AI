@@ -54,19 +54,19 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
     <aside
       data-collapsed={collapsed}
       className={cn(
-        "sticky top-0 hidden h-screen shrink-0 flex-col bg-brand-900 py-5 text-white transition-[width] duration-base ease-in-out lg:flex",
+        "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-surface py-5 text-ink transition-[width] duration-base ease-in-out lg:flex",
         collapsed ? "w-[76px] px-3" : "w-[248px] px-4",
       )}
     >
       <div className={cn("flex items-center", collapsed ? "justify-center" : "justify-between px-1")}>
-        <Logo light compact={collapsed} />
+        <Logo compact={collapsed} />
       </div>
 
-      <nav aria-label={t("nav.main")} className="mt-4 flex-1 space-y-2.5 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <nav aria-label={t("nav.main")} className="mt-5 flex-1 space-y-3 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {groupedRoutes(isAdmin).map((group) => (
           <div key={group.id} role="group" aria-label={labelText(group.label, t)}>
-            <p className={cn("px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-white/70", collapsed && "sr-only")}>{labelText(group.label, t)}</p>
-            {collapsed && <div aria-hidden className="mx-3 mb-1 border-t border-white/15" />}
+            <p className={cn("eyebrow px-3 pb-1", collapsed && "sr-only")}>{labelText(group.label, t)}</p>
+            {collapsed && <div aria-hidden className="mx-3 mb-1 border-t border-line" />}
             <ul className="space-y-0.5">
               {group.routes.map(({ href, icon: Icon, label }) => {
                 const active = isActive(pathname, href);
@@ -81,16 +81,12 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
                       onFocus={show(text)}
                       onBlur={() => setTip(null)}
                       className={cn(
-                        "relative flex min-h-[42px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-fast",
+                        "relative flex min-h-[38px] items-center gap-3 rounded-control px-3 text-sm font-medium transition-colors duration-fast",
                         collapsed && "justify-center",
-                        active ? "bg-white/15" : "hover:bg-white/10",
+                        active ? "bg-mint-100 font-semibold text-brand-900" : "text-ink-soft hover:bg-sunken hover:text-ink",
                       )}
                     >
-                      <span
-                        aria-hidden
-                        className={cn("absolute -left-1 top-2.5 h-6 w-1 origin-center rounded-r bg-white transition-transform duration-base ease-out", active ? "scale-y-100" : "scale-y-0")}
-                      />
-                      <Icon className="h-5 w-5 shrink-0" aria-hidden />
+                      <Icon className={cn("h-5 w-5 shrink-0", active && "text-teal-700")} aria-hidden />
                       <span className={cn(collapsed && "sr-only")}>{text}</span>
                     </Link>
                   </li>
@@ -101,9 +97,9 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
         ))}
       </nav>
 
-      <div className="mt-3 space-y-3">
-        <p className={cn("flex items-start gap-2 px-2 text-xs text-white/80", collapsed && "justify-center px-0")}>
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+      <div className="mt-2 space-y-1">
+        <p className={cn("flex items-start gap-2 px-2 text-xs text-ink-soft", collapsed && "justify-center px-0")}>
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" aria-hidden />
           <span className={cn(collapsed && "sr-only")}>{t("nav.privateNote")}</span>
         </p>
         <button
@@ -113,7 +109,7 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
           aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
           onMouseEnter={show(t("nav.expand"))}
           onMouseLeave={() => setTip(null)}
-          className={cn("flex min-h-control w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-white/90 hover:bg-white/10", collapsed && "justify-center")}
+          className={cn("flex min-h-control w-full items-center gap-3 rounded-control px-3 text-sm font-medium text-ink-soft hover:bg-sunken hover:text-ink", collapsed && "justify-center")}
         >
           {collapsed ? <ChevronsRight className="h-5 w-5" aria-hidden /> : <ChevronsLeft className="h-5 w-5" aria-hidden />}
           <span className={cn(collapsed && "sr-only")}>{t("nav.collapse")}</span>

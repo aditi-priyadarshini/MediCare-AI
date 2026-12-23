@@ -48,12 +48,12 @@ export function ProfileCompletion({ percent, missing }: { percent: number; missi
                 className="stroke-teal-500 transition-[stroke-dashoffset] duration-slow"
               />
             </svg>
-            <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-navy-900 tnum">
+            <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold text-navy-900 tnum">
               {pct}%
             </span>
           </div>
           <div className="min-w-0">
-            <h2 id="completion-heading" className="text-h3 font-semibold text-navy-900">
+            <h2 id="completion-heading" className="text-h3 text-navy-900">
               {t("dash.complete.title")}
             </h2>
             <p className="mt-0.5 max-w-sm text-xs text-ink-soft">{t("dash.complete.note")}</p>

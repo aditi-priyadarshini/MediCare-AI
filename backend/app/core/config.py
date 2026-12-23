@@ -1,9 +1,10 @@
 """Application settings, validated at startup (fail fast on unsafe configuration)."""
 
+import re
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_SECRET = "dev-only-insecure-secret-change-me-0123456789"  # noqa: S105 - dev default, rejected in production
@@ -48,10 +49,35 @@ class Settings(BaseSettings):
     google_redirect_uri: str = "http://localhost:3000/api/v1/auth/google/callback"
 
     rate_limit_enabled: bool = True
+    # Redis (V3). Shared rate limits across processes now; the job queue later. Unset = in-process
+    # limits (fine for one process in development/tests); production logs a warning until it is set.
+    redis_url: str | None = None
+
+    # V3 feature flags (see app/core/features.py). A flag that is off hides the feature's routes
+    # (FEATURE_DISABLED) and clients hide its entry points. Remove a flag once its feature has
+    # been on in production for a full release.
+    feature_timeline: bool = False
+    feature_documents: bool = False
+    feature_family: bool = False
+    feature_health_devices: bool = False
+    feature_analytics: bool = False
 
     # Uploaded records (PDF / PNG / JPEG)
     storage_dir: str = "./storage"
     max_upload_bytes: int = 10 * 1024 * 1024
+
+    # Malware scanning of uploads (ClamAV, TCP). Unset = uploads are not scanned; once set, an
+    # upload that cannot be scanned is refused.
+    clamav_host: str | None = None
+    clamav_port: int = 3310
+    clamav_timeout_seconds: float = 20
+
+    # Administrators must have two-step sign-in before any /admin route answers.
+    admin_mfa_required: bool = False
+
+    # Android app compatibility (spec 05 §15.3). Older apps get CLIENT_UPGRADE_REQUIRED.
+    android_min_version: str = "0.0.0"
+    android_latest_version: str = "1.0.0"
 
     # Scan-to-fill: read a photo or PDF of a report on this server (Tesseract, no third party) and
     # pre-fill the record and lab forms. Nothing is stored by a scan; the patient reviews and saves.
@@ -136,8 +162,9 @@ class Settings(BaseSettings):
     assistant_requests_per_minute: int = 20
     # Prototype "open mode": the model answers any health question (including OTC suggestions
     # based on the patient's current medicines), pictures go to the model, and the evidence-only
-    # rules are off. Set ASSISTANT_OPEN_MODE=false for the original strict behaviour.
-    assistant_open_mode: bool = True
+    # rules are off. Off by default since V3 (evidence-only is the safe default); set
+    # ASSISTANT_OPEN_MODE=true deliberately to turn it on, e.g. for a demo.
+    assistant_open_mode: bool = False
     open_max_output_tokens: int = 1500
     max_image_bytes: int = 5 * 1024 * 1024
 
@@ -164,6 +191,13 @@ class Settings(BaseSettings):
     @property
     def google_enabled(self) -> bool:
         return bool(self.google_client_id and self.google_client_secret)
+
+    @field_validator("android_min_version", "android_latest_version")
+    @classmethod
+    def _plain_version(cls, v: str) -> str:
+        if not re.fullmatch(r"\d+\.\d+\.\d+", v):
+            raise ValueError("must look like 1.2.3")
+        return v
 
     @model_validator(mode="after")
     def _check_safety(self) -> "Settings":

@@ -61,6 +61,7 @@ Do not commit this file. Restart the backend process after editing it.
 | `LLM_TIMEOUT_SECONDS` | `30` | Request timeout in seconds |
 | `LLM_MAX_OUTPUT_TOKENS` | `700` | Maximum generated output tokens |
 | `ASSISTANT_REQUESTS_PER_MINUTE` | `20` | Per-user assistant request limit |
+| `ASSISTANT_OPEN_MODE` | `false` (since V3) | `true` turns on the prototype open mode: free-form health answers, current medicines as context, photos sent to the model. See the README. Turn on deliberately only. |
 
 The supported provider values are defined by `backend/app/core/config.py` as `none` and `anthropic`. `openrouter` is **not currently supported** by this repository. Setting `LLM_PROVIDER=openrouter` will fail settings validation; adding OpenRouter requires a provider adapter and configuration changes, not just an environment variable.
 

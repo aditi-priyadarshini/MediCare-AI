@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { ClipboardCheck, Info, Lock } from "lucide-react";
@@ -11,7 +12,7 @@ const DEMO_NOTICE = "Academic demonstration build. Use synthetic data only; do n
 
 const TRUST = [
   { icon: Lock, title: "Private by default", body: "Only you can see your records unless you choose to share them." },
-  { icon: Info, title: "Not a medical device", body: "MediCare AI gives information to support, not replace, advice from a health professional." },
+  { icon: Info, title: "Not a replacement for care", body: "MediCare AI gives information to support, not replace, advice from a health professional." },
   { icon: ClipboardCheck, title: "You stay in control", body: "Medicines are marked as taken only when you say so." },
 ] as const;
 
@@ -35,13 +36,13 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* Brand and trust panel: desktop only. Every line is a plain statement about this build. */}
       <aside className="hidden flex-col justify-between bg-brand-900 p-12 text-white lg:flex">
-        <Logo light />
+        <Link href="/" className="self-start rounded-control"><Logo light /></Link>
         <div className="max-w-md">
-          <p className="text-display">Your health records, in one calm place.</p>
-          <ul className="mt-8 space-y-5">
+          <p className="max-w-[16ch] text-hero !text-[2.75rem]">Your health records, in one calm place.</p>
+          <ul className="mt-12 space-y-6">
             {TRUST.map(({ icon: Icon, title, body }) => (
               <li key={title} className="flex gap-3">
-                <span aria-hidden className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10">
+                <span aria-hidden className="mt-0.5 shrink-0 text-teal-500">
                   <Icon className="h-5 w-5" />
                 </span>
                 <span>
@@ -57,9 +58,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
       <main className="flex min-h-screen flex-col items-center justify-center px-4 py-10 sm:px-8">
         <div className="mb-6 lg:hidden">
-          <Logo />
+          <Link href="/" className="rounded-control"><Logo /></Link>
         </div>
-        <div className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-sm sm:p-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+        <div className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-1 sm:p-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
           {children}
         </div>
         <p className="mt-6 max-w-md text-center text-xs text-ink-soft lg:hidden">{DEMO_NOTICE}</p>

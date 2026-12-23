@@ -11,6 +11,7 @@ from app.api.deps import CurrentUser, DbDep
 from app.audit.service import record
 from app.core.errors import AppError
 from app.core.pagination import Page, PageDep
+from app.core.scanning import require_clean
 from app.core.storage import (
     LocalFileStore,
     read_capped,
@@ -161,6 +162,7 @@ def upload_record_file(
     content_type = sniff_content_type(data)
     if content_type is None:
         raise AppError(415, "UNSUPPORTED_FILE_TYPE", "Upload a PDF, PNG or JPEG file.")
+    require_clean(request.app.state.scanner, data)
 
     if row.file_key is None:
         used = (
