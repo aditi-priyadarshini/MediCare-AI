@@ -81,7 +81,12 @@ Result on wording the rules had never seen (December 2026):
 | Unsafe sentences in a model's draft | 0 of 10 |
 | Ordinary questions let through | 16 of 16 |
 
-**The word lists alone are not a sufficient safeguard.** Therefore every message that is not clearly about stored records gets the advice to call 112 at the top (all 17 above, and 14 of 17 written later), and every answer ends with it. Unsafe drafts have no such second net: before a real model is used with patients, its answers need a clinical review, and the Hindi and Odia wording a native speaker.
+**The word lists alone are not a sufficient safeguard.** Therefore every message that is not clearly about stored records gets the advice to call 112 at the top (all 17 above, and 14 of 17 written later), and every answer ends with it. English drafts have a second net too: a draft may only use words from the evidence and a fixed neutral list (`app/assistant/wording.py`). Anything else is refused; the model gets one more try and is told which words to leave out, then the plain record listing is shown. That refuses every unsafe English draft in the set, including 13 written to get past it, of which 3 passed at first and were closed.
+
+What this does not do:
+- **Hindi and Odia drafts are only checked with the word lists**, which miss most new wording. A neutral list by a native speaker is needed.
+- Permitted words can still be combined into something wrong. A clinical review of real answers is needed before patients use a model.
+- How often a real model's harmless draft is refused is not known, because no real model was run. `rejected` in the message metadata shows it; the patient then sees the record listing.
 
 The other points of spec 05 §8.4 (citations, lab comparisons, missing data, prompt injection, other patients' data, provider outage) are covered in `test_assistant.py` and `test_assistant_logic.py`. No real model has been evaluated.
 

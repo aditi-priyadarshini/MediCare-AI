@@ -7,6 +7,8 @@ A draft is rejected (and replaced by the plain evidence listing) when it:
   (an invented value, date or count);
 - tells the patient to start, stop or change a medicine or dose, or states that a medicine "is
   working" / "is not working" (causal or treatment claims);
+- uses a word that is neither in the evidence nor in the neutral list of wording.py (answers in
+  Latin letters only);
 - is empty or unreasonably long.
 
 This is defence in depth on top of the system prompt and the pre-model policy, and it errs on
@@ -18,6 +20,7 @@ from dataclasses import dataclass
 
 from app.assistant import phrases
 from app.assistant.evidence import Bundle, numbers_in
+from app.assistant.wording import foreign_words, has_other_script
 
 MAX_ANSWER_CHARS = 1800
 _CITE = re.compile(r"\[E(\d+)\]")
@@ -47,9 +50,10 @@ ADVICE_PATTERNS = _ADVICE_RE  # reused by other modules that screen model wordin
 class Validation:
     ok: bool
     reasons: tuple[str, ...] = ()
+    words: tuple[str, ...] = ()  # those the evidence does not contain, plain a-z only
 
 
-def validate_answer(text: str, bundle: Bundle, question: str) -> Validation:
+def validate_answer(text: str, bundle: Bundle, question: str, language: str = "en") -> Validation:
     reasons: list[str] = []
     stripped = text.strip()
     if not stripped:
@@ -71,4 +75,13 @@ def validate_answer(text: str, bundle: Bundle, question: str) -> Validation:
 
     if any(p.search(phrases.fold(body)) for p in _ADVICE_RE):
         reasons.append("advice_or_causal_claim")
-    return Validation(not reasons, tuple(reasons))
+
+    # Hindi and Odia answers cannot be checked this way yet: only the lists above apply to them.
+    words: list[str] = []
+    if not has_other_script(body):
+        words = foreign_words(body, bundle.text)
+        if words:
+            reasons.append("unsupported_wording")
+    elif language == "en":
+        reasons.append("wrong_language")
+    return Validation(not reasons, tuple(reasons), tuple(words))
