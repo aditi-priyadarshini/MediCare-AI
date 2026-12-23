@@ -430,3 +430,11 @@ A patient lets one named person see chosen parts of their information and, if th
 - They only choose among the emails. Consent to reminder emails stays separate, and `GET /notifications` always lists everything.
 - An email that falls into the quiet hours is sent when they end, unless the reminder was read by then. **Reminders to take a medicine are never held back.**
 - Phone calls and the reminders the Android app makes itself are not affected.
+
+## 31. Weight, blood pressure and pulse (V3, behind `FEATURE_ANALYTICS`)
+
+- `POST /vitals`: `kind` (`weight` in kg, `blood_pressure` in mmHg with `value` and `diastolic`, `pulse` in bpm) and `measured_at` with a time zone. Impossible values are refused as typing mistakes.
+- `GET /analytics/vitals?kind=&days=` (7 to 3650) returns the readings oldest first, with unit and source; at most the newest 1000, `total` counts all of the period.
+- `DELETE /vitals/{id}` marks one as entered by mistake.
+- No ranges, flags or advice. The weight in the profile is not changed. Readings are in the data export, but not yet in the timeline, the visit sheet, shared summaries or the assistant.
+- They are not in `lab_results`, which has one value per day: a blood pressure is a pair with a time of day.
