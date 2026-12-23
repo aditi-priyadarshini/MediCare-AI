@@ -268,6 +268,9 @@ Accepted (V3 phase 1). `GET /metrics` serves Prometheus text on the backend port
 ### ADR-020: The health timeline is a query, not a table
 Accepted (V3 phase 2). `app/timeline/service.py` builds the timeline with one `UNION ALL` over the existing tables, limited to the patient's own rows. Nothing is copied, so corrections show at once and entries marked as errors disappear. Days are in the patient's timezone. If the date of an event is unknown, the day it was recorded is used and `date_basis` says `recorded`. Measured on a 2-core laptop with 5,000 events for one patient: p95 190 to 380 ms depending on the filter (target 500 ms), so the `health_events` table stays deferred. The list uses `limit` and `offset` like every other list, not the `page` parameter in spec 05 §7.1.
 
+### ADR-021: Data exports are built by the API process
+Accepted (V3 phase 2). `app/exports` builds the ZIP after the response is sent, in the backend container, because that is the only one that holds the uploaded files. It does not use the job queue, which is not running in production. A restart during a build leaves a row that the hourly clean-up marks as failed; the person asks again. The clean-up also deletes exports after 7 days and runs inside the API process. `export.json` holds table rows without secret columns, not the API's response schemas as spec 05 §15.6 says: several tables have no such schema, and rows cannot silently leave something out. A test fails when a new table with personal data is neither exported nor listed as left out. Exports are excluded from `deploy/backup.sh`, otherwise they would outlive their deletion. Spec 05 names only a `GET`; asking changes state, so it is a `POST`.
+
 ## 12. Operational requirements
 
 - `/health/live` and `/health/ready` endpoints.

@@ -53,7 +53,7 @@ class LocalFileStore:
     def __init__(self, root: str):
         self.root = Path(root).resolve()
 
-    def _path(self, key: str) -> Path:
+    def path(self, key: str) -> Path:
         if not _KEY.fullmatch(key):
             raise ValueError("invalid storage key")
         return self.root / key[:2] / key
@@ -61,13 +61,13 @@ class LocalFileStore:
     def save(self, data: bytes) -> tuple[str, str]:
         """Persist bytes; returns (key, sha256)."""
         key = uuid.uuid4().hex
-        path = self._path(key)
+        path = self.path(key)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
         return key, hashlib.sha256(data).hexdigest()
 
     def read(self, key: str) -> bytes:
-        return self._path(key).read_bytes()
+        return self.path(key).read_bytes()
 
     def delete(self, key: str) -> None:
-        self._path(key).unlink(missing_ok=True)
+        self.path(key).unlink(missing_ok=True)

@@ -9,6 +9,7 @@ from app.core.features import router as meta_router
 from app.discovery.admin import router as discovery_admin_router
 from app.discovery.router import router as discovery_router
 from app.emergency.router import router as emergency_router
+from app.exports.router import router as exports_router
 from app.feedback.router import router as feedback_router
 from app.identity.router import router as auth_router
 from app.identity.security_router import router as security_router
@@ -30,6 +31,7 @@ from app.timeline.router import router as timeline_router
 api_v1 = APIRouter(prefix="/api/v1")
 api_v1.include_router(auth_router)
 api_v1.include_router(security_router)
+api_v1.include_router(exports_router)
 api_v1.include_router(patient_router)
 api_v1.include_router(admin_router)
 api_v1.include_router(admin_system_router)

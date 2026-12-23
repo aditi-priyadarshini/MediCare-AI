@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 import logging
 import time
 import uuid
@@ -20,6 +22,7 @@ from app.core.ratelimit import build_limiter
 from app.core.scanning import FileScanner, build_scanner
 from app.discovery.providers import AppointmentProvider, UnsupportedAppointmentProvider
 from app.emergency.providers import AmbulanceDispatchProvider, UnsupportedAmbulanceProvider
+from app.exports.service import purge_forever
 from app.identity.providers import (
     EmailProvider,
     GoogleOAuthProvider,
@@ -48,6 +51,18 @@ def _route_template(request: Request) -> str:
     return path
 
 
+@contextlib.asynccontextmanager
+async def _lifespan(app: FastAPI):
+    """Old data exports are deleted while the server runs, not only when somebody asks for one."""
+    task = asyncio.create_task(
+        purge_forever(app.state.sessionmaker, app.state.settings.storage_dir)
+    )
+    yield
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
+
+
 def create_app(
     settings: Settings | None = None,
     email: EmailProvider | None = None,
@@ -63,6 +78,7 @@ def create_app(
     app = FastAPI(
         title="MediCare AI API",
         version="0.1.0",
+        lifespan=_lifespan,
         docs_url=None if settings.environment == "production" else "/docs",
         redoc_url=None,
         openapi_url=None if settings.environment == "production" else "/openapi.json",

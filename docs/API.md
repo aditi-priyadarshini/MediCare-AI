@@ -298,3 +298,14 @@ Every code the API can return is listed with its meaning in `backend/app/core/er
 | `GET /timeline/{event_id}` | One event. The id is `{source}:{record id}`, as returned by the list |
 
 `date_basis` is `event` when `day` is when it happened, or `recorded` when that is unknown and `day` is when it was written down. Clients must show unknown `kind` values with a general label.
+
+## 18. Copy of my data (V3, behind `FEATURE_DATA_EXPORT`)
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /security/data-export` | Ask for a new export. Body: `password`; accounts without one need a sign-in from the last 15 minutes (`403 REAUTH_REQUIRED`). Answers `202`. `409 EXPORT_IN_PROGRESS` while one is being made. Five a day |
+| `GET /security/data-export` | The newest export (`pending`, `running`, `ready`, `failed`, `expired`) and `password_needed` |
+| `POST /security/data-export/{export_id}/link` | A download link, valid for 5 minutes and one use. A new link replaces the last one |
+| `GET /security/data-export/download?token=` | The ZIP. Needs the session of the same account as well as the token |
+
+The ZIP holds `export.json` (everything, with `schema_version`), `fhir/bundle.json` (FHIR R4, best effort), `health-summary.html`, `timeline.csv`, `documents/` and `README.txt`. It is deleted after 7 days, or when a new one is asked for.

@@ -24,7 +24,7 @@ seal() { gpg --batch --yes --trust-model always --encrypt --recipient "$BACKUP_G
 
 # The database first: a file added in between is then only an extra file, never a missing one.
 "${compose[@]}" exec -T postgres pg_dump -U medicare -Fc medicare | seal "$work/database.dump.gpg"
-"${compose[@]}" exec -T backend tar -C /data -cz files | seal "$work/files.tar.gz.gpg"
+"${compose[@]}" exec -T backend tar -C /data --exclude=files/exports -cz files | seal "$work/files.tar.gz.gpg"
 (cd "$work" && sha256sum ./*.gpg > SHA256SUMS)
 
 mv "$work" "$out/$stamp" # appears under its final name only when complete
