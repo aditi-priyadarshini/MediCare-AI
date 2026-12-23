@@ -1,5 +1,7 @@
 # MediCare 360 V3 — Android Mobile App Enhancement Plan
 
+> **Changed in December 2026:** Android moves from Expo to the web app packaged with Capacitor. See [`MOBILE_ARCHITECTURE_DECISION.md`](../MOBILE_ARCHITECTURE_DECISION.md). The product goals, security and release gates below still apply; the rule against a WebView in §4 does not.
+
 ## 1. Current mobile baseline
 
 The repository contains an Expo / React Native Android app. It currently has:
@@ -47,7 +49,7 @@ Improvements:
 ## 4. Mobile design language
 
 - Reuse the web design tokens and semantic colours.
-- Build native React Native components; do not embed the web UI in a WebView as a shortcut.
+- Build native React Native components; do not embed the web UI in a WebView as a shortcut. *(Replaced, see the note at the top.)*
 - Use native-feeling sheets, pickers, keyboard handling and permission prompts.
 - Minimum 44–48dp touch targets.
 - Support font scaling and screen readers.

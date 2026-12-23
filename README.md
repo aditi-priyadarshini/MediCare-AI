@@ -1,7 +1,9 @@
 # MediCare AI
 
 Patient-centred healthcare coordination platform (academic build). Specification lives in [`docs/`](docs/README.md).
-Synthetic data only. Not a medical device and not for real patient records.
+Synthetic data only. Not approved as a medical device, not clinically reviewed and not for real patient records.
+
+**V3 transformation:** what is built, what was tested and what blocks a release is in [`docs/TRANSFORMATION_STATUS.md`](docs/TRANSFORMATION_STATUS.md).
 
 ## Status
 
@@ -17,6 +19,7 @@ Synthetic data only. Not a medical device and not for real patient records.
 | 7 | Discovery: sourced pharmacy and doctor directories, reported-stock contract, credential status, appointment requests, educational diet planner | Done (see notes) |
 | 8 | Sharing and emergency: consent-based share links with recipient code check, revocation and access log; minimum-necessary emergency summary; clearly labelled practice ambulance flow; ambulance provider contract (none integrated) | Done; run and verified in Phase 9 |
 | 9 | Admin console (accounts, safety-rule versioning and second-person review, sources and catalogue, feedback moderation, audit review), append-only audit log, authorization sweep over every route, security checks, demo data, release documentation | Done (see Phase 9 notes) |
+| V3 | Redesigned web app and admin console, two-step sign-in, upload scanning, system status, shared rate limits, Android proof of concept (Capacitor), encrypted backup scripts | In progress; see the status document |
 
 Phase 2 notes:
 - Uploads are identified by magic bytes (the client's Content-Type and filename are never trusted), capped at `MAX_UPLOAD_BYTES` (10 MB), stored under random keys in `STORAGE_DIR`, and only ever served back to their owner as attachments. Docker Compose mounts a named volume for them.
@@ -176,6 +179,19 @@ uvicorn app.main:app_factory --factory --reload
 cd frontend && npm install && npm run dev
 ```
 
+### Android app (proof of concept)
+
+The Android app is the web app packaged with Capacitor. It needs JDK 21 and the Android SDK.
+
+```bash
+cd frontend
+MOBILE_API_ORIGIN=https://your-server.example npm run build:native   # static export + cap sync
+cd android && ./gradlew assembleDebug
+```
+
+Signing, versions and the release workflow: [`docs/ANDROID_RELEASE.md`](docs/ANDROID_RELEASE.md). The older Expo app in
+`mobile/` stays until the new one has passed parity and real-device testing.
+
 ## Test
 
 ```bash
@@ -186,7 +202,7 @@ cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 ## Layout
 
 `backend/app/{core,identity,patients,records,audit,admin,api}` modular monolith (see `docs/ARCHITECTURE.md`);
-`frontend/{app,components,lib}`; decisions in `docs/ARCHITECTURE.md` (ADR-006..008).
+`frontend/{app,components,lib}` web app, also packaged by `frontend/android`; `mobile/` the Expo app; `deploy/` backup and restore scripts; decisions in `docs/ARCHITECTURE.md` (ADR-006..008).
 
 ## Deployment (GitHub Actions to OCI)
 
@@ -210,3 +226,14 @@ SMTP_FROM=MediCare AI <no-reply@yourdomain.com>
 `SMTP_FROM` must be the authenticated mailbox or one of its aliases, or Zoho rejects the message. With two-factor authentication on, create an app password in Zoho Accounts > Security. Both the API and the reminder worker read these settings.
 
 To roll back, re-run the workflow on an earlier commit, or on the server run `IMAGE_PREFIX=ghcr.io/<owner> IMAGE_TAG=<old-sha> docker compose -f docker-compose.prod.yml up -d`.
+
+### Backups
+
+`deploy/backup.sh` dumps the database and the uploaded files and encrypts both with GPG. `deploy/restore.sh` restores them.
+Neither is scheduled for you and neither has been run on a real server yet: schedule the backup, copy it off the server, and
+practise a restore before storing anything you cannot lose.
+
+### Before going live
+
+Set `CLAMAV_HOST`, `REDIS_URL`, `ADMIN_MFA_REQUIRED=true` and a long random `SECRET_KEY`, run the reminder worker, then open
+**Admin > System status**: it checks these live. The full list of blockers is in `docs/TRANSFORMATION_STATUS.md`.

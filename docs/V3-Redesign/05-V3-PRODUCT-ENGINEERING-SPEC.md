@@ -588,7 +588,7 @@ Android communicates with the same FastAPI backend.
 | Backend | FastAPI | Existing |
 | Validation | Pydantic | Existing |
 | ORM | SQLAlchemy | Existing |
-| Migrations | Alembic | Existing (head `0011_reminder_calls`) |
+| Migrations | Alembic | Existing (head `0013_security_center`) |
 | Database | PostgreSQL 16 | Existing |
 | Cache | Redis | **New** — not in `requirements.txt` or either compose file |
 | Background jobs | Redis-backed queue | **New** — today a custom worker (`calls/worker.py` and the compose `worker` service) |
@@ -672,7 +672,7 @@ Do not put all business logic inside API route handlers.
 
 Continue using PostgreSQL and Alembic.
 
-The current migration head is `0011_reminder_calls`.
+The migration head was `0011_reminder_calls` when this was written; it is now `0013_security_center`.
 
 The next migration should be additive and should not drop or rename existing tables without a separately planned compatibility migration.
 
@@ -1254,7 +1254,7 @@ Do not hide important medical information inside decorative dashboard cards.
 
 # 10. Android V3 application
 
-Preserve the existing Expo application.
+Preserve the existing Expo application until the Capacitor app has passed feature parity and real-device testing (owner decision, December 2026: [`MOBILE_ARCHITECTURE_DECISION.md`](../MOBILE_ARCHITECTURE_DECISION.md)).
 
 The Android app must use the same backend, authorization rules and business logic as the web application.
 

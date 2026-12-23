@@ -4,7 +4,7 @@
 **Date:** 14 November 2026  
 **Product type:** Academic healthcare web platform  
 **Delivery model:** Solo developer, phased implementation  
-**Status:** Baseline specification — implementation not yet started
+**Status:** implemented and still being developed. What works today: [`TRANSFORMATION_STATUS.md`](TRANSFORMATION_STATUS.md). What does not: [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md)
 
 ## What's included
 

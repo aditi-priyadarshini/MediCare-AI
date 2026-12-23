@@ -253,6 +253,12 @@ Accepted (V3 phase 0). Redis is added as shared infrastructure. Its first use is
 ### ADR-015: V3 features ship behind flags
 Accepted (V3 phase 0). Each new V3 module is guarded by a `FEATURE_<NAME>` setting (`app/core/features.py`). While a flag is off its routes answer 404 `FEATURE_DISABLED` and `GET /api/v1/meta/features` reports it off so the web and Android clients hide the entry points. This lets unfinished phases merge to `main` and deploy switched off. Flags are removed after a feature has been on in production for a full release. Safety settings such as `ASSISTANT_OPEN_MODE` are not flags and stay.
 
+### ADR-016: One web app for browser and Android
+The Android app packs a static export of the web app with Capacitor (decision and evidence: [`MOBILE_ARCHITECTURE_DECISION.md`](MOBILE_ARCHITECTURE_DECISION.md)). `frontend/lib/platform.ts` holds the only build flag. Phone features live in `frontend/lib/native.ts`, which the website never loads. Pages must therefore work without a Next.js server: no route handlers, server actions, middleware or unbounded dynamic routes. CI builds the static bundle to enforce this.
+
+### ADR-017: The API contract only grows
+Installed apps keep calling the API they were built for. `backend/tests/api_contract.json` records every operation, required input and response field; the test fails when one is removed, retyped or newly required.
+
 ## 12. Operational requirements
 
 - `/health/live` and `/health/ready` endpoints.

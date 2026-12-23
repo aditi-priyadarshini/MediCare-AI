@@ -1,6 +1,6 @@
 # Known limitations (release notes for the academic build)
 
-**What this is:** a research and teaching build. It is not a medical device, not clinically validated, and has had no independent penetration test or privacy-law review.
+**What this is:** a research and teaching build. It is not approved as a medical device, not clinically validated, and has had no independent penetration test or privacy-law review.
 
 ## Clinical content
 - The bundled safety rules, medicines, prices, pharmacies and doctors are a **synthetic demonstration set**, labelled as such, not clinically reviewed. Do not use them for real decisions.
@@ -8,12 +8,15 @@
 - No emergency dispatch, clinic booking or stock feed is integrated. The ambulance flow is a labelled simulation; the only real action is the `tel:112` link.
 
 ## Security
-- Rate limiting is in process memory (per instance, reset on restart). Use Redis before running more than one API instance.
+- Rate limits are shared through Redis when `REDIS_URL` is set, as in the production stack. Without it they are per process and reset on restart.
 - The web CSP allows `'unsafe-inline'` scripts and styles because Next.js injects inline bootstrap code. A nonce-based CSP is future work.
 - Registration reveals whether an email exists (409). Password-reset timing is not fully constant.
-- No malware scanning of uploads; files are validated by type and size only.
-- Client IP comes from the socket; behind a proxy configure trusted forwarded headers.
-- Administrators are created on the server (`create_admin`), not in the UI. There is no two-factor authentication.
+- **No terms of service or privacy policy exist**, although onboarding asks people to accept both.
+- Uploads are scanned for malware only when `CLAMAV_HOST` is set. Without it they are checked by type and size only, and the admin System page says so. The ClamAV client was tested against a fake server, not a running ClamAV.
+- Two-factor sign-in (authenticator app) is optional. `ADMIN_MFA_REQUIRED=true` makes it compulsory for the admin area; it is off by default. Rotating `SECRET_KEY` invalidates enrolled authenticators. There are no passkeys.
+- Administrators are created on the server (`create_admin`), not in the UI.
+- Backup and restore scripts exist (`deploy/backup.sh`, `deploy/restore.sh`), but **no backup has been restored on a real server yet**. CI restores a dump of an empty schema only.
+- Error tracking, metrics and alerting are not set up. There are structured logs, health endpoints and the admin System page.
 - `npm audit` reports moderate issues in development tooling (ESLint chain); none ship in the production build.
 
 ## Product
@@ -23,6 +26,12 @@
 - Caregiver delegation, doctor-side accounts, real notifications to clinics and adverse-event review by administrators are not built.
 - AI provider adapters are tested against a fake HTTP layer, not live vendor APIs; vendor request formats and model names change, so run the admin Test button after configuring.
 - Provider health counters live in process memory (per instance, reset on restart).
+
+## Android
+- The Capacitor app is a proof of concept: it builds, but **has not been run on a phone or emulator**. It has no server push, no reminder calls with the app closed, no read-aloud or dictation, and no Google sign-in. Details: `docs/MOBILE_ARCHITECTURE_DECISION.md`.
+- Phone reminders cover the next 7 days and can arrive late or, on some phones, not at all. They are an aid, not a safety system.
+- The app needs a connection. Health data is never stored for offline reading.
+- The Expo app builds and typechecks, but was not run on a device either. It has no screens for registration, uploads or manual lab entry.
 
 ## AI safety review and generics (added after Phase 9)
 - The AI's medical statements (interactions, contraindications, allergy cross-reactions, side effects, generic product lists) come from a general-purpose model and have **not** been reviewed by a clinician. They are labelled as such and can be wrong or incomplete; "nothing reported" is not "safe".

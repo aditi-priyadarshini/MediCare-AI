@@ -124,13 +124,28 @@ Phase 5 controls: consent plus per-chat switches gate every record read; evidenc
 - Unknown, expired and revoked links are indistinguishable to a caller (no probing). Recipient endpoints take no cookie.
 - Every recipient step is logged for the patient; audit rows hold categories and counts, never addresses or content.
 - Known limits: anyone with both the link and the recipient's inbox can open a share; the 15-minute session token is a
-  bearer value held in page memory; rate limiting is still in-process; emails are plain text over the configured relay.
+  bearer value held in page memory; emails are plain text over the configured relay.
 - Emergency: `/emergency` works without an account; the practice flow cannot be stored as a real dispatch (database
   check); a dispatch is shown as accepted only with a provider reference; coordinates are never stored or logged.
 
 ## 10. Privacy and regulatory review
 
 This is an academic specification, not legal advice or a compliance certification. Before real deployment, review applicable Indian data protection requirements, health-data obligations, medical-device/software classification, telemedicine rules, pharmacy/medicine regulations, provider contracts and consent requirements with qualified counsel and domain professionals. Determine applicable commencement dates and obligations at launch time.
+
+### Indian rules that apply or may apply (researched December 2026)
+
+A working list for counsel. **No compliance is claimed.** Dates and scope come from public summaries and must be checked against the official text.
+
+| Area | Why it matters here | State in this build |
+|---|---|---|
+| Digital Personal Data Protection Act 2023 and [Rules 2025](https://www.mondaq.com/india/data-protection/1713500/regulatory-update-notification-of-the-digital-personal-data-protection-rules-2025) | Rules notified in November 2025. Summaries give [mid-November 2026 for consent managers and mid-May 2027 for most duties](https://www.taxmann.com/post/blog/analysis-indias-dpdp-act-and-rules/). Covers notice, consent and withdrawal, access and erasure, breach reporting, children's data and processors. | Consent ledger with versions and withdrawal exists. **Missing:** approved privacy notice, account export and erasure, age check with verifiable parental consent, breach procedure, named grievance contact, processor contracts (hosting, email, AI vendors). |
+| IT Act 2000 §43A and the 2011 sensitive personal data rules | Health data is sensitive. Whether and when these rules give way to the 2023 Act needs confirmation. | Security controls exist; no documented security policy or audit. |
+| CERT-In directions of April 2022 | Fast incident reporting and log retention duties. | Audit log exists. No incident procedure or retention schedule. |
+| Medical Devices Rules 2017 and the [CDSCO guidance on medical device software](https://www.emergobyul.com/news/india-cdsco-finalizes-guidance-medical-device-software), final in July 2026 | Interaction checks and AI answers about a person's own medicines may make this software a medical device. The class depends on intended use and on how much a decision relies on the output. | **Open and release-blocking.** Get a written classification before real patients use the safety or AI features. |
+| Telemedicine Practice Guidelines 2020 | Apply once doctors consult or prescribe through the product. | No consultations are offered. Appointment requests are saved but not sent. |
+| Drugs and Cosmetics Act, e-pharmacy rules | Apply to selling or arranging medicines. | Nothing is sold. Alternatives are candidates to discuss with a pharmacist. |
+| ABDM health data policies | Apply when connecting to ABHA or the national network. | Not integrated. |
+| Google Play [health apps policy](https://support.google.com/googleplay/android-developer/answer/13996823) | Declaration form, privacy policy and disclaimers. | Not submitted. |
 
 Use synthetic data for academic demos. Never use real patient records without an approved lawful basis, appropriate consent and security controls.
 
@@ -178,11 +193,18 @@ Remaining accepted limitations are in `docs/KNOWN_LIMITATIONS.md`. This is an ac
 
 - **Registration reveals whether an email is registered** (HTTP 409). Login, password-reset and
   resend responses do not. Fixing registration needs an "email already registered" notification flow.
-- **Rate limiting is in-process memory.** It is per-instance and resets on restart; move it to Redis
-  (Phase 3) before running more than one API instance.
-- **Client IP** comes from the socket; behind a proxy, configure trusted forwarded headers.
-- **No malware scanning or file upload** yet (Phase 2). **No phone OTP** yet (optional in FR-01).
+- **No phone OTP** (optional in FR-01). Rate limiting, client addresses and malware scanning have changed since: see §13.
 - **Password-reset timing** is not fully constant between existing and unknown accounts.
 - Google sign-in uses the userinfo endpoint over TLS (not ID-token signature validation) and links an
   existing account only when Google reports the email verified; an unverified local account with the
   same email has its password and sessions removed first (pre-registration hijack defence).
+
+## 13. V3 security additions
+
+- **Sessions:** a person can see where they are signed in, end one session or all others, and see recent security events. Changing the password ends every other session.
+- **Two-factor sign-in:** time-based codes (RFC 6238), a used code cannot be used twice, and 10 single-use recovery codes stored as hashes. The secret is encrypted with a key derived from `SECRET_KEY`. `ADMIN_MFA_REQUIRED=true` blocks every `/admin` call from an administrator without it.
+- **Malware scanning:** with `CLAMAV_HOST` set, every upload is scanned before it is stored. If the scanner does not answer, the upload is refused (503).
+- **Client addresses:** `X-Forwarded-For` is accepted only from the networks in `FORWARDED_ALLOW_IPS`. Before this change every visitor shared one address, and so one sign-in limit.
+- **Rate limits** use Redis when `REDIS_URL` is set.
+- **Android app:** pages are packed in the app, release builds refuse `http`, the session cookie is HttpOnly in private storage, backup and device transfer are off, reminders never name a medicine, and shared copies of files are deleted at the next start.
+- **Backups** are encrypted with a public key before they touch the disk (`deploy/backup.sh`).

@@ -270,3 +270,16 @@ Measured WCAG contrast (text pairs actually used):
 | amber-fill `#B7791F` as text on white | 3.64 | **Fails: fill/icon only** |
 | teal-500 `#38BFA7` as text on white | 2.29 | **Fails: fill/icon only** |
 | coral-500 `#F28B82` as text on white | 2.39 | **Fails: fill/icon only** |
+
+## V3 tokens and rules
+
+These replace the Phase B values where they differ. `frontend/app/globals.css` stays the source of truth.
+
+- Canvas is `#F8F7F3`. New: `--brand-950` (admin navigation, landing footer), `--surface-sunken` (wells, table heads, empty states),
+  `--border` for hairlines and `--border-strong` for form control edges (at least 3:1), radii `card 16px` and `xl 24px`.
+- Colours in `tailwind.config.ts` go through `token("--name")`, so opacity classes such as `text-white/80` or `bg-teal-700/10` work.
+  Before this, Tailwind silently dropped them.
+- Administration has its own dark navigation, so it can't be mistaken for the patient app.
+- One primary button per view. Doses that are not due yet use secondary buttons.
+- Lavender marks AI surfaces only, and only when a model is connected. Red is for emergencies and serious safety results only.
+- A horizontally scrolling box must also be `relative`. Otherwise screen-reader-only text inside it widens the page.
