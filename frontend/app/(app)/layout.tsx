@@ -4,25 +4,33 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { ReminderSync } from "@/components/native/NativeBridge";
+import { ConsentReview } from "@/components/consent/ConsentReview";
 import { AppShell } from "@/components/layout/AppShell";
 import { Unreachable } from "@/components/layout/Connection";
 import { Alert, Button, PageLoading } from "@/components/ui/primitives";
 import { useAuth } from "@/lib/auth-context";
+import { FeaturesProvider } from "@/lib/features";
 import { I18nProvider } from "@/lib/i18n";
 import { ProfileLoader, useProfile } from "@/lib/profile-context";
 
-/** Routes patients to onboarding until the required consents are on record. */
+/**
+ * Routes patients to onboarding until the required consents are on record. Somebody who only has to
+ * read a changed text again gets that one question, not the whole setup.
+ */
 function OnboardingGate({ children }: { children: React.ReactNode }) {
   const { profile } = useProfile();
   const pathname = usePathname();
   const router = useRouter();
   const onboarding = pathname === "/onboarding";
+  const review = !profile.onboarding_completed && (profile.consents_to_review?.length ?? 0) > 0;
 
   useEffect(() => {
+    if (review) return;
     if (!profile.onboarding_completed && !onboarding) router.replace("/onboarding");
     if (profile.onboarding_completed && onboarding) router.replace("/dashboard");
-  }, [profile.onboarding_completed, onboarding, router]);
+  }, [profile.onboarding_completed, onboarding, review, router]);
 
+  if (review) return <ConsentReview />;
   if (profile.onboarding_completed === onboarding) return <PageLoading label="Redirecting" />;
   return onboarding ? <>{children}</> : <AppShell>{children}</AppShell>;
 }
@@ -70,7 +78,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     >
       <LocaleBridge>
         <ReminderSync />
-        <OnboardingGate>{children}</OnboardingGate>
+        <FeaturesProvider>
+          <OnboardingGate>{children}</OnboardingGate>
+        </FeaturesProvider>
       </LocaleBridge>
     </ProfileLoader>
   );

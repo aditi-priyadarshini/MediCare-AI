@@ -156,17 +156,17 @@ def ai_ask(
     if mode == "general" and not q and picture is None:
         raise AppError(422, "VALIDATION_ERROR", "Type a question or attach a picture.")
 
-    consent = retrieval.ai_consent_granted(db, user)
+    missing = retrieval.missing_ai_consent(db, user, request.app.state.ai_companies)
+    consent = missing is None
     wants_records = use_records or mode == "my_medicines"
     context = open_mode.patient_context(db, user) if (consent and wants_records) else None
     note = None
     if wants_records and not consent:
         note = open_mode.consent_note(False)
         if mode == "my_medicines":
-            raise AppError(
-                403,
-                "AI_CONTEXT_CONSENT_REQUIRED",
-                'Turn on "AI uses my records" in My Health so the AI can review your medicines.',
+            raise retrieval.consent_error(
+                missing,
+                'Turn on "AI uses my records" in Settings so the AI can review your medicines.',
             )
 
     lang = open_mode.LANGUAGE_NAMES.get(language, "English")

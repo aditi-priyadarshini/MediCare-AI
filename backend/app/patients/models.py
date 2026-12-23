@@ -120,10 +120,14 @@ class EmergencyContact(Base, TimestampMixin):
 
 
 class UserConsent(Base):
-    """Append-only consent ledger. Current state = latest row per consent_type."""
+    """Append-only consent ledger (a trigger refuses changes). Current state = latest row per
+    consent_type, and only while it covers the current text: see service.consent_state."""
 
     __tablename__ = "user_consents"
-    __table_args__ = (Index("ix_user_consents_user_type", "user_id", "consent_type"),)
+    __table_args__ = (
+        CheckConstraint("source IN ('web','android','voice','admin')", name="source_valid"),
+        Index("ix_user_consents_user_type", "user_id", "consent_type"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -132,6 +136,18 @@ class UserConsent(Base):
     consent_type: Mapped[str] = mapped_column(String(32), nullable=False)
     policy_version: Mapped[str] = mapped_column(String(32), nullable=False)
     granted: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # Which text was on screen (consent_texts.py). Empty when the client did not say.
+    consent_text_hash: Mapped[str | None] = mapped_column(String(64))
+    source: Mapped[str | None] = mapped_column(String(16))
+    # What exactly it covers, where a type needs that: {"companies": [...]} for outside AI.
+    scope: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    # For consent about, or given by, somebody else (dependants, spec 05 phase 4). Not used yet.
+    patient_profile_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("patient_profiles.id", ondelete="RESTRICT")
+    )
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT")
+    )
     recorded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

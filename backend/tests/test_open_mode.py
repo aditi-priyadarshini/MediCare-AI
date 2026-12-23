@@ -106,7 +106,9 @@ def test_current_medicines_are_sent_as_context_only_with_consent(alice, llm):
 def test_without_consent_the_answer_says_records_were_not_used(alice):
     session = chat(alice)
     r = ask(alice, session, "What helps a sore throat?")
-    assert "AI uses my records" in r.json()["assistant_message"]["content"]
+    assert (
+        "permission for that is not given in Settings" in r.json()["assistant_message"]["content"]
+    )
 
 
 def test_urgent_words_add_a_heads_up_but_still_answer(alice, llm):

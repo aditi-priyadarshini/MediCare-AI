@@ -12,6 +12,7 @@ import { Alert, Button, Card, EmptyState, Skeleton, VerificationBadge } from "@/
 import { api, errorMessage } from "@/lib/api-client";
 import { TABLE_QUERY, useMediaQuery, type AsyncState } from "@/lib/hooks";
 import { alertsFor, medicationTitle, medsForTab, nextPendingDose, type MedTab } from "@/lib/medications";
+import { useOpenParam } from "@/lib/open-param";
 import { useProfile } from "@/lib/profile-context";
 import type { Dose, MedAlert, Medication, Page } from "@/lib/types";
 
@@ -131,6 +132,7 @@ export function MedicationsCard({
   const wide = useMediaQuery(TABLE_QUERY);
   const [tab, setTab] = useState<MedTab>("active");
   const [openId, setOpenId] = useState<string | null>(null);
+  useOpenParam(setOpenId);
 
   const items = useMemo(() => (meds.data?.items ?? []).filter((m) => m.status !== "entered_in_error"), [meds.data]);
   const counts = { active: medsForTab(items, "active").length, paused: medsForTab(items, "paused").length, completed: medsForTab(items, "completed").length };

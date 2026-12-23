@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/brand";
 import { cn } from "@/lib/cn";
+import { useFeatures } from "@/lib/features";
 import { useT } from "@/lib/i18n";
 import { groupedRoutes, isActive, labelText } from "@/lib/nav";
 
@@ -28,6 +29,7 @@ export function readCollapsed(): boolean {
 export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useT();
   const pathname = usePathname();
+  const features = useFeatures();
   const [collapsed, setCollapsed] = useState(false);
   const [tip, setTip] = useState<{ text: string; top: number } | null>(null);
 
@@ -63,7 +65,7 @@ export function Sidebar({ isAdmin }: { isAdmin: boolean }) {
       </div>
 
       <nav aria-label={t("nav.main")} className="mt-5 flex-1 space-y-3 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {groupedRoutes(isAdmin).map((group) => (
+        {groupedRoutes(isAdmin, features).map((group) => (
           <div key={group.id} role="group" aria-label={labelText(group.label, t)}>
             <p className={cn("eyebrow px-3 pb-1", collapsed && "sr-only")}>{labelText(group.label, t)}</p>
             {collapsed && <div aria-hidden className="mx-3 mb-1 border-t border-line" />}

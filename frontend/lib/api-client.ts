@@ -97,6 +97,13 @@ export async function api<T = void>(path: string, options: Options = {}): Promis
   return (await res.json()) as T;
 }
 
+/** A picture or file from the API, for showing inside the page. */
+export async function apiBlob(path: string, signal?: AbortSignal): Promise<Blob> {
+  const res = await send(path, { signal });
+  if (!res.ok) throw await toError(res);
+  return res.blob();
+}
+
 /** Map server field issues onto a {field: message} record for inline form errors. */
 export function fieldErrors(error: unknown): Record<string, string> {
   if (!(error instanceof ApiError)) return {};

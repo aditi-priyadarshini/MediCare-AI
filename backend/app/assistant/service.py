@@ -344,14 +344,13 @@ def merge_context(current: dict, patch: ContextIn) -> dict:
     return merged
 
 
-def require_consent_to_enable(before: dict, after: dict, consent: bool) -> None:
+def require_consent_to_enable(before: dict, after: dict, missing: str | None) -> None:
     """Turning records ON needs the patient's consent; turning them OFF never does."""
     enabling = any(after[k] and not before.get(k, False) for k in after)
-    if enabling and not consent:
-        raise AppError(
-            403,
-            "AI_CONTEXT_CONSENT_REQUIRED",
-            "Allow the assistant to use your records in My Health before switching records on.",
+    if enabling and missing:
+        raise retrieval.consent_error(
+            missing,
+            "Allow the assistant to use your records in Settings before switching records on.",
         )
 
 

@@ -1,16 +1,19 @@
 "use client";
 
-import { Download, Paperclip, Pencil, Trash2 } from "lucide-react";
+import { Download, Paperclip, Pencil, ScanText, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Drawer } from "@/components/ui/Drawer";
 import { ConfirmationDialog } from "@/components/ui/Dialog";
 import { Alert, Button, SelectField, TextField, VerificationBadge } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/Toast";
 import { api, errorMessage, fieldErrors } from "@/lib/api-client";
+import { useFeatures } from "@/lib/features";
 import { apiUrl, IS_NATIVE } from "@/lib/platform";
 import { checkUpload, EDIT_RESETS_NOTICE, formatBytes, formatDate, RECORD_TYPES, recordTypeLabel, REPLACE_RESETS_NOTICE, todayISO } from "@/lib/records";
 import type { HealthRecord, RecordType } from "@/lib/types";
 import { uploadRecordFile } from "./AddRecordForm";
+import { DocumentReview } from "./DocumentReview";
+import { useDuplicateCheck } from "./useDuplicateCheck";
 
 type Confirm = null | "remove" | "removeFile";
 
@@ -61,6 +64,8 @@ function Body({ record, onClose, onChanged }: { record: HealthRecord; onClose: (
     provider_name: record.provider_name ?? "",
     notes: record.notes ?? "",
   });
+  const { documents } = useFeatures();
+  const [reading, setReading] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -79,6 +84,8 @@ function Body({ record, onClose, onChanged }: { record: HealthRecord; onClose: (
       setBusy(false);
     }
   }
+
+  const { mayAdd, dialog } = useDuplicateCheck();
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -104,17 +111,33 @@ function Body({ record, onClose, onChanged }: { record: HealthRecord; onClose: (
     if (ok) setEditing(false);
   }
 
-  function onReplace(e: React.ChangeEvent<HTMLInputElement>) {
+  async function onReplace(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
     const problem = checkUpload(f);
     if (problem) return setError(problem);
+    if (!(await mayAdd(f, record.id))) return;
     void run(() => uploadRecordFile(record.id, f), "File attached.");
+  }
+
+  if (reading) {
+    return (
+      <DocumentReview
+        record={record}
+        onBack={() => setReading(false)}
+        onSaved={async (message) => {
+          await onChanged();
+          show(message, "success");
+          onClose();
+        }}
+      />
+    );
   }
 
   return (
     <div className="space-y-5">
+      {dialog}
       {error && <Alert tone="danger">{error}</Alert>}
 
       {!editing ? (
@@ -169,6 +192,14 @@ function Body({ record, onClose, onChanged }: { record: HealthRecord; onClose: (
               <Button variant="ghost" onClick={() => pick.current?.click()}>Replace file</Button>
               <Button variant="ghost" onClick={() => setConfirm("removeFile")}>Remove file</Button>
             </div>
+            {documents && (
+              <div className="rounded-lg bg-mint-100 p-3">
+                <Button variant="secondary" onClick={() => setReading(true)}>
+                  <ScanText className="h-4 w-4" aria-hidden /> Read this document
+                </Button>
+                <p className="mt-2 text-xs text-ink-soft">Finds results and medicines on it for you to check. Nothing is saved until you confirm.</p>
+              </div>
+            )}
             <p className="text-xs text-ink-soft">Downloads are recorded in your access log. {REPLACE_RESETS_NOTICE}</p>
           </>
         ) : (

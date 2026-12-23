@@ -13,7 +13,16 @@ from app.core.errors import AppError
 
 CLIENT_UPGRADE_MESSAGE = "This version of the app is too old. Update it to continue."
 
-FEATURES: tuple[str, ...] = ("timeline", "documents", "family", "health_devices", "analytics")
+FEATURES: tuple[str, ...] = (
+    "timeline",
+    "data_export",
+    "search",
+    "ai_company_consent",
+    "documents",
+    "family",
+    "health_devices",
+    "analytics",
+)
 
 
 def enabled_features(settings: Settings) -> dict[str, bool]:

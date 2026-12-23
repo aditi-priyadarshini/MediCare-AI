@@ -1,5 +1,5 @@
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request
 from sqlalchemy import func, select, update
@@ -10,6 +10,7 @@ from app.audit.service import record
 from app.core.errors import AppError
 from app.core.pagination import Page, PageDep
 from app.patients import service as svc
+from app.patients.consent_texts import AI_COMPANIES
 from app.patients.models import (
     EmergencyContact,
     PatientAllergy,
@@ -56,7 +57,7 @@ def _page(db: Session, model, user, params, *filters, order):
 
 
 # ----------------------------------------------------------------------- profile
-def _profile_out(db: Session, user) -> ProfileOut:
+def _profile_out(request: Request, db: Session, user) -> ProfileOut:
     p = db.scalar(select(PatientProfile).where(PatientProfile.user_id == user.id))
     if p is None:  # defensive: every user gets a profile at creation
         raise AppError(404, "RESOURCE_NOT_FOUND", "The requested resource was not found.")
@@ -79,13 +80,18 @@ def _profile_out(db: Session, user) -> ProfileOut:
         blood_group_verification_status=p.blood_group_verification_status,
         accessibility_preferences=p.accessibility_preferences or {},
         onboarding_completed=svc.onboarding_completed(db, user.id),
+        consents_to_review=[
+            c.consent_type
+            for c in svc.current_consents(db, user.id, request.app.state.ai_companies)
+            if c.needs_review
+        ],
         completeness=svc.completeness(p, has_contact),
     )
 
 
 @router.get("/profile", response_model=ProfileOut)
-def get_profile(user: CurrentUser, db: DbDep):
-    return _profile_out(db, user)
+def get_profile(request: Request, user: CurrentUser, db: DbDep):
+    return _profile_out(request, db, user)
 
 
 @router.put("/profile", response_model=ProfileOut)
@@ -114,7 +120,7 @@ def update_profile(body: ProfileIn, request: Request, user: CurrentUser, db: DbD
         resource_id=p.id,
     )
     db.commit()
-    return _profile_out(db, user)
+    return _profile_out(request, db, user)
 
 
 # -------------------------------------------------------------------- conditions
@@ -320,15 +326,29 @@ def delete_contact(contact_id: uuid.UUID, request: Request, user: CurrentUser, d
 
 # ---------------------------------------------------------------------- consents
 @router.get("/consents", response_model=list[ConsentOut])
-def list_consents(user: CurrentUser, db: DbDep):
-    return svc.current_consents(db, user.id)
+def list_consents(
+    request: Request, user: CurrentUser, db: DbDep, language: Literal["en", "hi", "or"] = "en"
+):
+    return svc.current_consents(db, user.id, request.app.state.ai_companies, language)
 
 
 @router.put("/consents/{consent_type}", response_model=list[ConsentOut])
 def set_consent(
     consent_type: ConsentType, body: ConsentIn, request: Request, user: CurrentUser, db: DbDep
 ):
-    svc.record_consent(db, user.id, consent_type, body.granted)
+    companies = request.app.state.ai_companies
+    if consent_type == AI_COMPANIES and not companies:
+        raise AppError(404, "FEATURE_DISABLED", "This is not available on this server.")
+    android = request.headers.get("x-client-platform") == "android"
+    row = svc.record_consent(
+        db,
+        user.id,
+        consent_type,
+        body.granted,
+        text_hash=body.text_hash,
+        companies=companies,
+        source="android" if android else "web",
+    )
     record(
         db,
         "consent.granted" if body.granted else "consent.revoked",
@@ -336,6 +356,7 @@ def set_consent(
         actor_user_id=user.id,
         resource_type="consent",
         resource_id=consent_type,
+        metadata={"version": row.policy_version, "text_hash": row.consent_text_hash},
     )
     db.commit()
-    return svc.current_consents(db, user.id)
+    return svc.current_consents(db, user.id, companies)

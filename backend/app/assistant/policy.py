@@ -168,7 +168,7 @@ NO_EVIDENCE_TEXT = (
 )
 
 CONSENT_OFF_TEXT = (
-    'The "AI uses my records" permission is switched off in My Health, so I can\'t use your '
+    "The permission for AI to use your records is not given in Settings, so I can't use your "
     "records. I can still look at general medicine reference data."
 )
 

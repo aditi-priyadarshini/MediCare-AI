@@ -289,3 +289,64 @@ Every version the Android app was built for keeps working: see `backend/tests/ap
 ## 16. Error codes
 
 Every code the API can return is listed with its meaning in `backend/app/core/error_codes.py`. The web client's typed copy, `frontend/lib/error-codes.ts`, is generated from it with `python -m app.scripts.error_codes`. A released code is never renamed, removed or reused.
+
+## 17. Health timeline (V3, behind `FEATURE_TIMELINE`)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /timeline` | The caller's own history, newest first. Filters: `from`, `to`, `category` (repeatable), `include_doses`, `q`, `limit`, `offset` |
+| `GET /timeline/{event_id}` | One event. The id is `{source}:{record id}`, as returned by the list |
+
+`date_basis` is `event` when `day` is when it happened, or `recorded` when that is unknown and `day` is when it was written down. Clients must show unknown `kind` values with a general label.
+
+## 18. Copy of my data (V3, behind `FEATURE_DATA_EXPORT`)
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /security/data-export` | Ask for a new export. Body: `password`; accounts without one need a sign-in from the last 15 minutes (`403 REAUTH_REQUIRED`). Answers `202`. `409 EXPORT_IN_PROGRESS` while one is being made. Five a day |
+| `GET /security/data-export` | The newest export (`pending`, `running`, `ready`, `failed`, `expired`) and `password_needed` |
+| `POST /security/data-export/{export_id}/link` | A download link, valid for 5 minutes and one use. A new link replaces the last one |
+| `GET /security/data-export/download?token=` | The ZIP. Needs the session of the same account as well as the token |
+
+The ZIP holds `export.json` (everything, with `schema_version`), `fhir/bundle.json` (FHIR R4, best effort), `health-summary.html`, `timeline.csv`, `documents/` and `README.txt`. It is deleted after 7 days, or when a new one is asked for.
+
+## 19. Search (V3, behind `FEATURE_SEARCH`)
+
+`POST /search` with `{"q": "..."}` (2 to 100 characters) searches the caller's own data: medicines, conditions, allergies, lab results, records, prescriptions, appointments, reaction reports, emergency contacts and chats. Every word has to appear in the same entry. `items` holds at most five of each type, `totals` the full count per type. `snippet` is the piece of a note or message that matched. Clients must skip `type` values they do not know. It is a `POST` so that what people search for stays out of addresses and logs.
+
+`GET /labs/{lab_id}` returns one of the caller's own lab results.
+
+## 20. Consents
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /consents?language=en` | Every consent type with its state and the current text (`en`, `hi` or `or`) |
+| `PUT /consents/{consent_type}` | Body `{"granted": true, "text_hash": "..."}`. Adds a row to the ledger; nothing is overwritten |
+
+- Clients show `text.label` and `text.description` exactly as they are, and send `text.hash` back. A yes to a text that is no longer current gets `409 CONSENT_TEXT_CHANGED`: load the texts and ask again. A no is always accepted.
+- `text_hash` may be left out, as apps released before it do. Such a yes counts for the first version of that text only.
+- `granted` is true only while the newest answer is yes **and** covers the current text. `needs_review` is true when a yes no longer covers it, or when `ai_external_provider` was never answered but AI use of records was already allowed. `GET /profile` lists these types in `consents_to_review`.
+- `ai_external_provider` names the outside AI companies in use. It exists only with `FEATURE_AI_COMPANY_CONSENT` on and at least one model that does not run on the server itself (otherwise `404 FEATURE_DISABLED`), and a yes always needs `text_hash`. When it is missing, switching records on answers `403 CONSENT_REQUIRED` with `details: [{"consent_type": "ai_external_provider"}]`. A missing `ai_context` is still `403 AI_CONTEXT_CONSENT_REQUIRED`.
+
+## 21. The same file twice
+
+`POST /records/duplicates` with `{"sha256": "<64 lowercase hex digits>"}` returns the caller's active records (newest first, at most five) that hold exactly this file. Apps ask before they save; the upload itself never refuses a copy, so older apps keep working and a person may keep both.
+
+## 22. Reading documents (V3, behind `FEATURE_DOCUMENTS`)
+
+A document is a health record with a file; its id is the record id.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /documents/process` | Body `{"record_id"}`. Reads the file in the background. `202` with the job; `409 DOCUMENT_PROCESSING` while one is running; `503 SCAN_UNAVAILABLE` where nothing can be read |
+| `GET /documents/jobs/{job_id}` | `status`: `pending`, `running`, `ready`, `failed` (with `error_code`) or `confirmed` |
+| `GET /documents/{record_id}/extractions` | The newest job, its draft and the saved corrections |
+| `GET /documents/{record_id}/preview?page=1` | One page as a JPEG (at most 1400 px wide, 50 pages); `X-Page-Count` has the number of pages. `422 PREVIEW_UNAVAILABLE` when it cannot be drawn |
+| `POST /documents/{record_id}/review` | Saves what the person wants to keep: `job_id`, `record`, `labs`, `medicines`. Still a draft |
+| `POST /documents/{record_id}/confirm` | Body `{"job_id"}`. Updates the record and creates the reviewed results and medicines, all or none |
+
+- Before `confirm`, nothing that was read is used anywhere. Without a review it answers `409 EXTRACTION_UNCONFIRMED`; a second time `409 ALREADY_CONFIRMED`; after the file, the record or the reading changed `409 DOCUMENT_CHANGED`.
+- Medicines are saved without a schedule, with the directions as written. A diagnosis is only shown, never added to the conditions.
+- `name_fits` is `false` when the name on the page does not look like the account's. The name itself is neither stored nor returned.
+- A record field that `review` does not mention keeps its value.
+- `medical_certificate` is a new `record_type`, also outside this feature.

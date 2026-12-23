@@ -79,7 +79,7 @@ beforeEach(() => {
     if (p === "/notifications/read-all") { notes = notes.map((n) => ({ ...n, read_at: "x" })); return; }
     if (p === "/security/mfa") return { enabled: false, enabled_at: null, recovery_codes_left: 0, available: true, required: false };
     if (p === "/security/sessions") return [];
-    if (p === "/consents") return [];
+    if (p.startsWith("/consents")) return [];
     if (p.endsWith("/read") && o?.method === "POST") { notes = notes.map((n) => ({ ...n, read_at: "x" })); return; }
     return undefined;
   });
@@ -111,6 +111,12 @@ describe("route config", () => {
     expect(groupedRoutes(false).map((g) => g.id)).not.toContain("admin");
     expect(groupedRoutes(true).map((g) => g.id)).toContain("admin");
   });
+  it("lists a switchable feature only while the server has it on", () => {
+    const hrefs = (on: boolean) => groupedRoutes(false, { timeline: on }).flatMap((g) => g.routes.map((r) => r.href));
+    expect(hrefs(true)).toContain("/timeline");
+    expect(hrefs(false)).not.toContain("/timeline");
+    expect(groupedRoutes(false).flatMap((g) => g.routes.map((r) => r.href))).not.toContain("/timeline");
+  });
   it("gives only nested admin pages a breadcrumb", () => {
     expect(breadcrumbsFor("/dashboard")).toEqual([]);
     expect(breadcrumbsFor("/admin")).toEqual([]);
@@ -123,7 +129,7 @@ describe("AppShell", () => {
   it("renders every route link with its href, marks the current page, and hides Admin from patients", () => {
     shell();
     const side = screen.getByRole("navigation", { name: "Main" });
-    for (const r of NAV_ROUTES.filter((r) => !r.adminOnly)) {
+    for (const r of NAV_ROUTES.filter((r) => !r.adminOnly && !r.feature)) {
       const link = within(side).getAllByRole("link").find((a) => a.getAttribute("href") === r.href);
       expect(link, r.href).toBeTruthy();
     }

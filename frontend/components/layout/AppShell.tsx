@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { OfflineBanner } from "@/components/layout/Connection";
 import { MobileNavigation } from "@/components/layout/MobileNavigation";
@@ -7,6 +8,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
 import { useAuth } from "@/lib/auth-context";
 import { Tr, useT } from "@/lib/i18n";
+import { useOptionalProfile } from "@/lib/profile-context";
 
 /**
  * Frame for every signed-in page: sidebar (desktop), top bar, mobile bar and drawer, and the content
@@ -18,6 +20,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const pathname = usePathname();
   const { language } = useT();
+  const toReview = useOptionalProfile()?.profile.consents_to_review?.length ?? 0;
   const isAdmin = user?.role === "admin";
 
   return (
@@ -34,6 +37,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen min-w-0 flex-1 flex-col pb-[calc(4.5rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))] lg:pb-0">
         <Topbar />
         <OfflineBanner />
+        {toReview > 0 && (
+          <p role="status" className="border-b border-line bg-amber-100 px-4 py-2 text-sm text-ink sm:px-6">
+            <Tr k="consent.banner" />{" "}
+            <Link href="/settings#privacy" className="font-medium underline"><Tr k="consent.bannerLink" /></Link>
+          </p>
+        )}
         {language !== "en" && (
           <p role="note" className="border-b border-line bg-info-100 px-4 py-2 text-xs text-ink sm:px-6">
             <Tr k="locale.notice" />

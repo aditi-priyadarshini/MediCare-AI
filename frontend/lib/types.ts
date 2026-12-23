@@ -34,13 +34,15 @@ export interface Profile {
   blood_group_verification_status: string;
   accessibility_preferences: AccessibilityPrefs;
   onboarding_completed: boolean;
+  /** Consents to answer (again). Missing on servers older than this build. */
+  consents_to_review?: string[];
   completeness: number;
 }
 
 /** Fields the client may send; verification status and ownership are server-controlled. */
 export type ProfileInput = Omit<
   Profile,
-  "blood_group_verification_status" | "onboarding_completed" | "completeness"
+  "blood_group_verification_status" | "onboarding_completed" | "consents_to_review" | "completeness"
 >;
 
 export interface Page<T> {
@@ -84,6 +86,7 @@ export type ConsentType =
   | "privacy_policy"
   | "health_data_processing"
   | "ai_context"
+  | "ai_external_provider"
   | "reminder_email"
   | "reminder_call";
 
@@ -93,6 +96,10 @@ export interface Consent {
   policy_version: string | null;
   recorded_at: string | null;
   required: boolean;
+  /** The text changed since the last yes, or this permission is new. `granted` is false until answered. */
+  needs_review: boolean;
+  /** Show exactly this; its hash goes back with the answer. */
+  text: { language: Language; label: string; description: string; hash: string };
 }
 
 export type RecordType =
@@ -100,6 +107,7 @@ export type RecordType =
   | "prescription"
   | "imaging"
   | "discharge_summary"
+  | "medical_certificate"
   | "vaccination"
   | "other";
 

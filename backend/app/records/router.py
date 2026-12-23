@@ -21,6 +21,7 @@ from app.core.storage import (
 from app.records import service as svc
 from app.records.models import HealthRecord, LabResult
 from app.records.schemas import (
+    FileHashIn,
     LabBulkIn,
     LabIn,
     LabOut,
@@ -111,6 +112,23 @@ def create_record(body: RecordIn, request: Request, user: CurrentUser, db: DbDep
     )
     db.commit()
     return row
+
+
+@router.post("/records/duplicates", response_model=list[RecordOut])
+def find_same_file(body: FileHashIn, user: CurrentUser, db: DbDep):
+    """The caller's active records that hold exactly this file, so an app can ask before it stores
+    a copy. An upload itself is never refused: keeping both is allowed. A POST, so that the
+    fingerprint of a medical file stays out of addresses and logs."""
+    return db.scalars(
+        select(HealthRecord)
+        .where(
+            HealthRecord.patient_user_id == user.id,
+            HealthRecord.status == "active",
+            HealthRecord.file_sha256 == body.sha256,
+        )
+        .order_by(HealthRecord.created_at.desc())
+        .limit(5)
+    ).all()
 
 
 @router.get("/records/{record_id}", response_model=RecordOut)
@@ -409,6 +427,11 @@ def create_labs_bulk(body: LabBulkIn, request: Request, user: CurrentUser, db: D
     )
     db.commit()
     return rows
+
+
+@router.get("/labs/{lab_id}", response_model=LabOut)
+def get_lab(lab_id: uuid.UUID, user: CurrentUser, db: DbDep):
+    return _owned_lab(db, lab_id, user)
 
 
 @router.patch("/labs/{lab_id}", response_model=LabOut)

@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 import logging
 import time
 import uuid
@@ -8,7 +10,12 @@ from sqlalchemy import text
 
 from app.api.deps import SAFE_METHODS
 from app.api.v1 import api_v1
-from app.assistant.provider import FailoverProvider, LLMProvider, build_provider
+from app.assistant.provider import (
+    FailoverProvider,
+    LLMProvider,
+    build_provider,
+    outside_companies,
+)
 from app.core.config import Settings, get_settings
 from app.core.db import make_engine, make_sessionmaker
 from app.core.errors import error_body, install_error_handlers
@@ -20,6 +27,7 @@ from app.core.ratelimit import build_limiter
 from app.core.scanning import FileScanner, build_scanner
 from app.discovery.providers import AppointmentProvider, UnsupportedAppointmentProvider
 from app.emergency.providers import AmbulanceDispatchProvider, UnsupportedAmbulanceProvider
+from app.exports.service import purge_forever
 from app.identity.providers import (
     EmailProvider,
     GoogleOAuthProvider,
@@ -48,6 +56,18 @@ def _route_template(request: Request) -> str:
     return path
 
 
+@contextlib.asynccontextmanager
+async def _lifespan(app: FastAPI):
+    """Old data exports are deleted while the server runs, not only when somebody asks for one."""
+    task = asyncio.create_task(
+        purge_forever(app.state.sessionmaker, app.state.settings.storage_dir)
+    )
+    yield
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
+
+
 def create_app(
     settings: Settings | None = None,
     email: EmailProvider | None = None,
@@ -63,6 +83,7 @@ def create_app(
     app = FastAPI(
         title="MediCare AI API",
         version="0.1.0",
+        lifespan=_lifespan,
         docs_url=None if settings.environment == "production" else "/docs",
         redoc_url=None,
         openapi_url=None if settings.environment == "production" else "/openapi.json",
@@ -96,6 +117,10 @@ def create_app(
 
     # No model unless configured: the assistant then lists matching records itself.
     app.state.llm = llm or build_provider(settings)
+    # Empty: AI needs only the consent to use records, as before.
+    app.state.ai_companies = (
+        outside_companies(settings) if settings.feature_ai_company_consent else ()
+    )
     if isinstance(app.state.llm, FailoverProvider):
         app.state.llm.observer = app.state.metrics.ai
 

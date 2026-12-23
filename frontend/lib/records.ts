@@ -8,6 +8,7 @@ export const RECORD_TYPES: Array<{ value: RecordType; label: string }> = [
   { value: "prescription", label: "Prescription" },
   { value: "imaging", label: "Imaging (X-ray, scan)" },
   { value: "discharge_summary", label: "Discharge summary" },
+  { value: "medical_certificate", label: "Medical certificate" },
   { value: "vaccination", label: "Vaccination" },
   { value: "other", label: "Other" },
 ];

@@ -85,7 +85,7 @@ class RecoveryCodesOut(BaseModel):
     recovery_codes: list[str]
 
 
-def _reauthenticate(request: Request, user: User, password: str) -> None:
+def reauthenticate(request: Request, user: User, password: str) -> None:
     enforce(request, "reauth", str(user.id), 10, 900)
     if not verify_password(user.password_hash, password):
         # 403, not 401: the session is fine, so clients must not treat this as signed out.
@@ -184,7 +184,7 @@ def change_password(
         raise AppError(
             409, "NO_PASSWORD", "This account signs in with Google and has no password to change."
         )
-    _reauthenticate(request, user, body.current_password)
+    reauthenticate(request, user, body.current_password)
     problem = svc.validate_password(body.new_password, user.email)
     if problem:
         raise AppError(422, "WEAK_PASSWORD", problem)
@@ -215,7 +215,7 @@ def mfa_setup(
 ):
     if user.password_hash is None:
         raise AppError(409, "NO_PASSWORD", "Set a password first, using Forgot password.")
-    _reauthenticate(request, user, body.password)
+    reauthenticate(request, user, body.password)
     if mfa.is_enabled(db, user.id):
         raise AppError(409, "MFA_ALREADY_ENABLED", "Two-step sign-in is already on.")
     secret, uri = mfa.begin_setup(db, settings, user)
@@ -243,7 +243,7 @@ def mfa_verify(body: CodeIn, request: Request, user: CurrentUser, db: DbDep, set
 def mfa_disable(
     body: DisableIn, request: Request, user: CurrentUser, db: DbDep, settings: SettingsDep
 ):
-    _reauthenticate(request, user, body.password)
+    reauthenticate(request, user, body.password)
     enforce(request, "mfa", str(user.id), 10, 900)
     if not mfa.verify_second_step(db, settings, user.id, body.code):
         raise AppError(422, "MFA_INVALID", "That code is not correct.")
@@ -257,7 +257,7 @@ def mfa_disable(
 def mfa_regenerate(
     body: PasswordIn, request: Request, user: CurrentUser, db: DbDep, settings: SettingsDep
 ):
-    _reauthenticate(request, user, body.password)
+    reauthenticate(request, user, body.password)
     if not mfa.is_enabled(db, user.id):
         raise AppError(409, "MFA_NOT_ENABLED", "Two-step sign-in is not on.")
     codes = mfa.new_recovery_codes(db, settings, user.id)

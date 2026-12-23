@@ -25,11 +25,13 @@ class AppError(Exception):
         code: str,
         message: str,
         headers: dict[str, str] | None = None,
+        details: list | None = None,
     ):
         self.status_code = status_code
         self.code = code
         self.message = message
         self.headers = headers or {}
+        self.details = details
 
 
 def error_body(request: Request, code: str, message: str, details: list | None = None) -> dict:
@@ -47,7 +49,7 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(request: Request, exc: AppError):
         return JSONResponse(
-            error_body(request, exc.code, exc.message),
+            error_body(request, exc.code, exc.message, exc.details),
             status_code=exc.status_code,
             headers=exc.headers,
         )

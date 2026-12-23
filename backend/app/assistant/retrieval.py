@@ -9,6 +9,7 @@ not patient data and is available without the consent toggle.
 
 import re
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -18,8 +19,10 @@ from sqlalchemy.orm import Session
 
 from app.assistant import evidence as ev
 from app.assistant.models import CONTEXT_KEYS
+from app.core.errors import AppError
 from app.medications.models import DoseLog, Medication, Medicine
 from app.patients import service as patient_svc
+from app.patients.consent_texts import AI_COMPANIES
 from app.patients.models import PatientAllergy, PatientCondition, PatientProfile
 from app.records.models import HealthRecord, LabResult
 from app.safety import engine as eng
@@ -50,9 +53,31 @@ class Flags:
         return cls(**{k: bool(data.get(k, False)) for k in CONTEXT_KEYS})
 
 
-def ai_consent_granted(db: Session, user) -> bool:
-    consents = patient_svc.current_consents(db, user.id)
-    return any(c.granted for c in consents if c.consent_type == "ai_context")
+def missing_ai_consent(db: Session, user, companies: Sequence[str]) -> str | None:
+    """The first consent that is needed before AI may use records, and is not there.
+
+    `companies` is `app.state.ai_companies`: the outside AI companies in use, empty while
+    FEATURE_AI_COMPANY_CONSENT is off or every model runs on this machine."""
+    if not patient_svc.has_consent(db, user.id, "ai_context"):
+        return "ai_context"
+    if companies and not patient_svc.has_consent(db, user.id, AI_COMPANIES, companies):
+        return AI_COMPANIES
+    return None
+
+
+def ai_consent_granted(db: Session, user, companies: Sequence[str]) -> bool:
+    return missing_ai_consent(db, user, companies) is None
+
+
+def consent_error(missing: str, message: str) -> AppError:
+    if missing == "ai_context":  # released before CONSENT_REQUIRED existed; clients know it
+        return AppError(403, "AI_CONTEXT_CONSENT_REQUIRED", message)
+    return AppError(
+        403,
+        "CONSENT_REQUIRED",
+        "Allow sending your records to outside AI companies in Settings first.",
+        details=[{"consent_type": missing}],
+    )
 
 
 def effective_flags(stored: dict | None, consent: bool) -> Flags:

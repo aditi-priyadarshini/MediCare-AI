@@ -200,6 +200,6 @@ def consent_note(consented: bool) -> str | None:
     if consented:
         return None
     return (
-        'Your medicines were not used because "AI uses my records" is off in My Health. '
+        "Your medicines were not used because the permission for that is not given in Settings. "
         "Turn it on to get answers that match what you already take."
     )

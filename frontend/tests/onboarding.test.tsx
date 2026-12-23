@@ -37,10 +37,21 @@ import OnboardingPage from "@/app/(app)/onboarding/page";
 import { ApiError } from "@/lib/api-client";
 import { ExperienceProvider } from "@/lib/experience";
 
+const text = (consent_type: string, label: string, required: boolean) => ({
+  consent_type, required, granted: false, needs_review: false, policy_version: null, recorded_at: null,
+  text: { language: "en", label, description: `About ${consent_type}`, hash: `hash-${consent_type}` },
+});
+const TEXTS = [
+  text("terms_of_service", "I accept the terms of service", true),
+  text("privacy_policy", "I’ve read the privacy policy", true),
+  text("health_data_processing", "Store my health information on this account", true),
+  text("ai_context", "Let the AI assistant use my records", false),
+  text("reminder_email", "Email me when a reminder is due", false),
+];
 const empty = { items: [], total: 0, limit: 50, offset: 0 };
 const renderPage = () => render(<ExperienceProvider><OnboardingPage /></ExperienceProvider>);
 const heading = () => screen.getByRole("heading", { level: 1 });
-const consentCalls = () => apiMock.mock.calls.filter(([p]) => String(p).startsWith("/consents"));
+const consentCalls = () => apiMock.mock.calls.filter(([p, o]) => String(p).startsWith("/consents/") && o?.method === "PUT");
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -48,7 +59,7 @@ beforeEach(() => {
   router.replace.mockClear();
   prof.save.mockReset().mockImplementation(async (i: unknown) => i);
   prof.reload.mockClear();
-  apiMock.mockReset().mockImplementation(async (path: string, opts?: { method?: string }) => (opts?.method === "PUT" ? {} : empty));
+  apiMock.mockReset().mockImplementation(async (path: string, opts?: { method?: string }) => (opts?.method === "PUT" ? {} : path.startsWith("/consents?") ? TEXTS : empty));
 });
 
 async function toStep(user: ReturnType<typeof userEvent.setup>, n: number, name = "Asha") {
@@ -62,6 +73,7 @@ async function toStep(user: ReturnType<typeof userEvent.setup>, n: number, name 
   await user.click(screen.getByRole("button", { name: "Skip for now" })); // health -> contact
   if (n === 4) return;
   await user.click(screen.getByRole("button", { name: "Skip for now" })); // contact -> privacy
+  await screen.findByRole("checkbox", { name: /terms of service/ });
 }
 
 describe("welcome step", () => {
@@ -256,9 +268,9 @@ describe("privacy step", () => {
     await user.click(screen.getByRole("button", { name: "Finish setup" }));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/dashboard"));
     expect(consentCalls().map(([p, o]) => [p, o.body])).toEqual([
-      ["/consents/terms_of_service", { granted: true }],
-      ["/consents/privacy_policy", { granted: true }],
-      ["/consents/health_data_processing", { granted: true }],
+      ["/consents/terms_of_service", { granted: true, text_hash: "hash-terms_of_service" }],
+      ["/consents/privacy_policy", { granted: true, text_hash: "hash-privacy_policy" }],
+      ["/consents/health_data_processing", { granted: true, text_hash: "hash-health_data_processing" }],
     ]);
     expect(prof.reload).toHaveBeenCalledTimes(1);
   });
@@ -267,7 +279,7 @@ describe("privacy step", () => {
     const user = userEvent.setup();
     renderPage();
     await toStep(user, 5);
-    for (const name of [/terms of service/, /privacy policy/, /Store my health information/, /let the AI assistant/]) {
+    for (const name of [/terms of service/, /privacy policy/, /Store my health information/, /Let the AI assistant/]) {
       await user.click(screen.getByRole("checkbox", { name }));
     }
     await user.click(screen.getByRole("button", { name: "Finish setup" }));
@@ -278,7 +290,7 @@ describe("privacy step", () => {
   it("shows the server error and stays on the step when a consent call fails", async () => {
     apiMock.mockImplementation(async (path: string, opts?: { method?: string }) => {
       if (opts?.method === "PUT") throw new ApiError(500, "HTTP_ERROR", "Could not record your consent.");
-      return empty;
+      return path.startsWith("/consents?") ? TEXTS : empty;
     });
     const user = userEvent.setup();
     renderPage();
@@ -290,6 +302,44 @@ describe("privacy step", () => {
     expect(await screen.findByText("Could not record your consent.")).toBeInTheDocument();
     expect(router.replace).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Finish setup" })).toBeEnabled();
+  });
+});
+
+describe("consent texts", () => {
+  it("cannot finish while the texts are missing, and offers to load them again", async () => {
+    let down = true;
+    apiMock.mockImplementation(async (path: string, opts?: { method?: string }) => {
+      if (path.startsWith("/consents?") && down) throw new ApiError(500, "HTTP_ERROR", "No texts.");
+      return opts?.method === "PUT" ? {} : path.startsWith("/consents?") ? TEXTS : empty;
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await toStep(user, 4);
+    await user.click(screen.getByRole("button", { name: "Skip for now" }));
+    expect(await screen.findByText("The texts could not be loaded")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Finish setup" }));
+    expect(consentCalls()).toHaveLength(0);
+    expect(router.replace).not.toHaveBeenCalled();
+    down = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("checkbox", { name: /terms of service/ })).not.toBeChecked();
+  });
+
+  it("asks again when a text changed while it was being read", async () => {
+    apiMock.mockImplementation(async (path: string, opts?: { method?: string }) => {
+      if (opts?.method === "PUT") throw new ApiError(409, "CONSENT_TEXT_CHANGED", "This text has changed.");
+      return path.startsWith("/consents?") ? TEXTS : empty;
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await toStep(user, 5);
+    for (const name of [/terms of service/, /privacy policy/, /Store my health information/]) {
+      await user.click(screen.getByRole("checkbox", { name }));
+    }
+    await user.click(screen.getByRole("button", { name: "Finish setup" }));
+    expect(await screen.findByText("This text has changed.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: /terms of service/ })).not.toBeChecked());
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });
 
@@ -306,6 +356,7 @@ describe("accessibility", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
     await user.click(screen.getByRole("button", { name: "Skip for now" }));
     await user.click(screen.getByRole("button", { name: "Skip for now" }));
+    await screen.findByRole("checkbox", { name: /terms of service/ });
     expect(await axe(container)).toHaveNoViolations();
   });
 

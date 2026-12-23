@@ -5,7 +5,13 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 RecordType = Literal[
-    "lab_report", "prescription", "imaging", "discharge_summary", "vaccination", "other"
+    "lab_report",
+    "prescription",
+    "imaging",
+    "discharge_summary",
+    "vaccination",
+    "medical_certificate",
+    "other",
 ]
 RecordStatus = Literal["active", "entered_in_error"]
 LabFlag = Literal["low", "normal", "high", "unknown"]
@@ -84,6 +90,11 @@ class RecordOut(BaseModel):
     file_content_type: str | None
     file_size: int | None
     created_at: datetime
+
+
+class FileHashIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
 class LabIn(BaseModel):
