@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { StrictMode } from "react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -11,7 +12,9 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
 }));
 
 const saved = { email_doses: true, email_supplies: true, email_appointments: true, quiet_from: null, quiet_to: null };
-beforeEach(() => api.mockReset());
+beforeEach(() => {
+  api.mockReset(); // in braces: a returned function would be run as clean-up
+});
 
 it("saves the chosen kinds and quiet hours", async () => {
   api.mockResolvedValue(saved);
@@ -35,4 +38,14 @@ it("switching quiet hours off sends no times", async () => {
   await userEvent.click(screen.getByLabelText(/Quiet hours/));
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(api.mock.lastCall![1].body).toMatchObject({ quiet_from: null, quiet_to: null });
+});
+
+it("keeps what was typed when a second answer arrives late", async () => {
+  const answers: Array<(v: unknown) => void> = [];
+  api.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+  render(<StrictMode><ReminderEmailCard /></StrictMode>);
+  await act(async () => answers.at(-1)!({ ...saved }));
+  await userEvent.click(await screen.findByLabelText(/Quiet hours/));
+  await act(async () => answers.forEach((resolve) => resolve({ ...saved })));
+  expect(screen.getByLabelText(/Quiet hours/)).toBeChecked();
 });

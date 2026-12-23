@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Card, CheckboxField, TextField } from "@/components/ui/primitives";
 import { api, errorMessage } from "@/lib/api-client";
 import { useAsync } from "@/lib/hooks";
@@ -30,8 +30,11 @@ export function ReminderEmailCard() {
   const [done, setDone] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
+  // Only the first answer fills the form: a later one must not undo what was typed.
+  const filled = useRef(false);
   useEffect(() => {
-    if (!saved.data) return;
+    if (!saved.data || filled.current) return;
+    filled.current = true;
     setForm(saved.data);
     setQuiet(Boolean(saved.data.quiet_from));
   }, [saved.data]);
