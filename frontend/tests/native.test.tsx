@@ -108,6 +108,7 @@ describe("requests from the app", () => {
 describe("a version the server no longer accepts", () => {
   it("covers the app with an update message and keeps the emergency number", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ error: { code: "CLIENT_UPGRADE_REQUIRED", message: "old" } }, 426)));
+    cap.pending = [{ id: 1 }];
     const { api } = await import("@/lib/api-client");
     const { AuthProvider } = await import("@/lib/auth-context");
     const { NativeEvents } = await import("@/components/native/NativeBridge");
@@ -115,6 +116,8 @@ describe("a version the server no longer accepts", () => {
     await act(async () => void (await api("/profile").catch(() => undefined)));
     expect(await screen.findByRole("heading", { name: "Update MediCare AI to continue" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /112/ })).toHaveAttribute("href", "tel:112");
+    // Nobody is signed in, so the phone's reminders go too. Waiting also keeps this out of the next test.
+    await waitFor(() => expect(cap.cancel).toHaveBeenCalledWith({ notifications: [{ id: 1 }] }));
   });
 });
 
