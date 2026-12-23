@@ -28,6 +28,10 @@ class ProviderOut(BaseModel):
     cooling_down: bool
     last_ok_at: datetime | None
     last_error: str | None
+    # This month (UTC), all models of the same company together. None: no budget is attached.
+    spent_usd: float | None = None
+    limit_usd: float | None = None
+    limit_reached: bool = False
 
 
 class ProvidersOut(BaseModel):
@@ -40,6 +44,13 @@ class TestOut(BaseModel):
     ok: bool
     latency_ms: int
     error: str | None
+
+
+def _spent(chain: FailoverProvider, name: str) -> dict:
+    if chain.budget is None:
+        return {}
+    s = chain.budget.spent(name)
+    return {"spent_usd": s.cost_usd, "limit_usd": s.limit_usd, "limit_reached": s.reached}
 
 
 def _chain(request: Request) -> FailoverProvider | None:
@@ -59,6 +70,7 @@ def list_providers(request: Request, admin: AdminUser):
                 position=i + 1,
                 last_ok_at=datetime.fromtimestamp(s.last_ok_at, UTC) if s.last_ok_at else None,
                 **{k: v for k, v in s.__dict__.items() if k != "last_ok_at"},
+                **_spent(chain, s.name),
             )
             for i, s in enumerate(chain.status())
         ],

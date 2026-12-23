@@ -60,10 +60,21 @@ Do not commit this file. Restart the backend process after editing it.
 | `LLM_MODEL` | `claude-sonnet-5-5` | Model identifier sent to Anthropic |
 | `LLM_TIMEOUT_SECONDS` | `30` | Request timeout in seconds |
 | `LLM_MAX_OUTPUT_TOKENS` | `700` | Maximum generated output tokens |
+| `LLM_MONTHLY_LIMIT_USD` | empty | Stop a company for the rest of the month (UTC) once it has cost this much, like `gemini=20,groq=5`. See below |
+| `LLM_PRICES_USD_PER_MILLION` | empty | Price per million tokens, input/output, like `gemini=0.30/2.50`. Needed for every model of a company with a limit |
 | `ASSISTANT_REQUESTS_PER_MINUTE` | `20` | Per-user assistant request limit |
 | `ASSISTANT_OPEN_MODE` | `false` (since V3) | `true` turns on the prototype open mode: free-form health answers, current medicines as context, photos sent to the model. See the README. Turn on deliberately only. |
 
 The supported provider values are defined by `backend/app/core/config.py` as `none` and `anthropic`. `openrouter` is **not currently supported** by this repository. Setting `LLM_PROVIDER=openrouter` will fail settings validation; adding OpenRouter requires a provider adapter and configuration changes, not just an environment variable.
+
+## Monthly cost limit
+
+Every answered request is counted in `ai_usage` per month and model: calls, tokens and cost, nothing about a person. **Admin → AI providers** shows the cost, and **System** warns from 70% on. At the limit the next provider is used, and without one the assistant lists the records.
+
+- Prices are not built in, because they change. Look them up at the provider. A limit without a price stops the start with a message.
+- Several models of one company share its limit; `gemini-2` is the second model in `GEMINI_MODEL`.
+- When a reply has no token counts, the highest likely number is used. A request that broke off without a reply is not counted, though the provider may bill it. Requests at the same moment can go slightly over. Set a limit at the provider as well.
+- When the total cannot be read, a limited provider is not used.
 
 ## Evidence-only mode
 

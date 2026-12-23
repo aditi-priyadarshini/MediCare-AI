@@ -170,6 +170,9 @@ class Settings(BaseSettings):
     llm_cooldown_seconds: int = 60  # ...for this long
     llm_timeout_seconds: int = 30
     llm_max_output_tokens: int = 700
+    # Cost per company and month; see app/assistant/spend.py. Empty = counted, never stopped.
+    llm_prices_usd_per_million: str = ""
+    llm_monthly_limit_usd: str = ""
     assistant_requests_per_minute: int = 20
     # Prototype "open mode": the model answers any health question (including OTC suggestions
     # based on the patient's current medicines), pictures go to the model, and the evidence-only
@@ -233,8 +236,9 @@ class Settings(BaseSettings):
             if not self.turn_urls or not self.turn_secret:
                 raise ValueError("TURN_URLS and TURN_SECRET are required when CALLS_ENABLED=true")
         from app.assistant.provider import resolve_specs  # fail fast on a bad provider chain
+        from app.assistant.spend import rules
 
-        resolve_specs(self)
+        rules(self, resolve_specs(self))
         return self
 
 

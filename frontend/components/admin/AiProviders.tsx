@@ -48,11 +48,16 @@ export function AiProviders() {
                     {p.position}. {p.name}
                     <span className="ml-2 text-sm font-normal text-ink-soft">{KIND_LABEL[p.kind] ?? p.kind}</span>
                   </p>
-                  <StatusBadge tone={p.cooling_down ? "danger" : p.consecutive_failures > 0 ? "caution" : p.calls === 0 ? "neutral" : "success"}>{providerState(p)}</StatusBadge>
+                  <StatusBadge tone={p.limit_reached || p.cooling_down ? "danger" : p.consecutive_failures > 0 ? "caution" : p.calls === 0 ? "neutral" : "success"}>{providerState(p)}</StatusBadge>
                 </div>
                 <p className="mt-1 text-sm text-ink">
                   Model {p.model} at {p.host}
                 </p>
+                {p.spent_usd !== null && (
+                  <p className="text-sm text-ink">
+                    ${p.spent_usd.toFixed(2)} this month{p.limit_usd !== null ? ` of $${p.limit_usd.toFixed(2)}` : ", no limit set"}
+                  </p>
+                )}
                 <p className="text-xs text-ink-soft">
                   {p.calls} requests, {p.failures} failed
                   {p.last_ok_at ? `, last success ${new Date(p.last_ok_at).toLocaleString()}` : ""}

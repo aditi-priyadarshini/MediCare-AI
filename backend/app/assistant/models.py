@@ -9,12 +9,15 @@ import uuid
 from datetime import date, datetime
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
     Index,
+    Integer,
+    Numeric,
     String,
     Text,
     func,
@@ -133,3 +136,18 @@ class ChatContextAccessLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class AiUsage(Base):
+    """Per month and provider: how often it was used and the cost. Nothing about a person."""
+
+    __tablename__ = "ai_usage"
+
+    month: Mapped[date] = mapped_column(Date, primary_key=True)  # its first day, UTC
+    provider: Mapped[str] = mapped_column(String(48), primary_key=True)  # "gemini-2": one model
+    company: Mapped[str] = mapped_column(String(48), nullable=False)  # "gemini": all its models
+    calls: Mapped[int] = mapped_column(Integer, nullable=False)
+    estimated_calls: Mapped[int] = mapped_column(Integer, nullable=False)
+    input_tokens: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    output_tokens: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    cost_usd: Mapped[float] = mapped_column(Numeric(14, 6), nullable=False)

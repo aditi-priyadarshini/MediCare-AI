@@ -153,9 +153,12 @@
    "providers[].kind": "string",
    "providers[].last_error": "null|string",
    "providers[].last_ok_at": "null|string",
+   "providers[].limit_reached": "boolean",
+   "providers[].limit_usd": "null|number",
    "providers[].model": "string",
    "providers[].name": "string",
-   "providers[].position": "integer"
+   "providers[].position": "integer",
+   "providers[].spent_usd": "null|number"
   }
  },
  "GET /api/v1/admin/medicines": {

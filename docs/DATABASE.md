@@ -534,6 +534,9 @@ CI undoes and re-applies the newest migration, and restores a dump into an empty
 ### Caregivers changing medicines (migration 0018)
 - `caregiver_access_logs.action` also allows `changed`; `resource_id` is then the medicine. `notifications.kind` also allows `family_change`.
 
+### AI usage (migration 0020)
+- `ai_usage`: calls, tokens and cost per month and model. No person and no question.
+
 ### Purchases (migration 0019)
 - `medication_supplies` gained optional `seller` and `price_paid_inr` (not negative).
 
