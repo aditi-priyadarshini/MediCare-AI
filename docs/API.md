@@ -373,3 +373,12 @@ A patient lets one named person see chosen parts of their information and, if th
 - `view_medications` is finer than the list in spec 05 §4.4. Managing reminders and emergency access are not offered yet.
 - A caregiver cannot touch prescriptions, dates, stock, reminder times or doses, and does not see the private reason. Pausing or stopping a medicine also ends its reminders.
 - Every change creates a `family_change` notification for the patient with the old and the new value. It is never emailed. `403 GRANT_PERMISSION_MISSING` names the missing permission in `details`.
+
+## 24. Recorded doses (V3, behind `FEATURE_ANALYTICS`)
+
+`GET /analytics/medication-adherence?days=30` (7, 30 or 90) counts the caller's planned doses, in total and per medicine, as `taken`, `skipped` or `not_recorded`.
+
+- `not_recorded` means that nothing was marked in the app. It does not mean the dose was missed. There is no percentage or score.
+- Days are the patient's own (`timezone`), today included. A dose counts once it was marked, or an hour after its time.
+- `days_with_doses` is the coverage: on how many of the days anything was planned. Doses without a reminder time are only in `unplanned_taken`.
+- Medicines marked as entered by mistake are left out.

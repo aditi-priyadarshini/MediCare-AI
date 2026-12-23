@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.admin.router import router as admin_router
 from app.admin.system import router as admin_system_router
+from app.analytics.router import router as analytics_router
 from app.assistant.admin import router as llm_admin_router
 from app.assistant.router import router as assistant_router
 from app.calls.router import router as calls_router
@@ -43,6 +44,7 @@ api_v1.include_router(scan_router)  # before records: '/records/scan' must not r
 api_v1.include_router(records_router)
 api_v1.include_router(medications_router)
 api_v1.include_router(timeline_router)
+api_v1.include_router(analytics_router)
 api_v1.include_router(search_router)
 api_v1.include_router(safety_router)
 api_v1.include_router(safety_personal_router)
