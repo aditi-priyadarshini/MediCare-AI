@@ -1,4 +1,4 @@
-import type { LabFlag, LabResult, LabTrend, RecordType } from "./types";
+import type { LabFlag, LabResult, RecordType } from "./types";
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const ACCEPTED_TYPES = ["application/pdf", "image/png", "image/jpeg"];
@@ -145,26 +145,6 @@ export const UPLOAD_HELP = "PDF, PNG or JPEG, up to 10 MB. The file type is chec
 
 /* ------------------------------------------------------------------ lab results */
 export const NO_COMPARABLE_HISTORY = "No comparable history yet.";
-
-/** Units compare equal ignoring case and surrounding spaces; a missing unit is its own group. */
-export const normUnit = (u: string | null | undefined) => (u ?? "").trim().toLowerCase();
-
-/**
- * `/labs/trend` returns every numeric result of a test name and takes the unit and range from the
- * newest one; it does not separate units. This keeps only the points whose own result has the same
- * unit as the newest, so results in different units are never drawn on one axis. A point whose
- * result is not among `results` cannot be checked and is left out.
- * `excluded` is how many points were dropped, so the page can say so.
- */
-export function comparableTrend(
-  trend: LabTrend,
-  results: Array<Pick<LabResult, "id" | "unit">>,
-): { trend: LabTrend; excluded: number } {
-  const unitById = new Map(results.map((r) => [r.id, normUnit(r.unit)]));
-  const wanted = normUnit(trend.unit);
-  const points = trend.points.filter((p) => unitById.get(p.id) === wanted);
-  return { trend: { ...trend, points }, excluded: trend.points.length - points.length };
-}
 
 export interface LabForm {
   test_name: string;

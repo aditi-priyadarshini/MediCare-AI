@@ -160,7 +160,10 @@ export interface LabTrend {
   unit: string | null;
   ref_low: number | null;
   ref_high: number | null;
-  points: Array<{ id: string; observed_on: string; value: number; flag: LabFlag }>;
+  /** `value` is in `unit`; the original is given when the server converted it. */
+  points: Array<{ id: string; observed_on: string; value: number; flag: LabFlag; original_value?: number | null; original_unit?: string | null }>;
+  /** Results left out because their unit cannot be compared. */
+  excluded: number;
 }
 
 /* ------------------------------------------------------------------ medications */

@@ -85,8 +85,8 @@ beforeEach(() => {
   data = {
     "/doses": page([dose()]),
     "/labs": page([lab(), lab({ id: "l0", observed_on: "2026-06-01", value_numeric: 5.8 })]),
-    "/labs/trend": { test_name: "HbA1c", unit: "%", ref_low: 4, ref_high: 5.6, points: [
-      { id: "l0", observed_on: "2026-06-01", value: 5.8, flag: "high" }, { id: "l1", observed_on: "2026-11-01", value: 6.1, flag: "high" } ] },
+    "/labs/trend": { test_name: "HbA1c", unit: "%", ref_low: 4, ref_high: 5.6, excluded: 0, points: [
+      { id: "l0", observed_on: "2026-06-01", value: 5.8, flag: "high", original_value: null, original_unit: null }, { id: "l1", observed_on: "2026-11-01", value: 6.1, flag: "high", original_value: null, original_unit: null } ] },
     "/records": page([record()]),
     "/medications/alerts": [{ kind: "refill_soon", medication_id: "m1", medication_name: "Metformin", supply_id: "s1", lot_number: null, expiry_date: null, days_left: 3, remaining: 6 }],
     "/notifications": page([note()]),

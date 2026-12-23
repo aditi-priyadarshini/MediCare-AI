@@ -17,7 +17,7 @@ import { Alert, Button, Card, EmptyState, Skeleton } from "@/components/ui/primi
 import { api, errorMessage } from "@/lib/api-client";
 import { TABLE_QUERY, useAsync, useMediaQuery } from "@/lib/hooks";
 import { useOpenParam } from "@/lib/open-param";
-import { comparableTrend, FLAG_LABEL, formatDate, formatLabValue, NO_COMPARABLE_HISTORY } from "@/lib/records";
+import { FLAG_LABEL, formatDate, formatLabValue, NO_COMPARABLE_HISTORY } from "@/lib/records";
 import { scanStatus, type ScanResult } from "@/lib/scan";
 import type { LabResult, LabTestSummary, LabTrend, Page } from "@/lib/types";
 
@@ -96,9 +96,7 @@ export function LabsSection() {
     }
   }
 
-  const comparable = detail.data?.trend && detail.data.results ? comparableTrend(detail.data.trend, detail.data.results.items) : null;
-  const chartable = comparable && comparable.trend.points.length >= 2;
-  const hasNumeric = Boolean(detail.data?.trend);
+  const trend = detail.data?.trend ?? null;
 
   return (
     <div className="space-y-6">
@@ -271,18 +269,18 @@ export function LabsSection() {
               ) : detail.data ? (
                 <>
                   <h3 className="text-h3 text-navy-900">{name}</h3>
-                  {chartable ? (
-                    <TrendChart trend={comparable.trend} />
-                  ) : hasNumeric ? (
+                  {trend && trend.points.length >= 2 ? (
+                    <TrendChart trend={trend} />
+                  ) : trend ? (
                     <p className="rounded-lg border border-dashed border-line p-3 text-sm text-ink-soft">
-                      {NO_COMPARABLE_HISTORY} A trend needs at least two results of this test in the same unit.
+                      {NO_COMPARABLE_HISTORY} A trend needs at least two results of this test in units that can be compared.
                     </p>
                   ) : (
                     <p className="text-sm text-ink-soft">Results for this test aren’t numbers, so there is nothing to chart.</p>
                   )}
-                  {comparable && comparable.excluded > 0 && (
+                  {trend && trend.excluded > 0 && (
                     <Alert tone="warning" title="Some results are not charted">
-                      {comparable.excluded} result{comparable.excluded === 1 ? " uses" : "s use"} a different unit from the newest one, so {comparable.excluded === 1 ? "it is" : "they are"} listed below but not drawn on the same chart.
+                      {trend.excluded} result{trend.excluded === 1 ? " uses" : "s use"} a unit that cannot be compared with the newest one, so {trend.excluded === 1 ? "it is" : "they are"} listed below but not drawn on the same chart.
                     </Alert>
                   )}
                   <ResultList items={detail.data.results.items} onEdit={setEditing} onRemove={setRemoving} />

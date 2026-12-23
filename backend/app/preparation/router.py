@@ -13,12 +13,12 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app.api.deps import CurrentUser, DbDep
-from app.assistant.evidence import norm_unit
 from app.core.features import require_feature
 from app.medications import service as medicines
 from app.medications.models import DoseLog, Medication
 from app.patients.models import PatientAllergy, PatientCondition, PatientProfile
 from app.records.models import HealthRecord, LabResult
+from app.records.units import norm_unit
 
 router = APIRouter(tags=["preparation"], dependencies=[Depends(require_feature("preparation"))])
 

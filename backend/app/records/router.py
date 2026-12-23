@@ -34,6 +34,7 @@ from app.records.schemas import (
     RecordType,
     TrendPoint,
 )
+from app.records.units import convert, norm_unit
 
 router = APIRouter(tags=["records"])
 
@@ -339,7 +340,7 @@ def lab_trend(
     db: DbDep,
     test_name: Annotated[str, Query(min_length=1, max_length=120)],
 ):
-    """Numeric results for one test over time, oldest first (for charting)."""
+    """Numeric results for one test over time, oldest first, all in the newest result's unit."""
     wanted = " ".join(test_name.split()).lower()
     rows = db.scalars(
         select(LabResult)
@@ -356,15 +357,22 @@ def lab_trend(
         raise AppError(404, "RESOURCE_NOT_FOUND", "The requested resource was not found.")
     rows = list(reversed(rows))
     latest = rows[-1]  # reference range and unit come from the newest report
+    points = []
+    for r in rows:
+        value = convert(r.test_name, r.value_numeric, r.unit, latest.unit)
+        if value is None:
+            continue
+        point = TrendPoint(id=r.id, observed_on=r.observed_on, value=value, flag=r.flag)
+        if norm_unit(r.unit) != norm_unit(latest.unit):
+            point.original_value, point.original_unit = float(r.value_numeric), r.unit
+        points.append(point)
     return LabTrend(
         test_name=latest.test_name,
         unit=latest.unit,
         ref_low=latest.ref_low,
         ref_high=latest.ref_high,
-        points=[
-            TrendPoint(id=r.id, observed_on=r.observed_on, value=r.value_numeric, flag=r.flag)
-            for r in rows
-        ],
+        points=points,
+        excluded=len(rows) - len(points),
     )
 
 

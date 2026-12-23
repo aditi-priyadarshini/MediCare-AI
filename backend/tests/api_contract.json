@@ -1131,10 +1131,13 @@
    "query:test_name"
   ],
   "response": {
+   "excluded": "integer",
    "points": "array<object>",
    "points[].flag": "string",
    "points[].id": "string",
    "points[].observed_on": "string",
+   "points[].original_unit": "null|string",
+   "points[].original_value": "null|number",
    "points[].value": "number",
    "ref_high": "null|number",
    "ref_low": "null|number",

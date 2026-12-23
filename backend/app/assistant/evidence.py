@@ -21,6 +21,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
+from app.records.units import norm_unit
+
 VERIFICATION_LABEL = {
     "patient_reported": "entered by the patient",
     "clinician_confirmed": "confirmed by a clinician",
@@ -93,10 +95,6 @@ def fmt_num(value) -> str:
 
 def norm_name(text: str) -> str:
     return re.sub(r"\s+", " ", text.casefold()).strip()
-
-
-def norm_unit(unit: str | None) -> str:
-    return re.sub(r"\s+", "", (unit or "").casefold())
 
 
 # ----------------------------------------------------------------------------------- types
