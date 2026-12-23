@@ -37,12 +37,15 @@ from app.medications.service import profile_timezone
 from app.patients.models import PatientAllergy, PatientCondition
 from app.records.models import HealthRecord, LabResult
 from app.sharing.models import ShareGrant
+from app.vitals.models import KINDS as VITAL_KINDS
+from app.vitals.models import VitalReading
 
 CATEGORIES = (
     "conditions",
     "medications",
     "doses",
     "labs",
+    "readings",
     "documents",
     "appointments",
     "emergency",
@@ -102,6 +105,9 @@ def _events(user_id: uuid.UUID, tz: str):
         " ", func.coalesce(cast(func.trim_scale(L.value_numeric), Text), L.value_text), L.unit
     )
     dose_medicine = select(medicine).where(M.id == D.medication_id).scalar_subquery()
+    V = VitalReading
+    number = func.concat_ws("/", func.trim_scale(V.value), func.trim_scale(V.diastolic))
+    unit = case({kind: known[0] for kind, known in VITAL_KINDS.items()}, value=V.kind)
     doctor = select(Doctor.display_name).where(Doctor.id == Appointment.doctor_id).scalar_subquery()
     answered = Appointment.status.in_(("confirmed", "declined"))
 
@@ -130,6 +136,8 @@ def _events(user_id: uuid.UUID, tz: str):
         branch(H, "record", "documents", "document_added", H.title, H.status == VALID,
                detail=H.provider_name, day=H.record_date, verification=H.verification_status,
                has_file=H.file_key.is_not(None)),
+        branch(V, "reading", "readings", V.kind + "_measured", func.concat_ws(" ", number, unit),
+               V.status == VALID, at=V.measured_at),
         branch(Appointment, "appointment", "appointments", "appointment_requested", doctor,
                detail=cast(Appointment.preferred_date, Text), at=Appointment.created_at),
         branch(Appointment, "appointment_answer", "appointments",

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { VitalsView } from "@/components/vitals/VitalsView";
+import { eventHref, eventTitle, kindLabel, type TimelineEvent } from "@/lib/timeline";
 import { localInput, readingText, vitalsGeometry, type Reading } from "@/lib/vitals";
 
 const api = vi.fn();
@@ -64,4 +65,9 @@ describe("helpers", () => {
     expect(readingText({ value: 70.5, diastolic: null }, "kg")).toBe("70.5 kg");
     expect(localInput(new Date(2026, 0, 5, 7, 3))).toBe("2026-01-05T07:03");
   });
+});
+
+it("the timeline names a reading and links to the readings page", () => {
+  const event = { category: "readings", kind: "blood_pressure_measured", title: "130/85 mmHg" } as TimelineEvent;
+  expect([kindLabel(event.kind), eventTitle(event), eventHref(event)]).toEqual(["Blood pressure", "130/85 mmHg", "/vitals"]);
 });

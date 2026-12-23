@@ -10,7 +10,7 @@ from app.audit.models import AuditLog
 
 @pytest.fixture
 def settings(settings):
-    return settings.model_copy(update={"feature_analytics": True})
+    return settings.model_copy(update={"feature_analytics": True, "feature_timeline": True})
 
 
 def ago(**kw) -> str:
@@ -76,3 +76,17 @@ def test_removing_one(alice, bob, db):
     rows = db.scalars(select(AuditLog).where(AuditLog.action.like("vital.%"))).all()
     assert {r.action for r in rows} == {"vital.add", "vital.remove"}
     assert "77.7" not in str([r.event_metadata for r in rows])
+
+
+def test_readings_in_the_timeline(alice, bob):
+    add(alice, value=70.5, measured_at=ago(days=3))
+    add(alice, kind="blood_pressure", value=130, diastolic=85, measured_at=ago(days=2))
+    wrong = add(alice, value=99, measured_at=ago(days=1)).json()
+    alice.delete(f"/vitals/{wrong['id']}")
+    items = alice.get("/timeline", params={"category": "readings"}).json()["items"]
+    assert [(i["kind"], i["title"]) for i in items] == [
+        ("blood_pressure_measured", "130/85 mmHg"),
+        ("weight_measured", "70.5 kg"),
+    ]
+    assert items[0]["occurred_at"] is not None and items[0]["date_basis"] == "event"
+    assert bob.get("/timeline", params={"category": "readings"}).json()["total"] == 0

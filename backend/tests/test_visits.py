@@ -94,7 +94,7 @@ def test_the_patient_records_a_visit_nothing_is_connected_to(alice, world):  # n
     assert done["status_text"] == f"Recorded by you as a visit on {today()}."
     again = act(alice, appt, "complete", outcome="no_show", visit_date=today())
     assert code(again) == (409, "APPOINTMENT_STATE_INVALID")
-    events = alice.get("/timeline?categories=appointments").json()["items"]
+    events = alice.get("/timeline?category=appointments").json()["items"]
     assert "visit_recorded" in {e["kind"] for e in events}
 
 
