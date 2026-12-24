@@ -182,7 +182,9 @@ def test_new_required_text_asks_again_without_forgetting_the_rest(alice, monkeyp
 @pytest.mark.parametrize(
     "ctype,check", [("reminder_email", _has_email_consent), ("reminder_call", has_call_consent)]
 )
-def test_background_work_uses_the_same_rule(alice, db, monkeypatch, ctype, check):
+def test_background_work_uses_the_same_rule(app, alice, db, monkeypatch, ctype, check):
+    # The call consent is listed only while calls are on.
+    app.state.settings = app.state.settings.model_copy(update={"calls_enabled": True})
     uid = _uid(db, alice)
     assert check(db, uid) is False
     _agree(alice, ctype)

@@ -255,7 +255,7 @@ export function Card({
   ...rest
 }: React.HTMLAttributes<HTMLElement>) {
   return (
-    <section className={cn("rounded-card border border-line bg-surface p-5 shadow-1 sm:p-6", className)} {...rest}>
+    <section className={cn("rounded-card border border-line bg-surface p-4 shadow-1 sm:p-6", className)} {...rest}>
       {children}
     </section>
   );
@@ -357,7 +357,7 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg bg-sunken px-5 py-8 text-center">
+    <div className="rounded-lg bg-sunken px-4 py-6 text-center sm:px-5 sm:py-8">
       {Icon && (
         <span aria-hidden className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-surface text-teal-700 shadow-1">
           <Icon className="h-5 w-5" />

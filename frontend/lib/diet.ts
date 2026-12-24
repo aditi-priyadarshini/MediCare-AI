@@ -121,9 +121,12 @@ export const FLAG_TONE: Record<DietFlag["severity"], "danger" | "warning" | "inf
 /** Already said, once, by the line at the top of the Diet page. */
 const SAID_BY_PAGE = new Set(["general_education", "condition_recorded", "multiple_conditions", "medicines_recorded"]);
 
+/** Shown as a small line by the meals instead, with the names. */
+const SAID_BY_MEALS = "allergy_not_checked";
+
 /** Flags that need their own box: ones that stop a plan, pregnancy, and a diet set by a clinician. */
 export function visibleFlags(flags: DietFlag[]): DietFlag[] {
-  return flags.filter((f) => !SAID_BY_PAGE.has(f.code));
+  return flags.filter((f) => !SAID_BY_PAGE.has(f.code) && f.code !== SAID_BY_MEALS);
 }
 
 export function blocked(flags: DietFlag[]): DietFlag | undefined {

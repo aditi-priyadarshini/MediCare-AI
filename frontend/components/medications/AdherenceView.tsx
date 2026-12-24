@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { LinkButton } from "@/components/ui/LinkButton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, EmptyState, PageLoading, SelectField } from "@/components/ui/primitives";
 import { api } from "@/lib/api-client";
@@ -44,11 +43,7 @@ export function AdherenceView() {
         className="mb-0"
         title="Doses you recorded"
         description="What you marked as taken or skipped, compared with your reminder times."
-        actions={
-          <LinkButton href="/medications" variant="secondary">
-            Back to medicines
-          </LinkButton>
-        }
+        back={{ href: "/medications", label: "Medicines" }}
       />
       <SelectField label="Period" options={PERIODS} value={days} onChange={(e) => setDays(e.target.value)} className="max-w-xs" />
       {data.error ? (

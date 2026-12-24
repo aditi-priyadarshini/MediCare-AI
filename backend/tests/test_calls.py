@@ -391,3 +391,12 @@ def test_dev_test_call_does_not_exist_outside_development(alice):
     """The helper answers 404 unless ENVIRONMENT=development (these tests run as 'test')."""
     r = alice.post("/calls/dev/test", json={"mode": "direct"})
     assert r.status_code == 404
+
+
+def test_the_call_consent_is_offered_only_while_calls_are_on(alice, app):
+    listed = lambda: {c["consent_type"] for c in alice.get("/consents").json()}  # noqa: E731
+    assert "reminder_call" in listed()
+    app.state.settings = app.state.settings.model_copy(update={"calls_enabled": False})
+    assert "reminder_call" not in listed()
+    alice.put("/consents/reminder_call", json={"granted": True})
+    assert "reminder_call" in listed()  # agreed earlier: must be able to withdraw

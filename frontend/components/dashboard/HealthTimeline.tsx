@@ -112,13 +112,13 @@ export function HealthTimeline({ doses, labs }: { doses: AsyncState<Page<Dose>>;
         failed.length === 0 && <EmptyState title={t("dash.tl.empty")}>{t("dash.tl.emptyHint")}</EmptyState>
       ) : (
         <ol className="divide-y divide-line rounded-lg border border-line">
-          {items.map((item) => {
+          {items.map((item, i) => {
             const k = KIND[item.kind];
             const Icon = k.icon;
             const isOpen = open === item.id;
             const panel = `tl-${item.id}`;
             return (
-              <li key={item.id}>
+              <li key={item.id} className={cn(i >= 4 && "max-sm:hidden")}>
                 <button
                   type="button"
                   aria-expanded={isOpen}

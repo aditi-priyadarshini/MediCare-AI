@@ -109,11 +109,11 @@ export function DietPlanner() {
         actions={
           <>
             <LinkButton href="/diet/preferences" variant="secondary">
-              <Pencil className="h-4 w-4" aria-hidden /> {saved ? "Edit food preferences" : "Set food preferences"}
+              <Pencil className="h-4 w-4" aria-hidden /> {saved ? "Preferences" : "Set food preferences"}
             </LinkButton>
             {canCreate && (
               <Button onClick={() => void create()} loading={busy}>
-                {hasPlan ? "Make a new 7-day plan" : "Make a 7-day plan"}
+                {hasPlan ? "New 7-day plan" : "Make a 7-day plan"}
               </Button>
             )}
           </>

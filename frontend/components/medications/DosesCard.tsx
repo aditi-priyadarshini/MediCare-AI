@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, CheckCircle2, Circle, Clock, Plus, RotateCcw, SkipForward, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, ChevronDown, Circle, Clock, Plus, RotateCcw, SkipForward, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
@@ -91,6 +91,80 @@ export function DosesCard({ list, meds, onChange }: { list: AsyncState<Page<Dose
     t("doses.reminder"),
   ].join(" ");
 
+  // Today and anything before it stays open. Later days fold away, unless they are all there is.
+  const soon = groups.filter((g) => g.key <= todayKey);
+  const shown = soon.length > 0 ? soon : groups.slice(0, 1);
+  const later = groups.slice(shown.length);
+  const day = (g: (typeof groups)[number]) => (
+      <section key={g.key} aria-label={dayLabel(g.key, now, tz, language)}>
+        <h3 className="mb-2 text-sm font-semibold text-ink-soft">{dayLabel(g.key, now, tz, language)}</h3>
+        <ol className="space-y-2.5">
+          {g.doses.map((d) => {
+            const state = doseState(d, now);
+            const style = STATE_STYLE[state];
+            const busy = busyId === d.id;
+            return (
+              <li key={d.id} className={cn("flex items-center justify-between gap-3 rounded-lg p-3 sm:p-3.5", state === "due" || state === "overdue" ? "bg-mint-100 ring-1 ring-inset ring-mint-200" : "bg-sunken")}>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-ink">
+                    <span className="block text-sm text-ink-soft">
+                      <span className="tnum">{formatInstant(doseWhen(d), tz)}</span>
+                      {d.dose_text && <span> · {d.dose_text}</span>}
+                    </span>
+                    <span className="break-words text-base font-semibold">{d.medication_name}</span>
+                  </p>
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs empty:hidden">
+                    {state !== "upcoming" && <StatusBadge tone={style.tone} icon={style.icon}>{t(style.label)}</StatusBadge>}
+                    {d.scheduled_at === null && <span className="text-ink-soft">{t("med.dose.extra")}</span>}
+                    {d.status === "taken" && d.taken_at && d.scheduled_at !== null && (
+                      <span className="text-ink-soft">{t("med.dose.at", { time: formatInstant(d.taken_at, tz) })}</span>
+                    )}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  {d.status === "pending" && (
+                    <>
+                      <Button variant={state === "upcoming" ? "secondary" : "primary"} loading={busy} onClick={() => void act(d.id, "take", {})} aria-label={`${t("dash.today.take")}: ${d.medication_name}`}>
+                        <Check className="h-4 w-4" aria-hidden /> {t("dash.today.take")}
+                      </Button>
+                      <Button variant="secondary" disabled={busy} onClick={() => void act(d.id, "skip", {})} aria-label={`${t("dash.today.skip")} ${d.medication_name}`}>
+                        <SkipForward className="h-4 w-4" aria-hidden /> <span className="max-sm:sr-only">{t("dash.today.skip")}</span>
+                      </Button>
+                    </>
+                  )}
+                  {d.status === "skipped" && (
+                    <Button variant="secondary" loading={busy} onClick={() => void act(d.id, "take", {})}>
+                      <Check className="h-4 w-4" aria-hidden /> {t("med.dose.tookIt")}
+                    </Button>
+                  )}
+                  {d.scheduled_at !== null && d.status !== "pending" && (
+                    <Button variant="ghost" disabled={busy} onClick={() => void act(d.id, "reset")} aria-label={`${t("med.dose.undo")} ${d.medication_name}`}>
+                      <RotateCcw className="h-4 w-4" aria-hidden /> {t("med.dose.undo")}
+                    </Button>
+                  )}
+                  {d.scheduled_at === null && (
+                    <Button
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => {
+                        setBusyId(d.id);
+                        api(`/doses/${d.id}`, { method: "DELETE" })
+                          .then(onChange)
+                          .catch((err: unknown) => setError(errorMessage(err)))
+                          .finally(() => setBusyId(null));
+                      }}
+                    >
+                      {t("med.dose.remove")}
+                    </Button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+  );
+
   return (
     <Card aria-labelledby="doses-heading">
       <h2 id="doses-heading" className="mb-4 flex items-center gap-2 text-h3 text-navy-900">
@@ -112,73 +186,15 @@ export function DosesCard({ list, meds, onChange }: { list: AsyncState<Page<Dose
         <EmptyState title={t("med.doses.empty")}>{t("med.doses.empty.hint")}</EmptyState>
       ) : (
         <div className="space-y-5">
-          {groups.map((g) => (
-            <section key={g.key} aria-label={dayLabel(g.key, now, tz, language)}>
-              <h3 className="mb-2 text-sm font-semibold text-ink-soft">{dayLabel(g.key, now, tz, language)}</h3>
-              <ol className="space-y-2.5">
-                {g.doses.map((d) => {
-                  const state = doseState(d, now);
-                  const style = STATE_STYLE[state];
-                  const busy = busyId === d.id;
-                  return (
-                    <li key={d.id} className={cn("flex flex-wrap items-center justify-between gap-x-3 gap-y-3 rounded-lg p-3.5", state === "due" || state === "overdue" ? "bg-mint-100 ring-1 ring-inset ring-mint-200" : "bg-sunken")}>
-                      <div className="min-w-[9rem] flex-1">
-                        <p className="font-medium text-ink">
-                          <span className="tnum block text-sm text-ink-soft">{formatInstant(doseWhen(d), tz)}</span>
-                          <span className="break-words text-base font-semibold">{d.medication_name}</span>
-                          {d.dose_text && <span className="ml-1.5 text-sm text-ink-soft">{d.dose_text}</span>}
-                        </p>
-                        <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                          <StatusBadge tone={style.tone} icon={style.icon}>{t(style.label)}</StatusBadge>
-                          {d.scheduled_at === null && <span className="text-ink-soft">{t("med.dose.extra")}</span>}
-                          {d.status === "taken" && d.taken_at && d.scheduled_at !== null && (
-                            <span className="text-ink-soft">{t("med.dose.at", { time: formatInstant(d.taken_at, tz) })}</span>
-                          )}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {d.status === "pending" && (
-                          <>
-                            <Button variant={state === "upcoming" ? "secondary" : "primary"} loading={busy} onClick={() => void act(d.id, "take", {})} aria-label={`${t("dash.today.take")}: ${d.medication_name}`}>
-                              <Check className="h-4 w-4" aria-hidden /> {t("dash.today.take")}
-                            </Button>
-                            <Button variant="secondary" disabled={busy} onClick={() => void act(d.id, "skip", {})} aria-label={`${t("dash.today.skip")} ${d.medication_name}`}>
-                              <SkipForward className="h-4 w-4" aria-hidden /> {t("dash.today.skip")}
-                            </Button>
-                          </>
-                        )}
-                        {d.status === "skipped" && (
-                          <Button variant="secondary" loading={busy} onClick={() => void act(d.id, "take", {})}>
-                            <Check className="h-4 w-4" aria-hidden /> {t("med.dose.tookIt")}
-                          </Button>
-                        )}
-                        {d.scheduled_at !== null && d.status !== "pending" && (
-                          <Button variant="ghost" disabled={busy} onClick={() => void act(d.id, "reset")} aria-label={`${t("med.dose.undo")} ${d.medication_name}`}>
-                            <RotateCcw className="h-4 w-4" aria-hidden /> {t("med.dose.undo")}
-                          </Button>
-                        )}
-                        {d.scheduled_at === null && (
-                          <Button
-                            variant="ghost"
-                            disabled={busy}
-                            onClick={() => {
-                              setBusyId(d.id);
-                              api(`/doses/${d.id}`, { method: "DELETE" })
-                                .then(onChange)
-                                .catch((err: unknown) => setError(errorMessage(err)))
-                                .finally(() => setBusyId(null));
-                            }}
-                          >
-                            {t("med.dose.remove")}
-                          </Button>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          ))}
+          {shown.map(day)}
+          {later.length > 0 && (
+            <details className="group">
+              <summary className="flex min-h-control cursor-pointer items-center gap-1.5 text-sm font-semibold text-teal-700 [&::-webkit-details-marker]:hidden">
+                {t("med.doses.later")} <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
+              </summary>
+              <div className="mt-2 space-y-5">{later.map(day)}</div>
+            </details>
+          )}
         </div>
       )}
 

@@ -46,10 +46,10 @@ export function FeedbackForm() {
       </div>
       <p className="text-sm text-ink-soft">Please leave out health details. This is not monitored for emergencies: call 112.</p>
       <Card aria-labelledby="fb-form-h">
+        <h2 id="fb-form-h" className="sr-only">
+          Feedback form
+        </h2>
         <form onSubmit={(e) => void submit(e)} className="space-y-4">
-          <h2 id="fb-form-h" className="sr-only">
-            Feedback form
-          </h2>
           <SelectField
             label="What is it about?"
             value={category}
