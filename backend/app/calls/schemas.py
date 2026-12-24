@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
 class DeviceIn(BaseModel):
@@ -11,6 +11,10 @@ class DeviceIn(BaseModel):
     push_token: str = Field(min_length=16, max_length=4096)
     voip_token: str | None = Field(default=None, min_length=16, max_length=4096)
     app_version: str | None = Field(default=None, max_length=32)
+    # This app shows notifications and cannot ring.
+    notifications: bool = False
+    # It has set its own alarms for the doses known now, up to this moment.
+    reminders_until: AwareDatetime | None = None
 
 
 class DeviceOut(BaseModel):

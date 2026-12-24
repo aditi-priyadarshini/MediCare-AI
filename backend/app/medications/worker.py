@@ -18,7 +18,8 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.calls import worker as call_worker
-from app.calls.push import PushProvider
+from app.calls.notices import send_notices
+from app.calls.push import Notifier, PushProvider
 from app.core.config import Settings
 from app.discovery.reminders import appointment_reminders
 from app.family.access import coming_of_age, reminded_for
@@ -49,6 +50,7 @@ class TickStats:
     emails_sent: int = 0
     calls_rung: int = 0
     calls_failed: int = 0
+    notices_sent: int = 0
 
 
 def _insert_notifications(db: Session, rows: list[dict]) -> int:
@@ -245,6 +247,7 @@ def tick(
     email: EmailProvider,
     settings: Settings,
     push: PushProvider | None = None,
+    notifier: Notifier | None = None,
 ) -> TickStats:
     stats = TickStats()
     stats.doses_created = generate_all_doses(db, now)
@@ -261,6 +264,8 @@ def tick(
     if settings.feature_dependents:
         stats.emails_sent += tell_dependents(db, now, email, settings)
     db.commit()
+    if notifier is not None:
+        stats.notices_sent = send_notices(db, now, notifier, settings)
     # Calls last: they commit as they go (the row must exist before the phone is woken), and
     # a failure here must not undo the notifications and emails above.
     if push is not None and settings.calls_enabled:

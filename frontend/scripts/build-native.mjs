@@ -8,7 +8,7 @@
  * MOBILE_VERSION     version name sent to the server (default: package.json).
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -32,11 +32,14 @@ if (url.protocol !== "https:" && process.env.MOBILE_ALLOW_HTTP !== "1") {
 const version = process.env.MOBILE_VERSION ?? JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version;
 if (!/^\d+\.\d+\.\d+$/.test(version)) fail(`MOBILE_VERSION must look like 1.2.3 (got ${version})`);
 
+const push = existsSync(path.join(root, "android/app/google-services.json"));
+
 const env = {
   ...process.env,
   NEXT_PUBLIC_NATIVE: "1",
   NEXT_PUBLIC_API_ORIGIN: url.origin,
   NEXT_PUBLIC_APP_VERSION: version,
+  NEXT_PUBLIC_PUSH: push ? "1" : "",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const run = (pkg, ...args) => execFileSync(process.execPath, [path.join(root, "node_modules", pkg), ...args], { cwd: root, env, stdio: "inherit" });
@@ -44,4 +47,4 @@ const run = (pkg, ...args) => execFileSync(process.execPath, [path.join(root, "n
 rmSync(path.join(root, "out"), { recursive: true, force: true });
 run("next/dist/bin/next", "build");
 run("@capacitor/cli/bin/capacitor", "sync", "android");
-console.log(`\nAndroid assets are ready: version ${version}, server ${url.origin}`);
+console.log(`\nAndroid assets are ready: version ${version}, server ${url.origin}, messages from the server ${push ? "on" : "off (no google-services.json)"}`);

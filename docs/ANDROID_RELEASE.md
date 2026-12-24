@@ -55,6 +55,16 @@ Plain `http` works only in debug builds. Release builds refuse it twice: in `bui
 - [ ] Set the server's minimum supported app version only after a newer release is available to everyone.
 - [ ] Settle the regulatory questions in [`SECURITY.md`](SECURITY.md) §10.
 
+## Messages while the app is closed (Firebase)
+
+The phone reminds of doses by itself. Messages from the server add what it cannot know: a child's doses, refills, family news, medicines added on another device. They say only that something is waiting. Without these steps the app is built without them:
+
+1. In the [Firebase console](https://console.firebase.google.com) create a project (Analytics is not needed) and add an Android app with the package name `org.example.medicare.web`. Changing the application id later needs a new app here.
+2. Put the content of the downloaded `google-services.json` in the repository **variable** `GOOGLE_SERVICES_JSON`. It is part of every APK, so it is not a secret.
+3. Project settings > Service accounts > *Generate new private key*. This file **is** a secret: copy it only to the server, as `secrets/firebase.json` in the app directory, readable by user id 10001 (`sudo chown 10001 secrets/firebase.json && sudo chmod 400 secrets/firebase.json`).
+4. In the server's `.env`: `FCM_PROJECT_ID=<project id>` and `FCM_SERVICE_ACCOUNT_FILE=/run/call-secrets/firebase.json`, then restart the worker.
+5. Install a new build, turn on reminders in Settings, close the app and try it.
+
 ## If a release is bad
 
 Stop the rollout in Play Console. Android does not install an older version over a newer one, so ship the previous code again with a higher `MOBILE_VERSION_CODE`. The API contract test (`backend/tests/test_api_contract.py`) keeps the server compatible with apps already installed.

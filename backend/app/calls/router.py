@@ -40,7 +40,7 @@ def _device_out(d: Device) -> DeviceOut:
         platform=d.platform,
         app_version=d.app_version,
         last_seen_at=d.last_seen_at,
-        can_ring=d.platform == "android" or bool(d.voip_token),
+        can_ring=not d.notifications and (d.platform == "android" or bool(d.voip_token)),
     )
 
 
@@ -50,7 +50,7 @@ def register_device(body: DeviceIn, request: Request, user: CurrentUser, db: DbD
     """Register (or refresh) this phone. Idempotent per push token: if the token was last used
     by another account on the same phone it moves to the signed-in user, so a person who logs
     out and a family member who logs in never share a ringing phone."""
-    enforce(request, "device-register", str(user.id), 20, 3600)
+    enforce(request, "device-register", str(user.id), 60, 3600)
     now = _now()
     device = db.scalar(select(Device).where(Device.push_token == body.push_token).with_for_update())
     if device is None:
@@ -60,6 +60,9 @@ def register_device(body: DeviceIn, request: Request, user: CurrentUser, db: DbD
     device.platform = body.platform
     device.voip_token = body.voip_token
     device.app_version = body.app_version
+    device.notifications = body.notifications
+    device.reminders_until = body.reminders_until
+    device.reminders_synced_at = now if body.reminders_until else None
     device.last_seen_at = now
     device.revoked_at = None
     db.flush()

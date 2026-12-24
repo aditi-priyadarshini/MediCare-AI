@@ -30,6 +30,7 @@ export function NativeEvents() {
       const off = await n.connect({
         onResume: () => window.dispatchEvent(new Event(CHANGED_EVENT)),
         onReminderTap: () => go.current.push("/medications"),
+        onMessageTap: () => go.current.push("/notifications"),
       });
       if (gone) off();
       else stop = off;

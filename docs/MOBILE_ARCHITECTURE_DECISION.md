@@ -26,7 +26,7 @@ This replaces rule 03 §4 ("do not embed the web UI in a WebView as a shortcut")
 
 | Expo integration | Capacitor state |
 |---|---|
-| FCM push | Not built. Possible with `@capacitor/push-notifications` and the existing `/devices` endpoint; needs a Firebase project. |
+| FCM push | Built with `@capacitor/push-notifications`, off until a Firebase project is set up (`ANDROID_RELEASE.md`). Ordinary notifications only, no ringing. Not tried with a real project. |
 | Notifee full-screen incoming call | **Gap.** No official plugin. Needs a small native plugin (full-screen intent, foreground service). |
 | react-native-webrtc and in-call manager | WebView has WebRTC, but answering while the app is closed and audio routing need the same native plugin. |
 | expo-speech, dictation | **Gap.** Android WebView has neither browser speech recognition nor browser text-to-speech. The app detects this and hides or explains the buttons. |
@@ -46,7 +46,7 @@ State meaning: *built* = code present and unit-tested; *packed* = included in an
 | Safety, assistant, care search, sharing, emergency | built | packed |
 | Diet planner, feedback, settings, administration | partly | packed |
 | Reminder without a connection | no | packed |
-| Server push with the app closed | built, needs Firebase | **missing** |
+| Server push with the app closed | built, needs Firebase | built, needs Firebase |
 | Reminder call that rings with the app closed | built, untested on devices | **missing** |
 | Read aloud | reminder calls only | **missing** |
 | Dictation | no | **missing** |

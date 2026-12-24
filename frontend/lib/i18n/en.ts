@@ -92,6 +92,7 @@ export const en = {
   "phone.update.title": "Update MediCare AI to continue",
   "phone.update.body": "This version is no longer supported. Install the newest version from where you got the app. Your records are safe.",
   "phone.update.emergency": "Emergency: call 112",
+  "phone.push.more": "Refills, family news and a child’s doses reach you too, while the app is closed. These messages pass through Google and never say what they are about.",
   "phone.push.title": "Medicine time",
   "phone.push.body": "Open MediCare AI to see what is due.",
   "notif.title": "Notifications",

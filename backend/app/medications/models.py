@@ -268,6 +268,7 @@ class Notification(Base, TimestampMixin):
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     email_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    push_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     dose_log_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("dose_logs.id", ondelete="RESTRICT"), index=True
     )

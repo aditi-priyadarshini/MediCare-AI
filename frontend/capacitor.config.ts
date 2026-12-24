@@ -18,6 +18,8 @@ const config: CapacitorConfig = {
     // app's private cookie store, out of reach of page scripts.
     CapacitorHttp: { enabled: true },
     CapacitorCookies: { enabled: true },
+    // A message that arrives while the app is open is shown like any other.
+    PushNotifications: { presentationOptions: ["alert", "sound"] },
     LocalNotifications: { smallIcon: "ic_stat_medicare", iconColor: "#157873" },
   },
 };

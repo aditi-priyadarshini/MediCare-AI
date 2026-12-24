@@ -15,6 +15,12 @@ export const CLIENT_HEADERS: Record<string, string> = IS_NATIVE
   ? { "X-Client-Platform": "android", "X-Client-Version": process.env.NEXT_PUBLIC_APP_VERSION ?? "0.0.0" }
   : {};
 
+/**
+ * True only when android/app/google-services.json was there at build time (scripts/build-native.mjs).
+ * Without Firebase's settings, registering for messages would crash the app.
+ */
+export const HAS_PUSH = IS_NATIVE && process.env.NEXT_PUBLIC_PUSH === "1";
+
 /** Fired in the app after a successful change, so phone reminders can follow it. */
 export const CHANGED_EVENT = "medicare:changed";
 /** Fired in the app when the server no longer accepts this version. */

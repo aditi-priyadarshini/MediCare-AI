@@ -22,6 +22,8 @@ import httpx
 
 log = logging.getLogger("app.calls.push")
 
+NOTICE_CHANNEL = "dose-reminders"  # made by the app, frontend/lib/native.ts
+
 
 class PushError(Exception):
     """`permanent` means the token is dead (uninstalled app, revoked token): stop using it."""
@@ -43,6 +45,12 @@ class PushProvider(Protocol):
     def send_call(self, target: Target, call_id: str, ttl_seconds: int) -> None: ...
 
 
+class Notifier(Protocol):
+    """Ordinary notifications, shown by Android itself, also while the app is closed."""
+
+    def send_notice(self, push_token: str, title: str, body: str, ttl_seconds: int) -> None: ...
+
+
 class UnsupportedPushProvider:
     """Default when nothing is configured: ringing is reported as unavailable, never faked."""
 
@@ -62,12 +70,18 @@ class MemoryPushProvider:
 
     def __init__(self) -> None:
         self.sent: list[SentPush] = []
+        self.notices: list[tuple[str, str, str]] = []
         self.fail_with: PushError | None = None
 
     def send_call(self, target: Target, call_id: str, ttl_seconds: int) -> None:
         if self.fail_with is not None:
             raise self.fail_with
         self.sent.append(SentPush(target, call_id, ttl_seconds))
+
+    def send_notice(self, push_token: str, title: str, body: str, ttl_seconds: int) -> None:
+        if self.fail_with is not None:
+            raise self.fail_with
+        self.notices.append((push_token, title, body))
 
 
 class FcmPushProvider:
@@ -89,18 +103,33 @@ class FcmPushProvider:
         return self._creds.token
 
     def send_call(self, target: Target, call_id: str, ttl_seconds: int) -> None:
-        body = {
-            "message": {
+        self._send(
+            {
                 "token": target.push_token,
                 # Data-only, so the app's background handler runs and decides what to show.
                 "data": {"type": "reminder_call", "call_id": call_id},
                 "android": {"priority": "HIGH", "ttl": f"{ttl_seconds}s"},
             }
-        }
+        )
+
+    def send_notice(self, push_token: str, title: str, body: str, ttl_seconds: int) -> None:
+        self._send(
+            {
+                "token": push_token,
+                "notification": {"title": title, "body": body},
+                "android": {
+                    "priority": "HIGH",
+                    "ttl": f"{ttl_seconds}s",
+                    "notification": {"channel_id": NOTICE_CHANNEL, "visibility": "PRIVATE"},
+                },
+            }
+        )
+
+    def _send(self, message: dict) -> None:
         try:
             resp = httpx.post(
                 f"https://fcm.googleapis.com/v1/projects/{self.project_id}/messages:send",
-                json=body,
+                json={"message": message},
                 headers={"Authorization": f"Bearer {self._token()}"},
                 timeout=10,
             )
@@ -211,3 +240,14 @@ def build_push_provider(settings) -> PushProvider:
             settings.apns_sandbox,
         )
     return RoutingPushProvider(android, ios)
+
+
+def build_notifier(settings) -> Notifier | None:
+    """None until Firebase is set up. A wrong key file must not stop the reminder worker."""
+    if not (settings.fcm_project_id and settings.fcm_service_account_file):
+        return None
+    try:
+        return FcmPushProvider(settings.fcm_project_id, settings.fcm_service_account_file)
+    except (OSError, ValueError) as exc:
+        log.error("push_not_configured", extra={"event": type(exc).__name__})
+        return None

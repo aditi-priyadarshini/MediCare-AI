@@ -92,7 +92,8 @@ export async function api<T = void>(path: string, options: Options = {}): Promis
   }
   if (IS_NATIVE && res.status === 426) window.dispatchEvent(new Event(UPGRADE_EVENT));
   if (!res.ok) throw await toError(res);
-  if (IS_NATIVE && (options.method ?? "GET") !== "GET") window.dispatchEvent(new Event(CHANGED_EVENT));
+  // Registering the phone follows a change; announced as one, it would start the next round for ever.
+  if (IS_NATIVE && (options.method ?? "GET") !== "GET" && path !== "/devices") window.dispatchEvent(new Event(CHANGED_EVENT));
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
