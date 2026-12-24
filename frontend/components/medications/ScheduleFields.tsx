@@ -20,11 +20,14 @@ export function ScheduleFields({
   setDraft,
   errors,
   timezone,
+  owner,
 }: {
   draft: ScheduleDraft;
   setDraft: (updater: (d: ScheduleDraft) => ScheduleDraft) => void;
   errors: Record<string, string>;
   timezone: string;
+  /** Whose times these are, when it is not the person using the app. */
+  owner?: string;
 }) {
   const set = <K extends keyof ScheduleDraft>(k: K, v: ScheduleDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   return (
@@ -53,7 +56,7 @@ export function ScheduleFields({
           </Button>
         )}
         {errors.times && <p role="alert" className="text-xs font-medium text-danger-700">{errors.times}</p>}
-        <p className="text-xs text-ink-soft">Times use your time zone ({timezone}).</p>
+        <p className="text-xs text-ink-soft">Times use {owner ? `${owner}’s` : "your"} time zone ({timezone}).</p>
       </fieldset>
 
       <SelectField label="How often" value={draft.repeat} onChange={(e) => set("repeat", e.target.value as Repeat)} options={REPEAT_OPTIONS} />

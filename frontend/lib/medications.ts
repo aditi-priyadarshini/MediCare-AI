@@ -178,6 +178,16 @@ export interface ScheduleBody {
   end_date: string | null;
 }
 
+/** An existing schedule, for changing it. */
+export const draftFromSchedule = (s: Schedule): ScheduleDraft => ({
+  times: s.times,
+  repeat: s.every_n_days > 1 ? "interval" : s.days_of_week ? "weekdays" : "daily",
+  days: s.days_of_week ?? [],
+  every: String(Math.max(2, s.every_n_days)),
+  start: s.start_date,
+  end: s.end_date ?? "",
+});
+
 /** Validates a schedule draft. `body` is set only when there are no problems. */
 export function scheduleDraftToBody(d: ScheduleDraft): { errors: Record<string, string>; body: ScheduleBody | null } {
   const errors: Record<string, string> = {};

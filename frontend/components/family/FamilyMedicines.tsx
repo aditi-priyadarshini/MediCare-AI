@@ -83,7 +83,7 @@ function MedicineForm({ patientId, patientName, medicine, onDone, onClose }: { p
         <TextField label="Dose" optional value={draft.dose_text} onChange={set("dose_text")} maxLength={120} hint="As written on the label or prescription." error={errors.dose_text} />
         <TextField label="Directions" optional value={draft.instructions} onChange={set("instructions")} maxLength={1000} error={errors.instructions} />
         {medicine && <SelectField label="Status" options={STATUS} value={draft.status} onChange={set("status")} />}
-        {!medicine && <p className="text-sm text-ink-soft">Reminder times are set by {patientName}.</p>}
+        {!medicine && <p className="text-sm text-ink-soft">Saving this does not set reminder times.</p>}
         {failure && (
           <Alert tone="danger" title="Not saved">
             {failure}

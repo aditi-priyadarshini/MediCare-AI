@@ -1088,6 +1088,30 @@
    "[].strength_text": "null|string"
   }
  },
+ "GET /api/v1/family/patients/{patient_id}/reminders": {
+  "required": [
+   "path:patient_id"
+  ],
+  "response": {
+   "medicines": "array<object>",
+   "medicines[].as_needed": "boolean",
+   "medicines[].display_name": "string",
+   "medicines[].medication_id": "string",
+   "medicines[].schedules": "array<object>",
+   "medicines[].schedules[].days_of_week": "array<integer>|null",
+   "medicines[].schedules[].end_date": "null|string",
+   "medicines[].schedules[].every_n_days": "integer",
+   "medicines[].schedules[].id": "string",
+   "medicines[].schedules[].is_active": "boolean",
+   "medicines[].schedules[].medication_id": "string",
+   "medicines[].schedules[].start_date": "string",
+   "medicines[].schedules[].times": "array<string>",
+   "medicines[].schedules[].timezone": "string",
+   "medicines[].status": "string",
+   "medicines[].strength_text": "null|string",
+   "timezone": "string"
+  }
+ },
  "GET /api/v1/family/patients/{patient_id}/summary": {
   "required": [
    "path:patient_id"
@@ -2103,6 +2127,23 @@
    "instructions": "null|string",
    "status": "string",
    "strength_text": "null|string"
+  }
+ },
+ "PATCH /api/v1/family/patients/{patient_id}/reminders/{schedule_id}": {
+  "required": [
+   "path:patient_id",
+   "path:schedule_id"
+  ],
+  "response": {
+   "days_of_week": "array<integer>|null",
+   "end_date": "null|string",
+   "every_n_days": "integer",
+   "id": "string",
+   "is_active": "boolean",
+   "medication_id": "string",
+   "start_date": "string",
+   "times": "array<string>",
+   "timezone": "string"
   }
  },
  "PATCH /api/v1/labs/{lab_id}": {
@@ -3370,6 +3411,25 @@
    "instructions": "null|string",
    "status": "string",
    "strength_text": "null|string"
+  }
+ },
+ "POST /api/v1/family/patients/{patient_id}/medications/{medication_id}/reminders": {
+  "required": [
+   "body:start_date",
+   "body:times",
+   "path:medication_id",
+   "path:patient_id"
+  ],
+  "response": {
+   "days_of_week": "array<integer>|null",
+   "end_date": "null|string",
+   "every_n_days": "integer",
+   "id": "string",
+   "is_active": "boolean",
+   "medication_id": "string",
+   "start_date": "string",
+   "times": "array<string>",
+   "timezone": "string"
   }
  },
  "POST /api/v1/feedback": {

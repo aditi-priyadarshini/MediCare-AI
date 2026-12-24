@@ -1,6 +1,7 @@
 import type { SharedSummary } from "@/lib/sharing";
+import type { Schedule } from "@/lib/types";
 
-export type Permission = "view_profile" | "view_medications" | "manage_medications" | "view_records" | "view_appointments";
+export type Permission = "view_profile" | "view_medications" | "manage_medications" | "manage_reminders" | "view_records" | "view_appointments";
 export type GrantStatus = "waiting" | "active" | "expired" | "ended";
 
 export interface GrantGiven {
@@ -51,10 +52,23 @@ export interface FamilyMedicine {
   status: "active" | "paused" | "stopped";
 }
 
+export interface FamilyReminders {
+  timezone: string;
+  medicines: Array<{
+    medication_id: string;
+    display_name: string;
+    strength_text: string | null;
+    status: "active" | "paused";
+    as_needed: boolean;
+    schedules: Schedule[];
+  }>;
+}
+
 export const PERMISSIONS: Array<{ id: Permission; label: string; hint: string }> = [
   { id: "view_profile", label: "Health profile", hint: "Name, birth date, blood group, conditions and allergies." },
   { id: "view_medications", label: "Medicines", hint: "Names, strengths and directions. Not whether a dose was taken." },
-  { id: "manage_medications", label: "Change my medicines", hint: "Add, change, pause and stop them. This also changes your reminders. We tell you each time." },
+  { id: "manage_medications", label: "Change my medicines", hint: "Add, change, pause and stop them. Pausing or stopping one also ends its reminders. We tell you each time." },
+  { id: "manage_reminders", label: "Reminder times", hint: "See, add, change and turn off the times I am reminded of my medicines. We tell you each time." },
   { id: "view_records", label: "Lab results and records", hint: "Results and the list of records. Files and notes stay with you." },
   { id: "view_appointments", label: "Appointments", hint: "Doctor, day and status. Not the reason for the visit." },
 ];
@@ -68,6 +82,24 @@ export const DURATIONS = [
   { value: "365", label: "1 year" },
   { value: "", label: "Until I end it" },
 ];
+
+/** The two "change" permissions only make sense together with seeing the medicines. */
+export const NEEDS_MEDICINES: Permission[] = ["manage_medications", "manage_reminders"];
+
+/** Times of the patient as they are on this device's clock today, or null when both clocks agree. */
+export function timesHere(times: string[], timeZone: string, now = new Date(), here?: string): string[] | null {
+  const minutes = (zone?: string) => {
+    const [h, m] = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone }).format(now).split(":").map(Number);
+    return h! * 60 + m!;
+  };
+  const shift = minutes(here) - minutes(timeZone);
+  if (shift === 0) return null;
+  return times.map((t) => {
+    const [h, m] = t.split(":").map(Number);
+    const at = (((h! * 60 + m! + shift) % 1440) + 1440) % 1440;
+    return `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}`;
+  });
+}
 
 export const until = (expires: string | null) => (expires ? `Until ${new Date(expires).toLocaleDateString()}` : "Until it is ended");
 

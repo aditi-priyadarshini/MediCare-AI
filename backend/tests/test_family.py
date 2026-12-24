@@ -10,6 +10,7 @@ from sqlalchemy.exc import DBAPIError
 from app.audit.models import AuditLog
 from app.family.models import CaregiverAccessLog, CaregiverGrant
 from app.identity.models import User
+from app.medications.models import DoseLog
 from app.patients.models import UserConsent
 from app.sharing.models import SHARE_CATEGORIES
 
@@ -316,3 +317,100 @@ def test_a_caregiver_cannot_reach_further(filled, bob, make_actor):
     filled.delete(f"/family/grants/{gid}")
     assert code(bob.patch(f"{url}/{mid}", json={"status": "stopped"})) == (403, "GRANT_REVOKED")
     assert _med(filled)["status"] == "active"
+
+
+# ------------------------------------------------------------------ reminder times
+PLAN = {"times": ["20:00", "08:00"], "start_date": date.today().isoformat()}
+
+
+def _future_doses(db, actor):
+    return db.scalars(
+        select(DoseLog.scheduled_at)
+        .where(
+            DoseLog.patient_user_id == uuid.UUID(uid(db, actor)),
+            DoseLog.status == "pending",
+            DoseLog.scheduled_at > datetime.now(UTC),
+        )
+        .order_by(DoseLog.scheduled_at)
+    ).all()
+
+
+def test_changing_medicines_does_not_include_reminder_times(filled, bob):
+    _, pid = give_and_accept(filled, bob, "view_medications", "manage_medications")
+    mid = _med(filled)["id"]
+    sid = filled.post(f"/medications/{mid}/schedules", json=PLAN).json()["id"]
+    base = f"/family/patients/{pid}"
+    for resp in (
+        bob.get(f"{base}/reminders"),
+        bob.post(f"{base}/medications/{mid}/reminders", json=PLAN),
+        bob.patch(f"{base}/reminders/{sid}", json={"is_active": False}),
+    ):
+        assert code(resp) == (403, "GRANT_PERMISSION_MISSING")
+    assert give(filled, "x@example.com", "manage_reminders").status_code == 422  # sees nothing
+
+
+def test_reminder_times_are_set_told_and_logged(filled, bob, db):
+    _, pid = give_and_accept(filled, bob, "view_medications", "manage_reminders")
+    mid, base = _med(filled)["id"], f"/family/patients/{pid}"
+    listed = bob.get(f"{base}/reminders").json()
+    assert listed["timezone"] == "Asia/Kolkata" and listed["medicines"][0]["schedules"] == []
+    resp = bob.post(f"{base}/medications/{mid}/reminders", json=PLAN)
+    assert resp.status_code == 201, resp.text
+    row = resp.json()
+    assert (row["times"], row["timezone"]) == (["08:00", "20:00"], "Asia/Kolkata")
+    assert filled.get(f"/medications/{mid}/schedules").json() == [row]
+    assert _future_doses(db, filled)
+    note = filled.get("/notifications").json()["items"][0]
+    assert note["title"] == "Bob changed your reminders"
+    assert note["body"].startswith("Metformin: added 08:00, 20:00 every day from ")
+
+    url = f"{base}/reminders/{row['id']}"
+    assert bob.patch(url, json={"times": ["09:30"], "days_of_week": [0, 2]}).status_code == 200
+    db.expire_all()
+    assert {t.astimezone(UTC).strftime("%H:%M") for t in _future_doses(db, filled)} <= {"04:00"}
+    note = filled.get("/notifications").json()["items"][0]
+    assert "from “08:00, 20:00 every day" in note["body"]
+    assert "to “09:30 on Mon, Wed" in note["body"]
+    top = filled.get("/family/access-logs").json()["items"][0]
+    assert (top["resource_type"], top["action"]) == ("manage_reminders", "changed")
+    assert top["medicine"] == "Metformin"
+
+    count = filled.get("/notifications").json()["total"]
+    assert bob.patch(url, json={"times": ["09:30"]}).status_code == 200  # the same again
+    assert filled.get("/notifications").json()["total"] == count
+    assert bob.patch(url, json={"is_active": False}).status_code == 200
+    db.expire_all()
+    assert _future_doses(db, filled) == []
+    assert filled.get("/notifications").json()["items"][0]["body"].endswith("to “off”.")
+    assert filled.patch(f"/schedules/{row['id']}", json={"is_active": True}).status_code == 200
+    audit = db.scalar(select(AuditLog).where(AuditLog.action == "family.reminder_update"))
+    assert str(audit.actor_user_id) == uid(db, bob)
+
+
+def test_reminder_times_reach_no_further(filled, bob, make_actor):
+    gid, pid = give_and_accept(filled, bob, "view_medications", "manage_reminders")
+    mid, base = _med(filled)["id"], f"/family/patients/{pid}"
+    sid = filled.post(f"/medications/{mid}/schedules", json=PLAN).json()["id"]
+    for bad in (
+        {"timezone": "Europe/Paris"},
+        {"times": []},
+        {"times": None},
+        {"medication_id": mid},
+        {"every_n_days": 3, "days_of_week": [1]},
+        {"end_date": "2001-01-01"},
+    ):
+        assert bob.patch(f"{base}/reminders/{sid}", json=bad).status_code == 422, bad
+    bad_zone = {**PLAN, "timezone": "Europe/Paris"}
+    assert bob.post(f"{base}/medications/{mid}/reminders", json=bad_zone).status_code == 422
+    # Not the medicines themselves, and nothing of somebody else.
+    assert code(bob.get(f"{base}/medications")) == (403, "GRANT_PERMISSION_MISSING")
+    carol = make_actor("carol@example.com")
+    other = carol.post("/medications", json={"display_name": "Insulin"}).json()["id"]
+    theirs = carol.post(f"/medications/{other}/schedules", json=PLAN).json()["id"]
+    assert bob.post(f"{base}/medications/{other}/reminders", json=PLAN).status_code == 404
+    assert bob.patch(f"{base}/reminders/{theirs}", json={"is_active": False}).status_code == 404
+    filled.patch(f"/medications/{mid}", json={"status": "stopped"})
+    assert bob.get(f"{base}/reminders").json()["medicines"] == []
+    assert bob.patch(f"{base}/reminders/{sid}", json={"is_active": False}).status_code == 404
+    filled.delete(f"/family/grants/{gid}")
+    assert code(bob.get(f"{base}/reminders")) == (403, "GRANT_REVOKED")

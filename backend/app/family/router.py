@@ -30,15 +30,25 @@ from app.family.schemas import (
     FamilyMedicineIn,
     FamilyMedicineOut,
     FamilyMedicinePatch,
+    FamilyReminders,
+    FamilyScheduleIn,
+    FamilySchedulePatch,
     GrantGiven,
     GrantIn,
     GrantReceived,
     GrantsOut,
+    MedicineReminders,
 )
 from app.identity.models import User
 from app.medications import service as medicines
-from app.medications.models import Medication, Notification
-from app.medications.router import MAX_MEDICATIONS, apply_medication_changes
+from app.medications.models import Medication, MedicationSchedule, Notification
+from app.medications.router import (
+    MAX_MEDICATIONS,
+    add_schedule,
+    apply_medication_changes,
+    apply_schedule_changes,
+)
+from app.medications.schemas import ScheduleOut
 from app.patients import consent_texts as texts
 from app.patients.models import PatientProfile
 from app.patients.schemas import ConsentTextOut
@@ -57,6 +67,7 @@ SEES = {  # permission -> parts of the shared summary
     "view_profile": ["profile", "conditions", "allergies"],
     "view_medications": ["medications"],
     "manage_medications": [],
+    "manage_reminders": [],
     "view_records": ["labs", "records"],
     "view_appointments": [],
 }
@@ -289,7 +300,7 @@ def look(patient_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
         appointments=appointments,
     )
     for p in allowed:
-        if p == "manage_medications":  # nothing of its own to see
+        if p.startswith("manage_"):  # nothing of its own to see here
             continue
         access.log(db, grant, user.id, p, "viewed")
     db.commit()
@@ -306,7 +317,9 @@ _LABEL = {
 }
 
 
-def _tell_patient(db: Session, grant: CaregiverGrant, med: Medication, text_: str) -> None:
+def _tell_patient(
+    db: Session, grant: CaregiverGrant, med: Medication, text_: str, what: str = "medicines"
+) -> None:
     """In the app only: what changed, from what to what, so the patient can undo it."""
     at = now()
     db.add(
@@ -314,7 +327,7 @@ def _tell_patient(db: Session, grant: CaregiverGrant, med: Medication, text_: st
             patient_user_id=grant.patient_user_id,
             kind="family_change",
             dedupe_key=f"family:{uuid.uuid4()}",
-            title=f"{grant.caregiver_name} changed your medicines",
+            title=f"{grant.caregiver_name} changed your {what}",
             body=text_,
             due_at=at,
             delivered_at=at,
@@ -397,6 +410,139 @@ def change_medicine(
            {"fields": sorted(data)})  # fmt: skip
     db.commit()
     return med
+
+
+# --------------------------------------------------------------- reminder times of the patient
+_DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def _plan(s: MedicationSchedule) -> str:
+    """In words, for the notice to the patient."""
+    if not s.is_active:
+        return "off"
+    how = "every day"
+    if s.every_n_days > 1:
+        how = f"every {s.every_n_days} days"
+    elif s.days_of_week is not None and len(s.days_of_week) < 7:
+        how = "on " + ", ".join(_DAYS[d] for d in s.days_of_week)
+    end = f" until {s.end_date:%d %b %Y}" if s.end_date else ""
+    return f"{', '.join(s.times)} {how} from {s.start_date:%d %b %Y}{end}"
+
+
+def _reminder_medicine(db: Session, patient_id: uuid.UUID, medication_id: uuid.UUID) -> Medication:
+    """Locked, so that two changes at the same moment follow each other."""
+    med = db.scalar(
+        select(Medication)
+        .where(
+            Medication.id == medication_id,
+            Medication.patient_user_id == patient_id,
+            Medication.status.in_(("active", "paused")),
+        )
+        .with_for_update()
+    )
+    if med is None:
+        raise _not_found()
+    return med
+
+
+@router.get("/patients/{patient_id}/reminders", response_model=FamilyReminders)
+def list_reminders(patient_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
+    """When the patient is reminded of what. Not whether a dose was taken."""
+    enforce(request, "family-view", str(user.id), 60, 60)
+    grant = access.require(db, patient_id, user, "manage_reminders")
+    meds = db.scalars(
+        select(Medication)
+        .where(
+            Medication.patient_user_id == patient_id, Medication.status.in_(("active", "paused"))
+        )
+        .order_by(func.lower(Medication.display_name), Medication.created_at)
+    ).all()
+    rows = db.scalars(
+        select(MedicationSchedule)
+        .where(
+            MedicationSchedule.patient_user_id == patient_id,
+            MedicationSchedule.medication_id.in_([m.id for m in meds]),
+        )
+        .order_by(MedicationSchedule.created_at, MedicationSchedule.id)
+    ).all()
+    out = FamilyReminders(
+        timezone=medicines.profile_timezone(db, patient_id),
+        medicines=[
+            MedicineReminders(
+                medication_id=m.id,
+                display_name=m.display_name,
+                strength_text=m.strength_text,
+                status=m.status,
+                as_needed=m.as_needed,
+                schedules=[ScheduleOut.model_validate(s) for s in rows if s.medication_id == m.id],
+            )
+            for m in meds
+        ],
+    )
+    access.log(db, grant, user.id, "manage_reminders", "viewed")
+    db.commit()
+    return out
+
+
+@router.post(
+    "/patients/{patient_id}/medications/{medication_id}/reminders",
+    response_model=ScheduleOut,
+    status_code=201,
+)
+def add_reminder(
+    patient_id: uuid.UUID,
+    medication_id: uuid.UUID,
+    body: FamilyScheduleIn,
+    request: Request,
+    user: CurrentUser,
+    db: DbDep,
+):
+    enforce(request, "family-change", str(user.id), 30, 600)
+    grant = access.require(db, patient_id, user, "manage_reminders")
+    med = _reminder_medicine(db, patient_id, medication_id)
+    row = add_schedule(db, med, body.model_dump())
+    _tell_patient(db, grant, med, f"{med.display_name}: added {_plan(row)}.", "reminders")
+    access.log(db, grant, user.id, "manage_reminders", "changed", med.id)
+    record(db, "family.reminder_create", request, user.id, "medication_schedule", row.id)
+    db.commit()
+    return row
+
+
+@router.patch("/patients/{patient_id}/reminders/{schedule_id}", response_model=ScheduleOut)
+def change_reminder(
+    patient_id: uuid.UUID,
+    schedule_id: uuid.UUID,
+    body: FamilySchedulePatch,
+    request: Request,
+    user: CurrentUser,
+    db: DbDep,
+):
+    """Change or turn off. Nothing is deleted, so the patient can turn it on again."""
+    enforce(request, "family-change", str(user.id), 30, 600)
+    grant = access.require(db, patient_id, user, "manage_reminders")
+    row = db.scalar(
+        select(MedicationSchedule).where(
+            MedicationSchedule.id == schedule_id,
+            MedicationSchedule.patient_user_id == patient_id,
+        )
+    )
+    if row is None:
+        raise _not_found()
+    med = _reminder_medicine(db, patient_id, row.medication_id)
+    db.refresh(row)  # as it is now that nobody else can change it
+    sent = body.model_dump(exclude_unset=True, exclude={"timezone"})
+    data = {k: v for k, v in sent.items() if v != getattr(row, k)}
+    if not data:
+        return row
+    before = _plan(row)
+    apply_schedule_changes(db, row, data)
+    text_ = f"{med.display_name}: from “{before}” to “{_plan(row)}”."
+    _tell_patient(db, grant, med, text_, "reminders")
+    access.log(db, grant, user.id, "manage_reminders", "changed", med.id)
+    record(db, "family.reminder_update", request, user.id, "medication_schedule", row.id,
+           {"fields": sorted(data)})  # fmt: skip
+    db.commit()
+    return row
 
 
 @router.get("/access-logs", response_model=Page[FamilyAccessOut])

@@ -11,6 +11,7 @@ PERMISSIONS = (
     "view_profile",
     "view_medications",
     "manage_medications",
+    "manage_reminders",
     "view_records",
     "view_appointments",
 )

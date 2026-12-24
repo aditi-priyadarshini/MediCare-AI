@@ -354,7 +354,7 @@ A document is a health record with a file; its id is the record id.
 
 ## 23. Family access (V3, behind `FEATURE_FAMILY`)
 
-A patient lets one named person see chosen parts of their information and, if they tick it, change their medicines. Being family gives nobody access.
+A patient lets one named person see chosen parts of their information and, if they tick it, change their medicines or their reminder times. Being family gives nobody access.
 
 | Endpoint | Purpose |
 |---|---|
@@ -366,13 +366,16 @@ A patient lets one named person see chosen parts of their information and, if th
 | `GET /family/patients/{patient_id}/medications` | Needs `manage_medications`. The medicines with their ids, stopped ones too |
 | `POST /family/patients/{patient_id}/medications` | Adds one: `display_name`, `strength_text`, `dose_text`, `instructions` |
 | `PATCH /family/patients/{patient_id}/medications/{medication_id}` | Changes those fields or `status` (`active`, `paused`, `stopped`) |
+| `GET /family/patients/{patient_id}/reminders` | Needs `manage_reminders`. Active and paused medicines with their `schedules`, and the patient's `timezone` |
+| `POST /family/patients/{patient_id}/medications/{medication_id}/reminders` | Adds times, as `POST /medications/{id}/schedules` but without `timezone`: it is always the patient's |
+| `PATCH /family/patients/{patient_id}/reminders/{schedule_id}` | Changes them, or turns them off with `is_active: false`. Nothing is deleted |
 | `GET /family/access-logs` | For the patient: who looked, changed something (`changed`, with the `medicine`) or was stopped, and when |
 
-- Permissions: `view_profile` (with conditions and allergies), `view_medications`, `manage_medications` (only together with `view_medications`), `view_records` (lab results and the list of records), `view_appointments`. Files, notes and the reason for a visit are never shown.
+- Permissions: `view_profile` (with conditions and allergies), `view_medications`, `manage_medications` and `manage_reminders` (each only together with `view_medications`), `view_records` (lab results and the list of records), `view_appointments`. Files, notes and the reason for a visit are never shown.
 - `status`: `waiting`, `active`, `expired`, `ended`. A waiting request never tells the patient whether that address has an account.
 - After access ended or ran out: `403 GRANT_REVOKED`. A person who never had access gets `404`, the same as for a patient who does not exist.
-- `view_medications` is finer than the list in spec 05 §4.4. Managing reminders and emergency access are not offered yet.
-- A caregiver cannot touch prescriptions, dates, stock, reminder times or doses, and does not see the private reason. Pausing or stopping a medicine also ends its reminders.
+- `view_medications` is finer than the list in spec 05 §4.4. Emergency access is not offered yet.
+- `manage_medications` does not include reminder times, and access given before `manage_reminders` existed does not either. A caregiver cannot touch prescriptions, dates, stock or doses, and does not see the private reason. Pausing or stopping a medicine also ends its reminders.
 - Every change creates a `family_change` notification for the patient with the old and the new value. It is never emailed. `403 GRANT_PERMISSION_MISSING` names the missing permission in `details`.
 
 ## 24. Recorded doses (V3, behind `FEATURE_ANALYTICS`)

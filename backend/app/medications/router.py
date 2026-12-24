@@ -348,21 +348,8 @@ def update_medication(
 
 
 # -------------------------------------------------------------------------------- schedules
-@router.get("/medications/{medication_id}/schedules", response_model=list[ScheduleOut])
-def list_schedules(medication_id: uuid.UUID, user: CurrentUser, db: DbDep):
-    svc.owned_medication(db, medication_id, user)
-    return db.scalars(
-        select(MedicationSchedule)
-        .where(MedicationSchedule.medication_id == medication_id)
-        .order_by(MedicationSchedule.created_at)
-    ).all()
-
-
-@router.post("/medications/{medication_id}/schedules", response_model=ScheduleOut, status_code=201)
-def create_schedule(
-    medication_id: uuid.UUID, body: ScheduleIn, request: Request, user: CurrentUser, db: DbDep
-):
-    med = svc.owned_medication(db, medication_id, user)
+def add_schedule(db: Session, med: Medication, data: dict) -> MedicationSchedule:
+    """Also used for a caregiver. The caller checks the right to do so, audits and commits."""
     if med.status not in ("active", "paused"):
         raise AppError(409, "MEDICATION_INACTIVE", "This medication is no longer being tracked.")
     count = db.scalar(
@@ -374,23 +361,17 @@ def create_schedule(
         raise AppError(
             409, "LIMIT_REACHED", f"Up to {MAX_SCHEDULES_PER_MEDICATION} schedules per medication."
         )
-    data = body.model_dump()
-    data["timezone"] = data["timezone"] or svc.profile_timezone(db, user.id)
-    row = MedicationSchedule(patient_user_id=user.id, medication_id=med.id, is_active=True, **data)
+    owner = med.patient_user_id
+    data["timezone"] = data.get("timezone") or svc.profile_timezone(db, owner)
+    row = MedicationSchedule(patient_user_id=owner, medication_id=med.id, is_active=True, **data)
     db.add(row)
     db.flush()
     svc.generate_doses(db, row, med, svc.utcnow())
-    _audit(db, "schedule.create", request, user, "medication_schedule", row.id)
-    db.commit()
     return row
 
 
-@router.patch("/schedules/{schedule_id}", response_model=ScheduleOut)
-def update_schedule(
-    schedule_id: uuid.UUID, body: SchedulePatch, request: Request, user: CurrentUser, db: DbDep
-):
-    row = svc.owned_schedule(db, schedule_id, user)
-    data = body.model_dump(exclude_unset=True)
+def apply_schedule_changes(db: Session, row: MedicationSchedule, data: dict) -> None:
+    """Doses that are not due yet follow the new times; past, taken and skipped ones stay."""
     for required in ("times", "every_n_days", "start_date", "timezone", "is_active"):
         if required in data and data[required] is None:
             raise AppError(422, "VALIDATION_ERROR", f"{required} cannot be empty.")
@@ -407,6 +388,35 @@ def update_schedule(
     med = db.get(Medication, row.medication_id)
     svc.drop_future_pending(db, row.id, now)
     svc.generate_doses(db, row, med, now)
+
+
+@router.get("/medications/{medication_id}/schedules", response_model=list[ScheduleOut])
+def list_schedules(medication_id: uuid.UUID, user: CurrentUser, db: DbDep):
+    svc.owned_medication(db, medication_id, user)
+    return db.scalars(
+        select(MedicationSchedule)
+        .where(MedicationSchedule.medication_id == medication_id)
+        .order_by(MedicationSchedule.created_at)
+    ).all()
+
+
+@router.post("/medications/{medication_id}/schedules", response_model=ScheduleOut, status_code=201)
+def create_schedule(
+    medication_id: uuid.UUID, body: ScheduleIn, request: Request, user: CurrentUser, db: DbDep
+):
+    med = svc.owned_medication(db, medication_id, user)
+    row = add_schedule(db, med, body.model_dump())
+    _audit(db, "schedule.create", request, user, "medication_schedule", row.id)
+    db.commit()
+    return row
+
+
+@router.patch("/schedules/{schedule_id}", response_model=ScheduleOut)
+def update_schedule(
+    schedule_id: uuid.UUID, body: SchedulePatch, request: Request, user: CurrentUser, db: DbDep
+):
+    row = svc.owned_schedule(db, schedule_id, user)
+    apply_schedule_changes(db, row, body.model_dump(exclude_unset=True))
     _audit(db, "schedule.update", request, user, "medication_schedule", row.id)
     db.commit()
     return row
