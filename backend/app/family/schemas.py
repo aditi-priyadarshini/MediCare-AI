@@ -60,6 +60,20 @@ class DependentIn(BaseModel):
     text_hash: Annotated[str, Field(min_length=64, max_length=64)]  # the declaration shown
 
 
+class HandoverEmailIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailStr
+
+
+class HandoverClaimIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailStr
+    code: Annotated[str, Field(pattern=r"^\d{6}$")]
+    password: Annotated[str, Field(min_length=1, max_length=256)]
+
+
 class GrantGiven(BaseModel):
     """What the patient sees. `waiting` never says whether that address has an account."""
 
@@ -84,6 +98,7 @@ class GrantReceived(BaseModel):
     expires_at: datetime | None
     dependent: bool = False
     adult_on: date | None = None
+    handover_email: str | None = None  # where the code for taking over goes
 
 
 class GrantsOut(BaseModel):

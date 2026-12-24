@@ -1,5 +1,6 @@
 """Children without a login (spec 05 §4.4.1): a guardian looks after them, until they are adults."""
 
+import re
 import uuid
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -16,6 +17,7 @@ from app.identity.providers import MemoryEmailProvider
 from app.medications import worker
 from app.medications.models import Notification
 from app.patients.models import PatientProfile, UserConsent
+from tests.conftest import PASSWORD, Actor
 
 
 @pytest.fixture
@@ -408,3 +410,138 @@ def test_nobody_is_told_about_a_closed_profile(alice, settings, db):
     assert alice.delete(f"/family/dependents/{pid}").status_code == 204
     tick(db, settings, datetime.now(UTC))
     assert feed(db) == []
+
+
+# ------------------------------------------------------------------- taking over at 18
+CHILD = "mia@example.com"
+
+
+def address(actor, pid, email=CHILD):
+    return actor.put(f"/family/dependents/{pid}/handover-email", json={"email": email})
+
+
+def start(actor, email=CHILD):
+    resp = actor.post("/family/handover/start", json={"email": email})
+    assert resp.status_code == 202
+    return resp.json()
+
+
+def claim(actor, code_, email=CHILD, password=PASSWORD):
+    body = {"email": email, "code": code_, "password": password}
+    return actor.post("/family/handover/claim", json=body)
+
+
+def sent_code(outbox, to=CHILD):
+    mails = [m for m in outbox.outbox if m.to == to and "take over" in m.subject.lower()]
+    return re.search(r"\b\d{6}\b", mails[-1].body)[0] if mails else None
+
+
+def test_the_grown_child_takes_over(alice, bob, app, outbox, settings, db):
+    pid, _, due = reminded_child(alice)
+    assert address(alice, pid).status_code == 204
+    assert alice.get("/family/grants").json()["received"][0]["handover_email"] == CHILD
+    # Not before the day, and with the same answer.
+    anon = Actor(app, outbox, CHILD, PASSWORD)
+    early = start(anon)
+    assert sent_code(outbox) is None
+    come_of_age(db, pid)
+    app.state.settings.rate_limit_enabled = False
+    assert start(anon) == early == start(anon, "nobody@example.com")
+    code_ = sent_code(outbox)
+    wrong = "000000" if code_ != "000000" else "111111"
+    assert code(claim(anon, wrong)) == (400, "INVALID_OR_EXPIRED_CODE")
+    assert code(claim(anon, code_, password="short")) == (422, "WEAK_PASSWORD")
+    assert code(claim(anon, code_, email="nobody@example.com")) == (400, "INVALID_OR_EXPIRED_CODE")
+    assert claim(anon, code_).status_code == 200
+    assert code(claim(anon, code_)) == (400, "INVALID_OR_EXPIRED_CODE")  # once only
+
+    anon.login()
+    assert [m["display_name"] for m in anon.get("/medications").json()["items"]] == ["Syrup"]
+    assert anon.get("/profile").json()["onboarding_completed"] is False  # their own consent first
+    (given,) = anon.get("/family/grants").json()["given"]
+    assert given["permissions"] == ["view_profile", "emergency_access"]
+    # The guardian is an ordinary caregiver now.
+    assert any("taken over" in n.title for n in feed(db))
+    (g,) = alice.get("/family/grants").json()["received"]
+    assert (g["dependent"], g["permissions"]) == (False, ["view_profile", "emergency_access"])
+    url = f"/family/patients/{pid}"
+    assert alice.get(f"{url}/summary").json()["dependent"] is False
+    assert alice.get(f"{url}/medications").status_code == 403
+    assert alice.get(f"{url}/doses").status_code == 403
+    assert alice.delete(f"/family/dependents/{pid}").status_code == 404
+    assert address(alice, pid, "other@example.com").status_code == 404
+    # Reminders are their own from now on.
+    tick(db, settings, due)
+    assert [n.title for n in feed(db) if n.kind == "dose_due"] == ["Time to take Syrup"]
+    assert anon.delete(f"/family/grants/{given['id']}").status_code == 204
+    assert alice.get(f"{url}/summary").status_code == 403
+
+
+def test_the_guardian_cannot_steer_the_handover(alice, bob, outbox, db):
+    pid = child_of(alice)
+    assert code(address(alice, pid, alice.email.upper())) == (409, "HANDOVER_EMAIL_NOT_POSSIBLE")
+    assert address(bob, pid).status_code == 404
+    assert address(alice, pid).status_code == 204
+    come_of_age(db, pid)
+    start(bob)
+    old = sent_code(outbox)
+    # On the day the address is fixed.
+    late = address(alice, pid, "elsewhere@example.com")
+    assert code(late) == (409, "HANDOVER_EMAIL_NOT_POSSIBLE")
+    assert claim(bob, old).status_code == 200
+
+
+def test_an_address_can_still_be_given_after_the_day(alice, db):
+    pid = child_of(alice)
+    come_of_age(db, pid)
+    assert address(alice, pid).status_code == 204
+
+
+def test_a_changed_address_makes_the_old_code_worthless(alice, bob, outbox, db):
+    pid = child_of(alice)
+    assert address(alice, pid).status_code == 204
+    come_of_age(db, pid)
+    start(bob)
+    old = sent_code(outbox)
+    come_of_age(db, pid, date.today() + timedelta(days=5))  # as if before the day again
+    assert address(alice, pid, "new@example.com").status_code == 204
+    come_of_age(db, pid)
+    assert claim(bob, old).status_code == 400
+    assert claim(bob, old, email="new@example.com").status_code == 400
+
+
+def test_an_address_with_an_account_or_in_use(alice, bob, outbox, db):
+    one, two = child_of(alice, name="One"), child_of(alice, name="Two")
+    assert address(alice, one).status_code == 204
+    assert code(address(alice, two)) == (409, "HANDOVER_EMAIL_NOT_POSSIBLE")
+    assert alice.delete(f"/family/dependents/{one}").status_code == 204
+    assert address(alice, two, bob.email).status_code == 204  # not said here: who has an account
+    come_of_age(db, two)
+    start(bob, bob.email)
+    done = claim(bob, sent_code(outbox, bob.email), email=bob.email)
+    assert code(done) == (409, "EMAIL_ALREADY_REGISTERED")
+    assert db.get(User, uuid.UUID(two)).email is None
+
+
+def test_a_closed_profile_cannot_be_taken_over(alice, bob, outbox, db):
+    pid = child_of(alice)
+    assert address(alice, pid).status_code == 204
+    assert alice.delete(f"/family/dependents/{pid}").status_code == 204
+    come_of_age(db, pid)
+    start(bob)
+    assert sent_code(outbox) is None
+
+
+def test_the_child_is_written_to_once(alice, settings, outbox, db):
+    pid = child_of(alice)
+    assert address(alice, pid).status_code == 204
+    now = datetime.now(UTC)
+    mails = lambda: [m for m in outbox.outbox if m.to == CHILD]  # noqa: E731
+    worker.tick(db, now, outbox, settings)
+    assert mails() == []  # years ahead
+    come_of_age(db, pid, date.today() + timedelta(days=20))
+    worker.tick(db, now, outbox, settings)
+    worker.tick(db, now, outbox, settings)
+    (mail,) = mails()
+    assert "/take-over" in mail.body
+    assert "Mia" not in mail.body and alice.email not in mail.body

@@ -22,14 +22,15 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   const pathname = usePathname();
 
   useEffect(() => {
-    if (status !== "authenticated" || !user) return;
+    // Taking over is for somebody else than who is signed in, often on a shared computer.
+    if (status !== "authenticated" || !user || pathname === "/take-over") return;
     if (user.email_verified) router.replace("/dashboard");
     else if (pathname !== "/verify-email") router.replace("/verify-email");
   }, [status, user, pathname, router]);
 
   if (status === "loading") return <PageLoading />;
   const redirecting =
-    status === "authenticated" && user && (user.email_verified || pathname !== "/verify-email");
+    status === "authenticated" && user && pathname !== "/take-over" && (user.email_verified || pathname !== "/verify-email");
   if (redirecting) return <PageLoading label="Redirecting" />;
 
   return (

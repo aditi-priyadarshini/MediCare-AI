@@ -1,3 +1,5 @@
 # False positives only. Each line is a gitleaks fingerprint: commit:file:rule:line.
 # The public example key from RFC 6238 (appendix B), used to test our TOTP code.
 5b9df6fc37fa78ea7aa6b3ee752dbf1426e0c8c4:backend/tests/test_security_center.py:generic-api-key:36
+# A made-up password for a test account that exists only while the test runs.
+00bb0ee63eb1e5094f16c17fc10c8f935609d6ff:backend/tests/test_dependents.py:generic-api-key:417

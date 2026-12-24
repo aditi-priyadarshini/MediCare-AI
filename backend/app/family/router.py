@@ -118,6 +118,7 @@ def _received(db: Session, g: CaregiverGrant) -> GrantReceived:
         expires_at=g.expires_at,
         dependent=child is not None,
         adult_on=child.adult_on if child else None,
+        handover_email=child.handover_email if child else None,
     )
 
 
@@ -382,7 +383,11 @@ def add_dependent(
         select(func.count())
         .select_from(CaregiverGrant)
         .join(DependentProfile, DependentProfile.user_id == CaregiverGrant.patient_user_id)
-        .where(CaregiverGrant.caregiver_user_id == user.id, CaregiverGrant.revoked_at.is_(None))
+        .where(
+            CaregiverGrant.caregiver_user_id == user.id,
+            CaregiverGrant.revoked_at.is_(None),
+            DependentProfile.claimed_at.is_(None),
+        )
     )
     if (count or 0) >= MAX_DEPENDENTS:
         raise AppError(409, "LIMIT_REACHED", f"Up to {MAX_DEPENDENTS} children per account.")
@@ -433,9 +438,11 @@ def add_dependent(
 def close_dependent(patient_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
     """For one added by mistake. Hidden, not erased. Not possible once the child is an adult:
     from then on the profile is waiting for them."""
-    if access.dependent(db, patient_id) is None:
+    profile = access.dependent(db, patient_id)
+    if profile is None:
         raise _not_found()
     access.require(db, patient_id, user, "manage_medications")
+    profile.handover_email = None  # free for another profile
     child = db.get(User, patient_id)
     child.is_active = False
     at = now()

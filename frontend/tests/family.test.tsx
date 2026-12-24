@@ -262,7 +262,7 @@ it("adds a child only after the declaration, and shows the day the access shrink
     return path.endsWith("/summary") ? { ...out, patient_name: "Mia", dependent: true, permissions: child.permissions } : out;
   });
   const sent = vi.fn((path: string, opts: { method?: string }) => {
-    received = opts.method === "POST" ? [child] : [];
+    received = opts.method === "DELETE" ? [] : [child];
     return child;
   });
   onSend = sent;
@@ -281,6 +281,11 @@ it("adds a child only after the declaration, and shows the day the access shrink
   expect(sent).toHaveBeenCalledWith("/family/dependents", { method: "POST", body: { display_name: "Mia", date_of_birth: "2018-05-01", relationship: "parent", text_hash: "g".repeat(64) } });
   expect(await screen.findByText(/You manage this profile until 1 May 2036/)).toBeInTheDocument();
   expect(screen.queryByText("People who trust you")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Add their address of Mia" }));
+  await user.type(screen.getByRole("textbox", { name: "Email of Mia" }), "mia@example.com");
+  await user.click(screen.getByRole("button", { name: "Save address" }));
+  expect(sent).toHaveBeenLastCalledWith("/family/dependents/c1/handover-email", { method: "PUT", body: { email: "mia@example.com" } });
+  expect(await screen.findByText("Address saved.")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Open Mia" }));
   expect(await screen.findByText(/What you do here is recorded/)).toBeInTheDocument();
   expect(screen.queryByText(/They can see/)).toBeNull(); // there is nobody to tell
@@ -301,9 +306,11 @@ it("adds a child only after the declaration, and shows the day the access shrink
 });
 
 it("says so when a child has come of age", async () => {
-  received = [{ id: "g9", patient_id: "c1", patient_name: "Mia", permissions: ["view_profile", "emergency_access"], status: "active", expires_at: null, dependent: true, adult_on: "2026-12-01" }];
+  received = [{ id: "g9", patient_id: "c1", patient_name: "Mia", permissions: ["view_profile", "emergency_access"], status: "active", expires_at: null, dependent: true, adult_on: "2026-12-01", handover_email: "mia@example.com" }];
   render(<FamilyView />);
   expect(await screen.findByText(/They came of age on 1 Dec 2026/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Remove profile/ })).toBeNull();
+  expect(screen.getByText(/take over the profile with mia@example.com/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /address/ })).toBeNull(); // fixed by now
   expect(screen.queryByRole("button", { name: "Add a child" })).toBeNull(); // switched off
 });

@@ -100,6 +100,7 @@ ERROR_CODES: dict[str, str] = {
     "GRANT_EXISTS": "This person already has access or an open request.",
     "GRANT_LIMIT_REACHED": "Too many people have access.",
     "DEPENDENT_NEEDS_GUARDIAN": "A child's profile cannot be left without a guardian.",
+    "HANDOVER_EMAIL_NOT_POSSIBLE": "This address cannot be used for taking over a profile.",
     "GRANT_REVOKED": "Caregiver access was ended or ran out.",
     "GRANT_PERMISSION_MISSING": "The caregiver may not do this; details name the permission.",
     "SHARE_NOT_ACTIVE": "The share expired or was withdrawn.",

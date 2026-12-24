@@ -388,7 +388,9 @@ A patient lets one named person see chosen parts of their information and, if th
 - Reminders about a child go to the guardian (`title` starts with the name of the child), and to nobody once the profile is closed or the child is an adult. No phone alarm or call yet.
 - `GET /family/patients/{patient_id}/doses` (`from`, `to` as `GET /doses`) and `POST /family/patients/{patient_id}/doses/{dose_id}/{take|skip|reset}`: for the guardian, without a body.
 - 30 days before `adult_on` the guardian gets a `family_change` notification, once, saying what will end. In the app only.
-- Not there yet: extra doses and supplies of a child, phone alarms, a second guardian, and taking over the profile as an adult.
+- `PUT /family/dependents/{patient_id}/handover-email` (`email`): where the child gets the code for taking over. Not the guardian's own address, and fixed from `adult_on` once there is one (`409 HANDOVER_EMAIL_NOT_POSSIBLE`). The child gets one email 30 days before.
+- `POST /family/handover/start` (`email`) and `POST /family/handover/claim` (`email`, `code`, `password`), without signing in: from `adult_on` the child sets a password and owns the account. `start` answers the same for every address. An address that already has an account gets `409 EMAIL_ALREADY_REGISTERED` after the right code; joining two accounts is not possible. The guardian becomes an ordinary caregiver with `view_profile` and `emergency_access`, whom the new owner can end. Nobody checks that the address is really the child's.
+- Not there yet: extra doses and supplies of a child, phone alarms, and a second guardian.
 
 ## 24. Recorded doses (V3, behind `FEATURE_ANALYTICS`)
 

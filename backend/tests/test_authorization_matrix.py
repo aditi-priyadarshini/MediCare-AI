@@ -51,6 +51,8 @@ PUBLIC = {
     ("POST", "/share-access/start"),
     ("POST", "/share-access/verify"),
     ("GET", "/share-access/summary"),
+    ("POST", "/family/handover/start"),  # as a password reset: a code sent by email
+    ("POST", "/family/handover/claim"),
     ("GET", "/emergency/status"),
     ("GET", "/auth/providers"),  # static: which sign-in methods are configured
     ("GET", "/meta/features"),  # static: which features this server has switched on
