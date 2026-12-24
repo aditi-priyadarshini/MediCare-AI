@@ -9,6 +9,7 @@ import AuthLayout from "@/app/(auth)/layout";
 import ForgotPasswordPage from "@/app/(auth)/forgot-password/page";
 import RegisterPage from "@/app/(auth)/register/page";
 import ResetPasswordPage from "@/app/(auth)/reset-password/page";
+import TakeOverPage from "@/app/(auth)/take-over/page";
 import VerifyEmailPage from "@/app/(auth)/verify-email/page";
 import NotFound from "@/app/not-found";
 import { ApiError } from "@/lib/api-client";
@@ -184,6 +185,35 @@ describe("Forgot and reset password", () => {
     expect(screen.getAllByRole("listitem").every((li) => li.textContent?.includes("done"))).toBe(true);
     await userEvent.click(screen.getByRole("button", { name: "Update password" }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/login?reset=1"));
+  });
+});
+
+describe("Taking over a profile", () => {
+  it("asks for the address, then the code and a password, and never says whether there is a profile", async () => {
+    api.mockResolvedValue({});
+    const { container } = render(<TakeOverPage />);
+    await userEvent.type(screen.getByLabelText("Email"), "mia@example.com");
+    await userEvent.click(screen.getByRole("button", { name: "Send me a code" }));
+    expect(api).toHaveBeenLastCalledWith("/family/handover/start", { method: "POST", body: { email: "mia@example.com" } });
+    expect(await screen.findByText(/If a profile is waiting for that address/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Take over my profile" }));
+    expect(screen.getByText("Enter the 6-digit code.")).toBeInTheDocument();
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(await axe(container)).toHaveNoViolations();
+    await userEvent.type(screen.getByLabelText("6-digit code"), "123456");
+    await userEvent.type(screen.getByLabelText("New password"), "correct-horse-battery");
+    await userEvent.click(screen.getByRole("button", { name: "Take over my profile" }));
+    expect(api).toHaveBeenLastCalledWith("/family/handover/claim", { method: "POST", body: { email: "mia@example.com", code: "123456", password: "correct-horse-battery" } });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/login?reset=1"));
+  });
+  it("offers to sign out first when somebody else is signed in, instead of jumping away", async () => {
+    pathname = "/take-over";
+    auth = { status: "authenticated", user: { email: "parent@example.com", email_verified: true } };
+    render(<AuthLayout><TakeOverPage /></AuthLayout>);
+    expect(screen.getByText(/signed in here as parent@example.com/)).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(logout).toHaveBeenCalled();
   });
 });
 

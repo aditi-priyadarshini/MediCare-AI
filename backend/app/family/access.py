@@ -37,7 +37,12 @@ def status(grant: CaregiverGrant, at: datetime | None = None) -> str:
 
 
 def dependent(db: Session, patient_id: uuid.UUID) -> DependentProfile | None:
-    return db.scalar(select(DependentProfile).where(DependentProfile.user_id == patient_id))
+    """The child behind this patient; None for everyone else, and once they took over."""
+    return db.scalar(
+        select(DependentProfile).where(
+            DependentProfile.user_id == patient_id, DependentProfile.claimed_at.is_(None)
+        )
+    )
 
 
 def today_for(db: Session, patient_id: uuid.UUID) -> date:
@@ -59,7 +64,9 @@ def reminded_for(db: Session, patient_ids: Iterable[uuid.UUID]) -> dict[uuid.UUI
     People who are not dependents are left out: they get their own."""
     out: dict[uuid.UUID, tuple | None] = {}
     for child in db.scalars(
-        select(DependentProfile).where(DependentProfile.user_id.in_(set(patient_ids)))
+        select(DependentProfile).where(
+            DependentProfile.user_id.in_(set(patient_ids)), DependentProfile.claimed_at.is_(None)
+        )
     ):
         out[child.user_id] = None
         grants = db.scalars(
@@ -86,6 +93,7 @@ def coming_of_age(db: Session, now: datetime) -> list[dict]:
     around = now.date()
     soon = db.scalars(
         select(DependentProfile).where(
+            DependentProfile.claimed_at.is_(None),
             DependentProfile.adult_on > around - timedelta(days=1),
             DependentProfile.adult_on <= around + NOTICE + timedelta(days=1),
         )

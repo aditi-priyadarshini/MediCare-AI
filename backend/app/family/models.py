@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 
 from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, String, Text, func, text
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import CITEXT, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -101,6 +101,11 @@ class DependentProfile(Base):
     relationship: Mapped[str] = mapped_column(String(16), nullable=False)  # of the guardian
     date_of_birth: Mapped[date] = mapped_column(Date, nullable=False)
     adult_on: Mapped[date] = mapped_column(Date, nullable=False)
+    # Where the code for taking over goes. Entered by the guardian, fixed from adult_on.
+    handover_email: Mapped[str | None] = mapped_column(CITEXT, unique=True)
+    handover_told_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Taken over: from then on an ordinary patient, and this row is only history.
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

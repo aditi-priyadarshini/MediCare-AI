@@ -1088,6 +1088,7 @@
    "received[].adult_on": "null|string",
    "received[].dependent": "boolean",
    "received[].expires_at": "null|string",
+   "received[].handover_email": "null|string",
    "received[].id": "string",
    "received[].patient_id": "null|string",
    "received[].patient_name": "string",
@@ -3562,6 +3563,7 @@
    "adult_on": "null|string",
    "dependent": "boolean",
    "expires_at": "null|string",
+   "handover_email": "null|string",
    "id": "string",
    "patient_id": "null|string",
    "patient_name": "string",
@@ -3595,10 +3597,29 @@
    "adult_on": "null|string",
    "dependent": "boolean",
    "expires_at": "null|string",
+   "handover_email": "null|string",
    "id": "string",
    "patient_id": "null|string",
    "patient_name": "string",
    "permissions": "array<string>",
+   "status": "string"
+  }
+ },
+ "POST /api/v1/family/handover/claim": {
+  "required": [
+   "body:code",
+   "body:email",
+   "body:password"
+  ],
+  "response": {
+   "status": "string"
+  }
+ },
+ "POST /api/v1/family/handover/start": {
+  "required": [
+   "body:email"
+  ],
+  "response": {
    "status": "string"
   }
  },
@@ -4701,6 +4722,13 @@
    "include_contacts": "boolean",
    "include_medications": "boolean"
   }
+ },
+ "PUT /api/v1/family/dependents/{patient_id}/handover-email": {
+  "required": [
+   "body:email",
+   "path:patient_id"
+  ],
+  "response": {}
  },
  "PUT /api/v1/notifications/preferences": {
   "required": [],

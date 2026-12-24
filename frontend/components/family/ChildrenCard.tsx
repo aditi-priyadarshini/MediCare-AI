@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { AddChildForm } from "@/components/family/AddChildForm";
+import { HandoverEmail } from "@/components/family/HandoverEmail";
 import { PatientView } from "@/components/family/PatientView";
 import { ConfirmationDialog } from "@/components/ui/Dialog";
 import { Alert, Button, Card } from "@/components/ui/primitives";
@@ -65,6 +66,14 @@ export function ChildrenCard({ items, consent, onChanged }: { items: GrantReceiv
                     </p>
                   )}
                 </div>
+                <HandoverEmail
+                  child={g}
+                  grown={!full}
+                  onSaved={() => {
+                    setNotice("Address saved.");
+                    void onChanged();
+                  }}
+                />
                 <div className="flex flex-wrap gap-2">
                   <Button aria-expanded={open === g.id} onClick={() => setOpen(open === g.id ? null : g.id)}>
                     {open === g.id ? "Close" : "Open"}

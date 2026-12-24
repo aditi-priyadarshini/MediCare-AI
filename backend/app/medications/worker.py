@@ -22,6 +22,7 @@ from app.calls.push import PushProvider
 from app.core.config import Settings
 from app.discovery.reminders import appointment_reminders
 from app.family.access import coming_of_age, reminded_for
+from app.family.handover import tell_dependents
 from app.identity.models import User
 from app.identity.providers import EmailProvider
 from app.medications import service as svc
@@ -257,6 +258,8 @@ def tick(
     stats.delivered = deliver(db, now)
     db.flush()
     stats.emails_sent = send_emails(db, now, email, settings)
+    if settings.feature_dependents:
+        stats.emails_sent += tell_dependents(db, now, email, settings)
     db.commit()
     # Calls last: they commit as they go (the row must exist before the phone is woken), and
     # a failure here must not undo the notifications and emails above.

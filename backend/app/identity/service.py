@@ -24,6 +24,7 @@ log = logging.getLogger("app.identity")
 
 PURPOSE_VERIFY = "email_verify"
 PURPOSE_RESET = "password_reset"
+PURPOSE_HANDOVER = "profile_handover"
 
 
 def now() -> datetime:
@@ -193,13 +194,25 @@ _EMAIL_COPY = {
         "It expires in {minutes} minutes. If you did not request this, ignore this email "
         "and your password will stay unchanged.",
     ),
+    PURPOSE_HANDOVER: (
+        "Take over your MediCare AI profile",
+        "Your code for taking over your MediCare AI profile is {code}.\n\n"
+        "It expires in {minutes} minutes. If you did not request this, ignore this email.",
+    ),
 }
 
 
 def issue_otp(
-    db: Session, settings: Settings, email_provider: EmailProvider, user: User, purpose: str
+    db: Session,
+    settings: Settings,
+    email_provider: EmailProvider,
+    user: User,
+    purpose: str,
+    to: str | None = None,
 ) -> None:
-    """Invalidate older codes, store a hashed 6-digit code, then email it."""
+    """Invalidate older codes, store a hashed 6-digit code, then email it. `to` is for an account
+    that has no address yet."""
+    to = to or user.email
     db.execute(
         update(OtpChallenge)
         .where(
@@ -212,7 +225,7 @@ def issue_otp(
     code = f"{secrets.randbelow(1_000_000):06d}"
     challenge = OtpChallenge(
         user_id=user.id,
-        destination_hash=email_digest(user.email),
+        destination_hash=email_digest(to),
         purpose=purpose,
         code_hash="",
         expires_at=now() + timedelta(minutes=settings.otp_ttl_minutes),
@@ -225,7 +238,7 @@ def issue_otp(
     subject, template = _EMAIL_COPY[purpose]
     try:
         email_provider.send(
-            user.email, subject, template.format(code=code, minutes=settings.otp_ttl_minutes)
+            to, subject, template.format(code=code, minutes=settings.otp_ttl_minutes)
         )
     except Exception:  # delivery failure must not reveal anything; the user can resend
         log.error("email_delivery_failed", extra={"event": purpose})
