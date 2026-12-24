@@ -1075,6 +1075,42 @@
    "received[].status": "string"
   }
  },
+ "GET /api/v1/family/patients/{patient_id}/emergency": {
+  "required": [
+   "path:patient_id"
+  ],
+  "response": {
+   "allergies": "array<object>|null",
+   "allergies[].reaction": "null|string",
+   "allergies[].severity": "null|string",
+   "allergies[].substance": "string",
+   "allergies[].verification_status": "string",
+   "blood_group": "null|string",
+   "blood_group_verification_status": "null|string",
+   "conditions": "array<object>|null",
+   "conditions[].display_name": "string",
+   "conditions[].verification_status": "string",
+   "contacts": "array<object>|null",
+   "contacts[].is_primary": "boolean",
+   "contacts[].name": "string",
+   "contacts[].phone_e164": "string",
+   "contacts[].relationship": "null|string",
+   "display_name": "string",
+   "generated_at": "string",
+   "limitations": "array<string>",
+   "medications": "array<object>|null",
+   "medications[].display_name": "string",
+   "medications[].dose_text": "null|string",
+   "medications[].status": "string",
+   "medications[].strength_text": "null|string",
+   "settings": "object",
+   "settings.include_allergies": "boolean",
+   "settings.include_blood_group": "boolean",
+   "settings.include_conditions": "boolean",
+   "settings.include_contacts": "boolean",
+   "settings.include_medications": "boolean"
+  }
+ },
  "GET /api/v1/family/patients/{patient_id}/medications": {
   "required": [
    "path:patient_id"

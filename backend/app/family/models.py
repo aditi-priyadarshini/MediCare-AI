@@ -14,6 +14,7 @@ PERMISSIONS = (
     "manage_reminders",
     "view_records",
     "view_appointments",
+    "emergency_access",
 )
 
 

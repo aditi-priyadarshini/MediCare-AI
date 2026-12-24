@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FamilyEmergency } from "@/components/family/FamilyEmergency";
 import { FamilyMedicines } from "@/components/family/FamilyMedicines";
 import { FamilyRemindersCard } from "@/components/family/FamilyReminders";
 import { SharedSummaryView } from "@/components/sharing/SharedSummaryView";
@@ -30,7 +31,8 @@ export function PatientView({ patientId }: { patientId: string }) {
       <p className="rounded-lg bg-info-100 p-3 text-sm text-info-700">
         This is <strong>{patient_name}</strong>’s information, not yours. {changes ? `You can change only their ${changes}, and they are told each time.` : "You can look but not change it."} They can see that you looked.
       </p>
-      <SharedSummaryView summary={summary} />
+      {permissions.includes("emergency_access") && <FamilyEmergency patientId={patientId} patientName={patient_name} />}
+      {summary.categories.length > 0 && <SharedSummaryView summary={summary} />}
       {canChange && (
         <FamilyMedicines
           patientId={patientId}

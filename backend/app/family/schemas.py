@@ -24,6 +24,7 @@ Permission = Literal[
     "manage_reminders",
     "view_records",
     "view_appointments",
+    "emergency_access",
 ]
 GrantStatus = Literal["waiting", "active", "expired", "ended"]
 
@@ -35,7 +36,7 @@ class GrantIn(BaseModel):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
     ]
     caregiver_email: EmailStr
-    permissions: Annotated[list[Permission], Field(min_length=1, max_length=6)]
+    permissions: Annotated[list[Permission], Field(min_length=1, max_length=7)]
     expires_in_days: Annotated[int, Field(ge=1, le=730)] | None = None  # None: until stopped
     text_hash: Annotated[str, Field(min_length=64, max_length=64)]  # the consent text shown
 

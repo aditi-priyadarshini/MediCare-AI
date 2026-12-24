@@ -55,8 +55,8 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _settings_for(db: Session, user) -> EmergencySettingsOut:
-    row = db.scalar(select(EmergencySettings).where(EmergencySettings.patient_user_id == user.id))
+def _settings_for(db: Session, user_id: uuid.UUID) -> EmergencySettingsOut:
+    row = db.scalar(select(EmergencySettings).where(EmergencySettings.patient_user_id == user_id))
     return EmergencySettingsOut.model_validate(row) if row else EmergencySettingsOut()
 
 
@@ -70,7 +70,7 @@ def emergency_status(request: Request, user: CurrentUser):
 # --------------------------------------------------------------------- settings
 @router.get("/settings", response_model=EmergencySettingsOut)
 def get_settings(user: CurrentUser, db: DbDep):
-    return _settings_for(db, user)
+    return _settings_for(db, user.id)
 
 
 @router.put("/settings", response_model=EmergencySettingsOut)
@@ -95,11 +95,10 @@ def put_settings(body: EmergencySettingsIn, request: Request, user: CurrentUser,
 
 
 # ---------------------------------------------------------------------- summary
-@router.get("/summary", response_model=EmergencySummary)
-def emergency_summary(request: Request, user: CurrentUser, db: DbDep):
-    """The patient's own preview of what they would show a responder. Sent nowhere."""
-    s = _settings_for(db, user)
-    profile = db.scalar(select(PatientProfile).where(PatientProfile.user_id == user.id))
+def build_emergency(db: Session, user_id: uuid.UUID) -> tuple[EmergencySummary, dict[str, int]]:
+    """Only what this patient switched on, and how many entries of each kind (for the audit log)."""
+    s = _settings_for(db, user_id)
+    profile = db.scalar(select(PatientProfile).where(PatientProfile.user_id == user_id))
     out = EmergencySummary(
         generated_at=_now(),
         display_name=profile.display_name if profile else "Unknown",
@@ -107,7 +106,6 @@ def emergency_summary(request: Request, user: CurrentUser, db: DbDep):
         limitations=[
             "Prepared from what the patient entered. It may be incomplete or out of date, and "
             "it is not a substitute for asking the patient or checking their documents.",
-            "Nothing on this page has been sent to anyone.",
         ],
     )
     counts: dict[str, int] = {}
@@ -120,7 +118,7 @@ def emergency_summary(request: Request, user: CurrentUser, db: DbDep):
     if s.include_allergies:
         rows = db.scalars(
             select(PatientAllergy).where(
-                PatientAllergy.patient_user_id == user.id, PatientAllergy.status == "active"
+                PatientAllergy.patient_user_id == user_id, PatientAllergy.status == "active"
             )
         ).all()
         rows = sorted(
@@ -140,7 +138,7 @@ def emergency_summary(request: Request, user: CurrentUser, db: DbDep):
     if s.include_conditions:
         rows = db.scalars(
             select(PatientCondition)
-            .where(PatientCondition.patient_user_id == user.id, PatientCondition.status == "active")
+            .where(PatientCondition.patient_user_id == user_id, PatientCondition.status == "active")
             .order_by(PatientCondition.display_name)
         ).all()
         out.conditions = [
@@ -154,7 +152,7 @@ def emergency_summary(request: Request, user: CurrentUser, db: DbDep):
     if s.include_medications:
         rows = db.scalars(
             select(Medication)
-            .where(Medication.patient_user_id == user.id, Medication.status == "active")
+            .where(Medication.patient_user_id == user_id, Medication.status == "active")
             .order_by(Medication.display_name)
         ).all()
         out.medications = [
@@ -174,7 +172,7 @@ def emergency_summary(request: Request, user: CurrentUser, db: DbDep):
     if s.include_contacts:
         rows = db.scalars(
             select(EmergencyContact)
-            .where(EmergencyContact.patient_user_id == user.id)
+            .where(EmergencyContact.patient_user_id == user_id)
             .order_by(EmergencyContact.is_primary.desc(), EmergencyContact.created_at)
         ).all()
         out.contacts = [
@@ -188,6 +186,14 @@ def emergency_summary(request: Request, user: CurrentUser, db: DbDep):
         ]
         counts["contacts"] = len(rows)
 
+    return out, counts
+
+
+@router.get("/summary", response_model=EmergencySummary)
+def emergency_summary(request: Request, user: CurrentUser, db: DbDep):
+    """The patient's own preview of what they would show a responder. Sent nowhere."""
+    out, counts = build_emergency(db, user.id)
+    out.limitations.append("Nothing on this page has been sent to anyone.")
     record(db, "emergency.summary.view", request, user.id, "emergency_summary", user.id, counts)
     db.commit()
     return out

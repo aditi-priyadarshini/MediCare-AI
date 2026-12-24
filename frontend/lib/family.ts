@@ -1,7 +1,7 @@
 import type { SharedSummary } from "@/lib/sharing";
 import type { Schedule } from "@/lib/types";
 
-export type Permission = "view_profile" | "view_medications" | "manage_medications" | "manage_reminders" | "view_records" | "view_appointments";
+export type Permission = "view_profile" | "view_medications" | "manage_medications" | "manage_reminders" | "view_records" | "view_appointments" | "emergency_access";
 export type GrantStatus = "waiting" | "active" | "expired" | "ended";
 
 export interface GrantGiven {
@@ -71,6 +71,7 @@ export const PERMISSIONS: Array<{ id: Permission; label: string; hint: string }>
   { id: "manage_reminders", label: "Reminder times", hint: "See, add, change and turn off the times I am reminded of my medicines. We tell you each time." },
   { id: "view_records", label: "Lab results and records", hint: "Results and the list of records. Files and notes stay with you." },
   { id: "view_appointments", label: "Appointments", hint: "Doctor, day and status. Not the reason for the visit." },
+  { id: "emergency_access", label: "Emergency summary", hint: "What I chose on the Emergency page, such as allergies and contacts. I can see when they open it." },
 ];
 
 export const permissionLabel = (id: string) => PERMISSIONS.find((p) => p.id === id)?.label ?? "Health information";
