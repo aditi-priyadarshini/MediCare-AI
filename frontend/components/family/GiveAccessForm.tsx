@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Alert, Button, CheckboxField, SelectField, TextField } from "@/components/ui/primitives";
 import { api, errorMessage, fieldErrors } from "@/lib/api-client";
-import { DURATIONS, PERMISSIONS, type GrantGiven, type Grants, type Permission } from "@/lib/family";
+import { DURATIONS, NEEDS_MEDICINES, PERMISSIONS, type GrantGiven, type Grants, type Permission } from "@/lib/family";
 
 /** Nothing is ticked beforehand: what somebody may see is always the patient's own choice. */
 export function GiveAccessForm({ consent, onDone, onCancel }: { consent: Grants["consent"]; onDone: (g: GrantGiven) => void; onCancel: () => void }) {
@@ -17,8 +17,8 @@ export function GiveAccessForm({ consent, onDone, onCancel }: { consent: Grants[
   const [failure, setFailure] = useState<string | null>(null);
 
   function toggle(id: Permission, on: boolean) {
-    // Changing medicines includes seeing them, so these two move together.
-    const also: Permission[] = on && id === "manage_medications" ? ["view_medications"] : !on && id === "view_medications" ? ["manage_medications"] : [];
+    // Changing medicines or reminder times includes seeing the medicines, so these move together.
+    const also: Permission[] = on && NEEDS_MEDICINES.includes(id) ? ["view_medications"] : !on && id === "view_medications" ? NEEDS_MEDICINES : [];
     const moved = [id, ...also];
     setPicked((cur) => [...cur.filter((p) => !moved.includes(p)), ...(on ? moved : [])]);
     setAgreed(false); // the yes was for the earlier choice

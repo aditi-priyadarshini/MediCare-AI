@@ -47,7 +47,7 @@ function AccessLog({ version }: { version: number }) {
                   {new Date(r.created_at).toLocaleString()}
                 </time>
                 {r.action === "changed"
-                  ? `${r.caregiver_name} changed: ${r.medicine ?? "a medicine"}`
+                  ? `${r.caregiver_name} changed${r.resource_type === "manage_reminders" ? " the reminder times" : ""}: ${r.medicine ?? "a medicine"}`
                   : `${r.caregiver_name} ${r.action === "viewed" ? "looked at" : "was stopped from opening"}: ${permissionLabel(r.resource_type)}`}
               </li>
             ))}

@@ -13,12 +13,17 @@ from pydantic import (
     model_validator,
 )
 
-from app.medications.schemas import _clean, _squash
+from app.medications.schemas import ScheduleIn, ScheduleOut, SchedulePatch, _clean, _squash
 from app.patients.schemas import ConsentTextOut
 from app.sharing.schemas import SharedSummary
 
 Permission = Literal[
-    "view_profile", "view_medications", "manage_medications", "view_records", "view_appointments"
+    "view_profile",
+    "view_medications",
+    "manage_medications",
+    "manage_reminders",
+    "view_records",
+    "view_appointments",
 ]
 GrantStatus = Literal["waiting", "active", "expired", "ended"]
 
@@ -30,7 +35,7 @@ class GrantIn(BaseModel):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
     ]
     caregiver_email: EmailStr
-    permissions: Annotated[list[Permission], Field(min_length=1, max_length=5)]
+    permissions: Annotated[list[Permission], Field(min_length=1, max_length=6)]
     expires_in_days: Annotated[int, Field(ge=1, le=730)] | None = None  # None: until stopped
     text_hash: Annotated[str, Field(min_length=64, max_length=64)]  # the consent text shown
 
@@ -38,6 +43,8 @@ class GrantIn(BaseModel):
     def _see_before_change(self):
         if "manage_medications" in self.permissions and "view_medications" not in self.permissions:
             raise ValueError("Someone who changes medicines must also be able to see them.")
+        if "manage_reminders" in self.permissions and "view_medications" not in self.permissions:
+            raise ValueError("Someone who changes reminder times must also see the medicines.")
         return self
 
 
@@ -135,3 +142,26 @@ class FamilyMedicineOut(BaseModel):
     dose_text: str | None
     instructions: str | None
     status: Literal["active", "paused", "stopped"]
+
+
+# Reminder times. The time zone always stays the patient's, so a caregiver cannot send one.
+class FamilyScheduleIn(ScheduleIn):
+    timezone: None = None
+
+
+class FamilySchedulePatch(SchedulePatch):
+    timezone: None = None
+
+
+class MedicineReminders(BaseModel):
+    medication_id: uuid.UUID
+    display_name: str
+    strength_text: str | None
+    status: Literal["active", "paused"]
+    as_needed: bool
+    schedules: list[ScheduleOut]
+
+
+class FamilyReminders(BaseModel):
+    timezone: str
+    medicines: list[MedicineReminders]

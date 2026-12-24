@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { configureAxe } from "vitest-axe";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api-client";
-import type { GrantGiven, GrantReceived } from "@/lib/family";
+import { timesHere, type GrantGiven, type GrantReceived } from "@/lib/family";
 
 const axe = configureAxe({ rules: { region: { enabled: false } } });
 const apiMock = vi.hoisted(() => vi.fn());
@@ -155,4 +155,60 @@ it("ticks seeing medicines together with changing them", async () => {
   expect(screen.getByRole("checkbox", { name: /^Medicines/ })).toBeChecked();
   await user.click(screen.getByRole("checkbox", { name: /^Medicines/ }));
   expect(screen.getByRole("checkbox", { name: /^Change my medicines/ })).not.toBeChecked();
+});
+
+it("ticks seeing medicines together with reminder times", async () => {
+  const user = userEvent.setup();
+  render(<FamilyView />);
+  await user.click(await screen.findByRole("button", { name: "Give someone access" }));
+  await user.click(screen.getByRole("checkbox", { name: /^Reminder times/ }));
+  expect(screen.getByRole("checkbox", { name: /^Medicines/ })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: /^Change my medicines/ })).not.toBeChecked();
+  await user.click(screen.getByRole("checkbox", { name: /^Medicines/ }));
+  expect(screen.getByRole("checkbox", { name: /^Reminder times/ })).not.toBeChecked();
+});
+
+it("changes reminder times, and asks before turning one off", async () => {
+  const user = userEvent.setup();
+  received = [{ ...theirs, status: "active", patient_id: "p1", permissions: ["view_medications", "manage_reminders"] }];
+  const normal = apiMock.getMockImplementation()!;
+  const plan = { id: "s1", medication_id: "m1", timezone: "Asia/Kolkata", times: ["08:00"], days_of_week: null, every_n_days: 1, start_date: "2026-12-01", end_date: null, is_active: true };
+  const med = { medication_id: "m1", display_name: "Metformin", strength_text: "500 mg", status: "active", as_needed: false, schedules: [plan] };
+  apiMock.mockImplementation(async (path: string, opts?: { method?: string }) => {
+    if (path === "/family/patients/p1/reminders") return { timezone: "Asia/Kolkata", medicines: [med] };
+    const out = await normal(path, opts);
+    return path.endsWith("/summary") ? { ...out, permissions: received[0]!.permissions } : out;
+  });
+  const sent = vi.fn();
+  onSend = sent;
+  const { container } = render(<FamilyView />);
+  await user.click(await screen.findByRole("button", { name: "Open Meera" }));
+  expect(await screen.findByText(/change only their reminder times, and they are told/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Add a medicine" })).toBeNull();
+  expect(await screen.findByText(/on their phone change when they next open it/)).toBeInTheDocument();
+  await user.click(await screen.findByRole("button", { name: /^Change 8:00 am/ }));
+  expect(screen.getByText("Times use Meera’s time zone (Asia/Kolkata).")).toBeInTheDocument();
+  expect((await axe(container)).violations).toEqual([]);
+  const time = screen.getByLabelText("Time 1");
+  await user.clear(time);
+  await user.type(time, "09:30");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(sent).toHaveBeenLastCalledWith("/family/patients/p1/reminders/s1", {
+    method: "PATCH",
+    body: { times: ["09:30"], days_of_week: null, every_n_days: 1, start_date: "2026-12-01", end_date: null },
+  });
+  expect(await screen.findByText("Saved. Meera has been told.")).toBeInTheDocument();
+  sent.mockClear();
+  await user.click(screen.getByRole("button", { name: /^Turn off 8:00 am/ }));
+  expect(sent).not.toHaveBeenCalled();
+  expect(screen.getByRole("alertdialog")).toHaveTextContent("This does not stop the medicine.");
+  await user.click(screen.getByRole("button", { name: "Turn it off" }));
+  expect(sent).toHaveBeenCalledWith("/family/patients/p1/reminders/s1", { method: "PATCH", body: { is_active: false } });
+});
+
+it("converts the patient's times to the clock here", () => {
+  const now = new Date("2026-12-24T10:00:00Z");
+  expect(timesHere(["08:00", "02:00"], "Asia/Kolkata", now, "Asia/Kolkata")).toBeNull();
+  expect(timesHere(["08:00", "02:00"], "Asia/Kolkata", now, "Europe/London")).toEqual(["02:30", "20:30"]);
+  expect(timesHere(["23:00"], "Europe/London", now, "Asia/Kolkata")).toEqual(["04:30"]);
 });
