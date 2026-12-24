@@ -53,7 +53,7 @@ export function buttonClass({
 }) {
   return cn(
     "inline-flex items-center justify-center gap-2 rounded-control font-semibold",
-    "transition-colors duration-fast disabled:cursor-not-allowed",
+    "transition duration-fast active:scale-[0.97] disabled:cursor-not-allowed disabled:active:scale-100",
     SIZES[size],
     VARIANTS[variant],
     fullWidth && "w-full",

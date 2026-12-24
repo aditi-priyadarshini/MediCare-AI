@@ -3,11 +3,10 @@
 import { AiPanel } from "@/components/dashboard/AiPanel";
 import { AttentionCard } from "@/components/dashboard/AttentionCard";
 import { CompletionTile, HealthSection } from "@/components/dashboard/DashboardSections";
+import { DayHero } from "@/components/dashboard/DayHero";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { TodayCard } from "@/components/dashboard/TodayCard";
 import { UpcomingCard } from "@/components/dashboard/UpcomingCard";
-import { HomeSwitcher } from "@/components/family/ProfileSwitcher";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { api } from "@/lib/api-client";
 import { doseCounts, firstName, todaysDoses } from "@/lib/dashboard";
 import { useExperience } from "@/lib/experience";
@@ -33,7 +32,8 @@ export default function DashboardPage() {
     return api<Page<Dose>>(`/doses?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&limit=100`);
   }, []);
 
-  const counts = doses.data ? doseCounts(todaysDoses(doses.data.items, profile.timezone, new Date())) : null;
+  const today = doses.data ? todaysDoses(doses.data.items, profile.timezone, new Date()) : [];
+  const counts = doses.data ? doseCounts(today) : null;
   const context =
     counts && counts.waiting > 0
       ? counts.overdue > 0
@@ -43,9 +43,7 @@ export default function DashboardPage() {
 
   return (
     <div className="dash-root mx-auto min-w-0 max-w-[1200px] space-y-6">
-      <HomeSwitcher />
-      <PageHeader
-        className="mb-0 lg:mb-0" title={t("dash.hello", { name: firstName(profile.display_name) })} description={context} />
+      <DayHero name={firstName(profile.display_name)} context={context} today={today} timeZone={profile.timezone} />
 
       <div className="grid gap-4 lg:grid-cols-12">
         <div className={easy ? "lg:col-span-7" : "lg:col-span-8"}>

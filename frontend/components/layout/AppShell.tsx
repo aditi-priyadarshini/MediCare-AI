@@ -6,6 +6,7 @@ import { OfflineBanner } from "@/components/layout/Connection";
 import { MobileNavigation } from "@/components/layout/MobileNavigation";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
+import { MotionRoot } from "@/components/motion/MotionRoot";
 import { useAuth } from "@/lib/auth-context";
 import { Tr, useT } from "@/lib/i18n";
 import { useOptionalProfile } from "@/lib/profile-context";
@@ -24,6 +25,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isAdmin = user?.role === "admin";
 
   return (
+    <MotionRoot>
     <div className="min-h-screen lg:flex">
       <a
         href="#main"
@@ -57,5 +59,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <MobileNavigation isAdmin={isAdmin} />
     </div>
+    </MotionRoot>
   );
 }

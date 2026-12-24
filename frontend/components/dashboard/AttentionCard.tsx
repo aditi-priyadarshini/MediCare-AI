@@ -1,6 +1,8 @@
 "use client";
 
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { BellRing, Info } from "lucide-react";
+import { useEffect } from "react";
 import { DashboardWidget } from "@/components/dashboard/DashboardWidget";
 import { Alert, Button } from "@/components/ui/primitives";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
@@ -9,6 +11,7 @@ import { useAsync } from "@/lib/hooks";
 import { useT, type MessageKey } from "@/lib/i18n";
 import { alertText } from "@/lib/medications";
 import { useNotifications } from "@/lib/notifications";
+import { useOptionalProfile } from "@/lib/profile-context";
 import type { AlertKind, MedAlert } from "@/lib/types";
 
 const KIND: Record<AlertKind, { key: MessageKey; tone: StatusTone }> = {
@@ -21,6 +24,10 @@ const KIND: Record<AlertKind, { key: MessageKey; tone: StatusTone }> = {
 /** Supply alerts (GET /medications/alerts) and unread reminders. Each source can fail on its own. */
 export function AttentionCard() {
   const { t } = useT();
+  // The library follows the device's reduced-motion setting by itself, and this app's own one here.
+  const [list, animate] = useAutoAnimate<HTMLUListElement>();
+  const calm = Boolean(useOptionalProfile()?.profile.accessibility_preferences?.reduce_motion);
+  useEffect(() => animate(!calm), [animate, calm]);
   const alerts = useAsync(() => api<MedAlert[]>("/medications/alerts"), []);
   const notes = useNotifications();
   const unread = notes.items.filter((n) => n.read_at === null).slice(0, 5);
@@ -63,7 +70,7 @@ export function AttentionCard() {
           <Info className="h-4 w-4 shrink-0" aria-hidden /> {t("dash.attn.empty")}
         </p>
       ) : (
-        <ul className="space-y-2">
+        <ul ref={list} className="space-y-2">
           {(alerts.data ?? []).map((a) => {
             const k = KIND[a.kind];
             return (

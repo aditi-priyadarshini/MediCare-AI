@@ -7,10 +7,10 @@ import type { Config } from "tailwindcss";
  * a plain var(), and silently drops the class, so the modifier goes through color-mix(). Colours
  * without a modifier stay plain var() and work in every browser.
  */
-type ColorArgs = { opacityValue?: string };
+type ColorArgs = { opacityValue?: string | number }; // gradients pass the number 0
 const token = (name: string) =>
   (({ opacityValue }: ColorArgs) =>
-    opacityValue === undefined || opacityValue.startsWith("var(")
+    opacityValue === undefined || String(opacityValue).startsWith("var(")
       ? `var(${name})`
       : `color-mix(in srgb, var(${name}) ${Number(opacityValue) * 100}%, transparent)`) as unknown as string;
 

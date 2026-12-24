@@ -283,3 +283,12 @@ These replace the Phase B values where they differ. `frontend/app/globals.css` s
 - One primary button per view. Doses that are not due yet use secondary buttons.
 - Lavender marks AI surfaces only, and only when a model is connected. Red is for emergencies and serious safety results only.
 - A horizontally scrolling box must also be `relative`. Otherwise screen-reader-only text inside it widens the page.
+
+## Motion
+
+One engine: [Motion](https://motion.dev) (`motion/react`), loaded after the first paint through `components/motion/MotionRoot`. Motion Primitives and Magic UI are built on it, so their patterns can be used without another library. AutoAnimate handles lists that lose an item, Lenis the wheel scrolling of the public page only. GSAP, anime.js and react-spring do the same job and are left out on purpose; each would be a second copy of it in the app.
+
+- Movement shows what changed: the dose count rolls, a tick lands, the tab pill slides to the tapped tab.
+- Content is never invisible while it waits for an animation or its script.
+- Reduced motion, on the device or in this app's settings, turns movement off. Test new movement with it.
+- Emergency is never animated. Nothing loops.
