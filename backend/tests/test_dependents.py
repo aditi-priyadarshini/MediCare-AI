@@ -8,7 +8,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.exc import IntegrityError
 
 from app.audit.models import AuditLog
-from app.family.models import CaregiverGrant, DependentProfile
+from app.family.models import PERMISSIONS, CaregiverAccessLog, CaregiverGrant, DependentProfile
 from app.family.router import _birthday
 from app.identity.models import User
 from app.medications.models import Notification
@@ -213,3 +213,80 @@ def test_a_grant_between_adults_is_not_touched(alice, bob, db):
     assert got["permissions"] == ["view_medications"]
     assert bob.delete(f"/family/grants/{gid}").status_code == 204
     assert db.scalar(select(CaregiverGrant.revoked_at).where(CaregiverGrant.id == uuid.UUID(gid)))
+
+
+ENTRIES = (
+    ("conditions", {"display_name": "Asthma"}, {"status": "resolved"}),
+    ("allergies", {"substance": "Peanut", "severity": "severe"}, {"status": "entered_in_error"}),
+    (
+        "emergency/contacts",
+        {"name": "Gran", "phone_e164": "+919876543210"},
+        {"is_primary": True},
+    ),
+)
+
+
+def test_a_guardian_keeps_the_health_entries_of_a_child(alice, db):
+    pid = child_of(alice)
+    url = f"/family/patients/{pid}"
+    ids = {}
+    for path, new, _ in ENTRIES:
+        resp = alice.post(f"{url}/{path}", json=new)
+        assert resp.status_code == 201, resp.text
+        ids[path] = resp.json()["id"]
+        assert [r["id"] for r in alice.get(f"{url}/{path}").json()["items"]] == [ids[path]]
+        assert alice.get(f"/{path}").json()["total"] == 0  # not among the guardian's own
+        assert alice.patch(f"/{path}/{ids[path]}", json={}).status_code == 404
+    summary = str(alice.get(f"{url}/emergency").json())
+    assert "Peanut" in summary and "Gran" in summary
+    for path, _, change in ENTRIES:
+        assert alice.patch(f"{url}/{path}/{ids[path]}", json=change).status_code == 200
+    assert alice.get(f"{url}/allergies").json()["total"] == 0
+    contact = f"{url}/emergency/contacts/{ids['emergency/contacts']}"
+    assert alice.delete(contact).status_code == 204 and alice.delete(contact).status_code == 404
+    row = db.scalar(select(AuditLog).where(AuditLog.action == "allergy.create"))
+    me = db.scalar(select(User.id).where(User.email == alice.email))
+    assert row.actor_user_id == me
+    changes = db.scalars(
+        select(CaregiverAccessLog.actor_user_id).where(CaregiverAccessLog.action == "changed")
+    ).all()
+    assert changes == [me] * 7
+
+
+def test_entries_of_one_child_are_not_reached_through_another(alice):
+    one, two = child_of(alice, name="One"), child_of(alice, name="Two")
+    for path, new, change in ENTRIES:
+        row = alice.post(f"/family/patients/{one}/{path}", json=new).json()["id"]
+        assert alice.patch(f"/family/patients/{two}/{path}/{row}", json=change).status_code == 404
+        assert alice.get(f"/family/patients/{two}/{path}").json()["total"] == 0
+
+
+def refused(actor, pid):
+    """Every way in: reading, adding, changing and removing."""
+    some = uuid.uuid4()
+    for path, new, change in ENTRIES:
+        url = f"/family/patients/{pid}/{path}"
+        yield actor.get(url)
+        yield actor.post(url, json=new)
+        yield actor.patch(f"{url}/{some}", json=change)
+    yield actor.delete(f"/family/patients/{pid}/emergency/contacts/{some}")
+
+
+def test_health_entries_are_closed_to_everybody_else(alice, bob, db):
+    pid = child_of(alice)
+    assert {r.status_code for r in refused(bob, pid)} == {404}
+    come_of_age(db, pid)
+    assert {code(r) for r in refused(alice, pid)} == {(403, "GRANT_PERMISSION_MISSING")}
+    # The caregiver of an adult, with everything that can be given.
+    grants = alice.get("/family/grants").json()
+    body = {
+        "caregiver_name": "Bob",
+        "caregiver_email": bob.email,
+        "permissions": list(PERMISSIONS),
+        "text_hash": grants["consent"]["hash"],
+    }
+    gid = alice.post("/family/grants", json=body).json()["id"]
+    adult = bob.post(f"/family/grants/{gid}/accept").json()["patient_id"]
+    assert {code(r) for r in refused(bob, adult)} == {(403, "GRANT_PERMISSION_MISSING")}
+    alice.app.state.settings.feature_dependents = False
+    assert {code(r) for r in refused(alice, pid)} == {(404, "FEATURE_DISABLED")}

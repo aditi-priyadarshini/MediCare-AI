@@ -40,17 +40,17 @@ MAX_CONTACTS = 10
 NOT_FOUND = AppError(404, "RESOURCE_NOT_FOUND", "The requested resource was not found.")
 
 
-def _owned(db: Session, model, resource_id: uuid.UUID, user):
+def _owned(db: Session, model, resource_id: uuid.UUID, owner_id: uuid.UUID):
     """Owner-scoped lookup: a valid UUID belonging to someone else is indistinguishable
     from one that does not exist (no IDOR, no existence oracle)."""
-    row = db.scalar(select(model).where(model.id == resource_id, model.patient_user_id == user.id))
+    row = db.scalar(select(model).where(model.id == resource_id, model.patient_user_id == owner_id))
     if row is None:
         raise AppError(404, "RESOURCE_NOT_FOUND", "The requested resource was not found.")
     return row
 
 
-def _page(db: Session, model, user, params, *filters, order):
-    base = select(model).where(model.patient_user_id == user.id, *filters)
+def _page(db: Session, model, owner_id: uuid.UUID, params, *filters, order):
+    base = select(model).where(model.patient_user_id == owner_id, *filters)
     total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
     items = db.scalars(base.order_by(order).limit(params.limit).offset(params.offset)).all()
     return {"items": items, "total": total, "limit": params.limit, "offset": params.offset}
@@ -123,6 +123,8 @@ def update_profile(body: ProfileIn, request: Request, user: CurrentUser, db: DbD
     return _profile_out(request, db, user)
 
 
+# `add_`, `change_` and `remove_` leave the commit to the caller. The owner is not always who
+# acts: a guardian does this for a child (family/children.py).
 # -------------------------------------------------------------------- conditions
 @router.get("/conditions", response_model=Page[ConditionOut])
 def list_conditions(
@@ -133,14 +135,15 @@ def list_conditions(
 ):
     filters = [] if include_archived else [PatientCondition.status != "entered_in_error"]
     return _page(
-        db, PatientCondition, user, params, *filters, order=PatientCondition.created_at.desc()
+        db, PatientCondition, user.id, params, *filters, order=PatientCondition.created_at.desc()
     )
 
 
-@router.post("/conditions", response_model=ConditionOut, status_code=201)
-def create_condition(body: ConditionIn, request: Request, user: CurrentUser, db: DbDep):
+def add_condition(
+    db: Session, request: Request, owner_id: uuid.UUID, actor_id: uuid.UUID, body: ConditionIn
+):
     row = PatientCondition(
-        patient_user_id=user.id, verification_status="patient_reported", **body.model_dump()
+        patient_user_id=owner_id, verification_status="patient_reported", **body.model_dump()
     )
     db.add(row)
     db.flush()
@@ -148,19 +151,29 @@ def create_condition(body: ConditionIn, request: Request, user: CurrentUser, db:
         db,
         "condition.create",
         request,
-        actor_user_id=user.id,
+        actor_user_id=actor_id,
         resource_type="condition",
         resource_id=row.id,
     )
+    return row
+
+
+@router.post("/conditions", response_model=ConditionOut, status_code=201)
+def create_condition(body: ConditionIn, request: Request, user: CurrentUser, db: DbDep):
+    row = add_condition(db, request, user.id, user.id, body)
     db.commit()
     return row
 
 
-@router.patch("/conditions/{condition_id}", response_model=ConditionOut)
-def update_condition(
-    condition_id: uuid.UUID, body: ConditionPatch, request: Request, user: CurrentUser, db: DbDep
+def change_condition(
+    db: Session,
+    request: Request,
+    owner_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    condition_id: uuid.UUID,
+    body: ConditionPatch,
 ):
-    row = _owned(db, PatientCondition, condition_id, user)
+    row = _owned(db, PatientCondition, condition_id, owner_id)
     data = body.model_dump(exclude_unset=True)
     for required in ("display_name", "status"):
         if required in data and data[required] is None:
@@ -175,10 +188,18 @@ def update_condition(
         db,
         "condition.update",
         request,
-        actor_user_id=user.id,
+        actor_user_id=actor_id,
         resource_type="condition",
         resource_id=row.id,
     )
+    return row
+
+
+@router.patch("/conditions/{condition_id}", response_model=ConditionOut)
+def update_condition(
+    condition_id: uuid.UUID, body: ConditionPatch, request: Request, user: CurrentUser, db: DbDep
+):
+    row = change_condition(db, request, user.id, user.id, condition_id, body)
     db.commit()
     return row
 
@@ -192,13 +213,16 @@ def list_allergies(
     include_archived: Annotated[bool, Query()] = False,
 ):
     filters = [] if include_archived else [PatientAllergy.status == "active"]
-    return _page(db, PatientAllergy, user, params, *filters, order=PatientAllergy.created_at.desc())
+    return _page(
+        db, PatientAllergy, user.id, params, *filters, order=PatientAllergy.created_at.desc()
+    )
 
 
-@router.post("/allergies", response_model=AllergyOut, status_code=201)
-def create_allergy(body: AllergyIn, request: Request, user: CurrentUser, db: DbDep):
+def add_allergy(
+    db: Session, request: Request, owner_id: uuid.UUID, actor_id: uuid.UUID, body: AllergyIn
+):
     row = PatientAllergy(
-        patient_user_id=user.id,
+        patient_user_id=owner_id,
         verification_status="patient_reported",
         source="patient",
         **body.model_dump(),
@@ -209,19 +233,29 @@ def create_allergy(body: AllergyIn, request: Request, user: CurrentUser, db: DbD
         db,
         "allergy.create",
         request,
-        actor_user_id=user.id,
+        actor_user_id=actor_id,
         resource_type="allergy",
         resource_id=row.id,
     )
+    return row
+
+
+@router.post("/allergies", response_model=AllergyOut, status_code=201)
+def create_allergy(body: AllergyIn, request: Request, user: CurrentUser, db: DbDep):
+    row = add_allergy(db, request, user.id, user.id, body)
     db.commit()
     return row
 
 
-@router.patch("/allergies/{allergy_id}", response_model=AllergyOut)
-def update_allergy(
-    allergy_id: uuid.UUID, body: AllergyPatch, request: Request, user: CurrentUser, db: DbDep
+def change_allergy(
+    db: Session,
+    request: Request,
+    owner_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    allergy_id: uuid.UUID,
+    body: AllergyPatch,
 ):
-    row = _owned(db, PatientAllergy, allergy_id, user)
+    row = _owned(db, PatientAllergy, allergy_id, owner_id)
     data = body.model_dump(exclude_unset=True)
     for required in ("substance", "status"):
         if required in data and data[required] is None:
@@ -234,10 +268,18 @@ def update_allergy(
         db,
         "allergy.update",
         request,
-        actor_user_id=user.id,
+        actor_user_id=actor_id,
         resource_type="allergy",
         resource_id=row.id,
     )
+    return row
+
+
+@router.patch("/allergies/{allergy_id}", response_model=AllergyOut)
+def update_allergy(
+    allergy_id: uuid.UUID, body: AllergyPatch, request: Request, user: CurrentUser, db: DbDep
+):
+    row = change_allergy(db, request, user.id, user.id, allergy_id, body)
     db.commit()
     return row
 
@@ -245,50 +287,61 @@ def update_allergy(
 # ------------------------------------------------------------- emergency contacts
 @router.get("/emergency/contacts", response_model=Page[ContactOut])
 def list_contacts(user: CurrentUser, db: DbDep, params: PageDep):
-    return _page(db, EmergencyContact, user, params, order=EmergencyContact.created_at)
+    return _page(db, EmergencyContact, user.id, params, order=EmergencyContact.created_at)
 
 
-def _make_only_primary(db: Session, user, keep_id) -> None:
+def _make_only_primary(db: Session, owner_id: uuid.UUID, keep_id) -> None:
     db.execute(
         update(EmergencyContact)
-        .where(EmergencyContact.patient_user_id == user.id, EmergencyContact.id != keep_id)
+        .where(EmergencyContact.patient_user_id == owner_id, EmergencyContact.id != keep_id)
         .values(is_primary=False)
     )
 
 
-@router.post("/emergency/contacts", response_model=ContactOut, status_code=201)
-def create_contact(body: ContactIn, request: Request, user: CurrentUser, db: DbDep):
+def add_contact(
+    db: Session, request: Request, owner_id: uuid.UUID, actor_id: uuid.UUID, body: ContactIn
+):
     count = db.scalar(
         select(func.count())
         .select_from(EmergencyContact)
-        .where(EmergencyContact.patient_user_id == user.id)
+        .where(EmergencyContact.patient_user_id == owner_id)
     )
     if (count or 0) >= MAX_CONTACTS:
         raise AppError(
             409, "LIMIT_REACHED", f"You can save up to {MAX_CONTACTS} emergency contacts."
         )
-    row = EmergencyContact(patient_user_id=user.id, **body.model_dump())
+    row = EmergencyContact(patient_user_id=owner_id, **body.model_dump())
     db.add(row)
     db.flush()
     if row.is_primary:
-        _make_only_primary(db, user, row.id)
+        _make_only_primary(db, owner_id, row.id)
     record(
         db,
         "emergency_contact.create",
         request,
-        actor_user_id=user.id,
+        actor_user_id=actor_id,
         resource_type="emergency_contact",
         resource_id=row.id,
     )
+    return row
+
+
+@router.post("/emergency/contacts", response_model=ContactOut, status_code=201)
+def create_contact(body: ContactIn, request: Request, user: CurrentUser, db: DbDep):
+    row = add_contact(db, request, user.id, user.id, body)
     db.commit()
     return row
 
 
-@router.patch("/emergency/contacts/{contact_id}", response_model=ContactOut)
-def update_contact(
-    contact_id: uuid.UUID, body: ContactPatch, request: Request, user: CurrentUser, db: DbDep
+def change_contact(
+    db: Session,
+    request: Request,
+    owner_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    contact_id: uuid.UUID,
+    body: ContactPatch,
 ):
-    row = _owned(db, EmergencyContact, contact_id, user)
+    row = _owned(db, EmergencyContact, contact_id, owner_id)
     data = body.model_dump(exclude_unset=True)
     for required in ("name", "phone_e164", "is_primary"):
         if required in data and data[required] is None:
@@ -296,31 +349,45 @@ def update_contact(
     for key, value in data.items():
         setattr(row, key, value)
     if data.get("is_primary"):
-        _make_only_primary(db, user, row.id)
+        _make_only_primary(db, owner_id, row.id)
     record(
         db,
         "emergency_contact.update",
         request,
-        actor_user_id=user.id,
+        actor_user_id=actor_id,
         resource_type="emergency_contact",
         resource_id=row.id,
     )
+    return row
+
+
+@router.patch("/emergency/contacts/{contact_id}", response_model=ContactOut)
+def update_contact(
+    contact_id: uuid.UUID, body: ContactPatch, request: Request, user: CurrentUser, db: DbDep
+):
+    row = change_contact(db, request, user.id, user.id, contact_id, body)
     db.commit()
     return row
 
 
-@router.delete("/emergency/contacts/{contact_id}", status_code=204)
-def delete_contact(contact_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
-    row = _owned(db, EmergencyContact, contact_id, user)
+def remove_contact(
+    db: Session, request: Request, owner_id: uuid.UUID, actor_id: uuid.UUID, contact_id: uuid.UUID
+):
+    row = _owned(db, EmergencyContact, contact_id, owner_id)
     record(
         db,
         "emergency_contact.delete",
         request,
-        actor_user_id=user.id,
+        actor_user_id=actor_id,
         resource_type="emergency_contact",
         resource_id=row.id,
     )
     db.delete(row)
+
+
+@router.delete("/emergency/contacts/{contact_id}", status_code=204)
+def delete_contact(contact_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
+    remove_contact(db, request, user.id, user.id, contact_id)
     db.commit()
 
 

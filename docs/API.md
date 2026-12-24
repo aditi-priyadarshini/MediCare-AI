@@ -384,7 +384,8 @@ A patient lets one named person see chosen parts of their information and, if th
 - `POST /family/dependents`: `display_name`, `date_of_birth`, `relationship` (`parent`, `grandparent`, `sibling`, `legal_guardian`, `other`), `text_hash` of `guardian_consent` from `GET /family/grants`. Children only; at most 10. The caller becomes the guardian and the child appears in `received` with `dependent: true` and `adult_on`.
 - A guardian has `view_profile`, `view_medications`, `manage_medications` and `emergency_access`. From `adult_on` (`DEPENDENT_ADULT_AGE`, 18 by default, counted in the child's time zone) only `view_profile` and `emergency_access` are left. This is checked on every request.
 - `DELETE /family/dependents/{patient_id}` closes a profile added by mistake (hidden, not erased), not after `adult_on`. `DELETE /family/grants/{id}` answers `409 DEPENDENT_NEEDS_GUARDIAN` for a child.
-- Not there yet: reminder times and doses, allergies, conditions and emergency contacts of a child, a second guardian, the notice 30 days before, and taking over the profile as an adult.
+- `/family/patients/{patient_id}/conditions`, `/allergies` and `/emergency/contacts` take and answer the same as the patient's own routes, for the guardian of a child only: `403 GRANT_PERMISSION_MISSING` for a caregiver of an adult, and from `adult_on`. Each use is logged.
+- Not there yet: reminder times and doses of a child, a second guardian, the notice 30 days before, and taking over the profile as an adult.
 
 ## 24. Recorded doses (V3, behind `FEATURE_ANALYTICS`)
 

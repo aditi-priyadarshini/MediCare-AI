@@ -20,6 +20,9 @@ import { useAsync } from "@/lib/hooks";
 import type { Allergy, Condition, EmergencyContact, Page } from "@/lib/types";
 import { isE164, isEmail, toE164 } from "@/lib/validation";
 
+/** `child`: a child this person looks after; without it the sections are about the person themselves. */
+type SectionProps = { onChange?: () => void; child?: { id: string; name: string } };
+
 function Loading() {
   return <Skeleton className="h-16 w-full" />;
 }
@@ -74,8 +77,9 @@ function RemoveDialog({
 }
 
 /* -------------------------------------------------------------- Conditions */
-export function ConditionsSection({ onChange }: { onChange?: () => void }) {
-  const list = useAsync(() => api<Page<Condition>>("/conditions"), []);
+export function ConditionsSection({ onChange, child }: SectionProps) {
+  const base = child ? `/family/patients/${child.id}` : "";
+  const list = useAsync(() => api<Page<Condition>>(`${base}/conditions`), [base]);
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState<string>();
   const s = useSubmit();
@@ -86,7 +90,7 @@ export function ConditionsSection({ onChange }: { onChange?: () => void }) {
     if (!name.trim()) return setNameError("Enter a condition name.");
     setNameError(undefined);
     void s.run(async () => {
-      await api("/conditions", { method: "POST", body: { display_name: name.trim() } });
+      await api(`${base}/conditions`, { method: "POST", body: { display_name: name.trim() } });
       setName("");
       await list.reload();
       onChange?.();
@@ -95,7 +99,7 @@ export function ConditionsSection({ onChange }: { onChange?: () => void }) {
 
   const patch = (id: string, body: Record<string, unknown>) =>
     s.run(async () => {
-      await api(`/conditions/${id}`, { method: "PATCH", body });
+      await api(`${base}/conditions/${id}`, { method: "PATCH", body });
       await list.reload();
       onChange?.();
     });
@@ -142,7 +146,7 @@ export function ConditionsSection({ onChange }: { onChange?: () => void }) {
         </ul>
       ) : (
         <EmptyState title="No conditions added">
-          Add any you want on your record. You can skip this and come back later.
+          {child ? "Add any that should be on record." : "Add any you want on your record. You can skip this and come back later."}
         </EmptyState>
       )}
       <form onSubmit={add} className="flex items-end gap-2" noValidate>
@@ -161,7 +165,7 @@ export function ConditionsSection({ onChange }: { onChange?: () => void }) {
       </form>
       <p className="text-xs text-ink-soft">
         Entries are marked “Patient reported” until confirmed by a clinician. Removing an entry hides it
-        but keeps your history.
+        but keeps {child ? "the" : "your"} history.
       </p>
     </div>
   );
@@ -175,8 +179,9 @@ const SEVERITIES = [
   { value: "severe", label: "Severe" },
 ];
 
-export function AllergiesSection({ onChange }: { onChange?: () => void }) {
-  const list = useAsync(() => api<Page<Allergy>>("/allergies"), []);
+export function AllergiesSection({ onChange, child }: SectionProps) {
+  const base = child ? `/family/patients/${child.id}` : "";
+  const list = useAsync(() => api<Page<Allergy>>(`${base}/allergies`), [base]);
   const [substance, setSubstance] = useState("");
   const [reaction, setReaction] = useState("");
   const [severity, setSeverity] = useState("");
@@ -189,7 +194,7 @@ export function AllergiesSection({ onChange }: { onChange?: () => void }) {
     if (!substance.trim()) return setSubError("Enter the substance.");
     setSubError(undefined);
     void s.run(async () => {
-      await api("/allergies", {
+      await api(`${base}/allergies`, {
         method: "POST",
         body: {
           substance: substance.trim(),
@@ -207,7 +212,7 @@ export function AllergiesSection({ onChange }: { onChange?: () => void }) {
 
   const remove = async (id: string) => {
     await s.run(async () => {
-      await api(`/allergies/${id}`, { method: "PATCH", body: { status: "entered_in_error" } });
+      await api(`${base}/allergies/${id}`, { method: "PATCH", body: { status: "entered_in_error" } });
       await list.reload();
       onChange?.();
     });
@@ -246,7 +251,7 @@ export function AllergiesSection({ onChange }: { onChange?: () => void }) {
         </ul>
       ) : (
         <EmptyState title="No allergies recorded">
-          Nothing is recorded yet. This does not mean you have no allergies.
+          Nothing is recorded yet. This does not mean {child ? `${child.name} has` : "you have"} no allergies.
         </EmptyState>
       )}
       <form onSubmit={add} className="grid gap-3 sm:grid-cols-3" noValidate>
@@ -264,8 +269,9 @@ export function AllergiesSection({ onChange }: { onChange?: () => void }) {
 }
 
 /* --------------------------------------------------------------- Contacts */
-export function ContactsSection({ onChange }: { onChange?: () => void }) {
-  const list = useAsync(() => api<Page<EmergencyContact>>("/emergency/contacts"), []);
+export function ContactsSection({ onChange, child }: SectionProps) {
+  const base = child ? `/family/patients/${child.id}` : "";
+  const list = useAsync(() => api<Page<EmergencyContact>>(`${base}/emergency/contacts`), [base]);
   const [form, setForm] = useState({ name: "", relationship: "", phone: "", email: "", primary: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const s = useSubmit();
@@ -284,7 +290,7 @@ export function ContactsSection({ onChange }: { onChange?: () => void }) {
     if (Object.keys(next).length) return;
     void s.run(async () => {
       try {
-        await api("/emergency/contacts", {
+        await api(`${base}/emergency/contacts`, {
           method: "POST",
           body: {
             name: form.name.trim(),
@@ -306,7 +312,7 @@ export function ContactsSection({ onChange }: { onChange?: () => void }) {
 
   const remove = async (id: string) => {
     await s.run(async () => {
-      await api(`/emergency/contacts/${id}`, { method: "DELETE" });
+      await api(`${base}/emergency/contacts/${id}`, { method: "DELETE" });
       await list.reload();
       onChange?.();
     });
@@ -315,8 +321,9 @@ export function ContactsSection({ onChange }: { onChange?: () => void }) {
 
   const makePrimary = (id: string) =>
     s.run(async () => {
-      await api(`/emergency/contacts/${id}`, { method: "PATCH", body: { is_primary: true } });
+      await api(`${base}/emergency/contacts/${id}`, { method: "PATCH", body: { is_primary: true } });
       await list.reload();
+      onChange?.();
     });
 
   return (
@@ -359,7 +366,7 @@ export function ContactsSection({ onChange }: { onChange?: () => void }) {
           ))}
         </ul>
       ) : (
-        <EmptyState title="No emergency contacts">Add someone we can show on your emergency summary.</EmptyState>
+        <EmptyState title="No emergency contacts">Add someone we can show on {child ? `${child.name}’s` : "your"} emergency summary.</EmptyState>
       )}
       <form onSubmit={add} className="grid gap-3 sm:grid-cols-2" noValidate>
         <TextField label="Name" value={form.name} onChange={(e) => set("name", e.target.value)} error={errors.name} maxLength={120} />

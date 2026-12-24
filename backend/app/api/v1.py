@@ -13,6 +13,7 @@ from app.discovery.visits import router as visits_router
 from app.documents.router import router as documents_router
 from app.emergency.router import router as emergency_router
 from app.exports.router import router as exports_router
+from app.family.children import router as children_router
 from app.family.router import router as family_router
 from app.feedback.router import router as feedback_router
 from app.identity.router import router as auth_router
@@ -65,6 +66,7 @@ api_v1.include_router(discovery_admin_router)
 api_v1.include_router(nutrition_router)
 api_v1.include_router(sharing_router)
 api_v1.include_router(family_router)
+api_v1.include_router(children_router)
 api_v1.include_router(emergency_router)
 api_v1.include_router(feedback_router)
 api_v1.include_router(calls_router)
