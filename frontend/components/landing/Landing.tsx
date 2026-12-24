@@ -106,9 +106,13 @@ export function Landing() {
               MediCare AI is not a medical device and does not replace a doctor or pharmacist. In an emergency, call 112.
             </p>
           </div>
-          <Link href="/emergency" className="inline-flex min-h-control items-center gap-2 text-sm font-semibold underline">
-            <Siren className="h-4 w-4" aria-hidden /> Emergency help
-          </Link>
+          <nav aria-label="More" className="flex flex-wrap items-center gap-x-5 text-sm font-semibold">
+            <Link href="/privacy" className="inline-flex min-h-control items-center underline">Privacy</Link>
+            <Link href="/terms" className="inline-flex min-h-control items-center underline">Terms</Link>
+            <Link href="/emergency" className="inline-flex min-h-control items-center gap-2 underline">
+              <Siren className="h-4 w-4" aria-hidden /> Emergency help
+            </Link>
+          </nav>
         </div>
       </footer>
     </div>

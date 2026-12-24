@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Paperclip, Plus, Search } from "lucide-react";
+import { FileText, FlaskConical, Paperclip, Pill, Plus, ScanLine, Search, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AddRecordForm } from "@/components/records/AddRecordForm";
 import { LabImport } from "@/components/records/LabImport";
@@ -8,6 +8,7 @@ import { RecordDrawer } from "@/components/records/RecordDrawer";
 import { Alert, Button, Card, EmptyState, SelectField, Skeleton, TextField, VerificationBadge } from "@/components/ui/primitives";
 import { Drawer } from "@/components/ui/Drawer";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { ItemCard } from "@/components/ui/ItemCard";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/Toast";
 import { useT } from "@/lib/i18n";
@@ -20,6 +21,7 @@ import type { HealthRecord, Page } from "@/lib/types";
 
 const FILTERS = [{ value: "", label: "All types" }, ...RECORD_TYPES];
 const LIMIT = 100;
+const TYPE_ICON: Record<string, LucideIcon> = { lab_report: FlaskConical, prescription: Pill, imaging: ScanLine };
 
 function Row({ r, onOpen }: { r: HealthRecord; onOpen: (r: HealthRecord) => void }) {
   return (
@@ -52,23 +54,17 @@ function Row({ r, onOpen }: { r: HealthRecord; onOpen: (r: HealthRecord) => void
 
 function RecordCard({ r, onOpen }: { r: HealthRecord; onOpen: (r: HealthRecord) => void }) {
   return (
-    <li className="space-y-2 p-3">
-      <p className="flex items-center gap-2 font-medium text-ink">
-        <FileText className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden />
-        <span className="break-words">{r.title}</span>
+    <ItemCard icon={TYPE_ICON[r.record_type] ?? FileText} title={r.title} openLabel={`Open details for ${r.title}`} onOpen={() => onOpen(r)}>
+      <p className="text-sm text-ink-soft">
+        {recordTypeLabel(r.record_type)} · <span className="tnum">{formatDate(r.record_date)}</span>
       </p>
-      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
-        <span>{recordTypeLabel(r.record_type)}</span>
-        <span className="tnum">{formatDate(r.record_date)}</span>
-        {r.provider_name && <span>{r.provider_name}</span>}
+      {r.provider_name && <p className="text-sm text-ink-soft">{r.provider_name}</p>}
+      {r.notes && <p className="mt-1 line-clamp-2 text-sm text-ink-soft">{r.notes}</p>}
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
         <VerificationBadge status={r.verification_status} />
         {r.has_file && <span className="inline-flex items-center gap-1"><Paperclip className="h-3.5 w-3.5" aria-hidden /> File attached</span>}
       </div>
-      {r.notes && <p className="line-clamp-2 text-sm text-ink-soft">{r.notes}</p>}
-      <Button variant="secondary" aria-label={`Open details for ${r.title}`} onClick={() => onOpen(r)}>
-        Details
-      </Button>
-    </li>
+    </ItemCard>
   );
 }
 
@@ -149,12 +145,20 @@ export function RecordsSection() {
         <h2 id="your-records" className="mb-4 text-h3 text-navy-900">
           Your records
         </h2>
-        <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <SelectField label="Type" value={type} onChange={(e) => setType(e.target.value)} options={FILTERS} />
-          <TextField label="Search loaded records" type="search" value={query} onChange={(e) => setQuery(e.target.value)} hint="Title, doctor, notes" />
-          <TextField label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} error={dateError} />
-          <TextField label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <div className="mb-3">
+          <TextField label="Search loaded records" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Title, doctor or notes" />
         </div>
+        <details className="group mb-4" open={wide || undefined}>
+          <summary className="inline-flex min-h-control cursor-pointer items-center gap-2 text-sm font-semibold text-teal-700 [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontal className="h-4 w-4" aria-hidden /> Filter by type or date
+            {(type || from || to) && <span className="rounded-full bg-mint-200 px-2 py-0.5 text-xs text-brand-900">On</span>}
+          </summary>
+          <div className="mt-2 grid gap-3 sm:grid-cols-3">
+            <SelectField label="Type" value={type} onChange={(e) => setType(e.target.value)} options={FILTERS} />
+            <TextField label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} error={dateError} />
+            <TextField label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          </div>
+        </details>
 
         {list.error && !list.data ? (
           <ErrorState title="Couldn’t load your records" onRetry={() => void list.reload()}>
@@ -193,7 +197,7 @@ export function RecordsSection() {
             </table>
           </div>
         ) : (
-          <ul className="divide-y divide-line rounded-lg border border-line">
+          <ul className="space-y-2.5">
             {shown.map((r) => <RecordCard key={r.id} r={r} onOpen={(x) => setOpenId(x.id)} />)}
           </ul>
         )}

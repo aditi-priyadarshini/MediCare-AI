@@ -4510,6 +4510,12 @@
    "path": "string"
   }
  },
+ "POST /api/v1/security/delete-account": {
+  "required": [
+   "body:password"
+  ],
+  "response": {}
+ },
  "POST /api/v1/security/mfa/disable": {
   "required": [
    "body:code",

@@ -50,9 +50,9 @@ function RowActions({ l, onEdit, onRemove }: { l: LabResult } & Actions) {
 export function LabResultCard({ l, showTest, ...actions }: { l: LabResult; showTest?: boolean } & Actions) {
   const range = formatRange(l.ref_low, l.ref_high, l.unit);
   return (
-    <li className="space-y-2 p-3">
+    <li className="space-y-2 rounded-lg bg-sunken p-4">
       {showTest && <p className="text-sm font-semibold text-navy-900">{l.test_name}</p>}
-      <p className="text-lg font-semibold text-ink tnum">{formatLabValue(l)}</p>
+      <p className="text-h2 text-ink tnum">{formatLabValue(l)}</p>
       <div className="flex flex-wrap items-center gap-2">
         <FlagBadge flag={l.flag} />
         <VerificationBadge status={l.verification_status} />

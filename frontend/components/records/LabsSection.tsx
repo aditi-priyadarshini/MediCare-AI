@@ -12,7 +12,9 @@ import { ConfirmationDialog } from "@/components/ui/Dialog";
 import { Drawer } from "@/components/ui/Drawer";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SegmentedPill, segmentedItem, segmentedRow } from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
+import { cn } from "@/lib/cn";
 import { useFeatures } from "@/lib/features";
 import { useT } from "@/lib/i18n";
 import { Alert, Button, Card, EmptyState, Skeleton } from "@/components/ui/primitives";
@@ -30,7 +32,7 @@ function ResultList({ items, showTest, onEdit, onRemove }: { items: LabResult[];
   return wide ? (
     <LabResultsTable items={items} showTest={showTest} onEdit={onEdit} onRemove={onRemove} />
   ) : (
-    <ul className="divide-y divide-line rounded-lg border border-line">
+    <ul className="space-y-2.5">
       {items.map((l) => (
         <LabResultCard key={l.id} l={l} showTest={showTest} onEdit={onEdit} onRemove={onRemove} />
       ))}
@@ -179,16 +181,17 @@ export function LabsSection() {
           <h2 id="your-labs" className="text-h3 text-navy-900">
             Your tests
           </h2>
-          <div role="group" aria-label="View" className="inline-flex rounded-lg border border-line p-0.5">
+          <div role="group" aria-label="View" className={cn("w-full sm:w-auto", segmentedRow)}>
             {([["test", "By test"], ["all", "All results"]] as const).map(([v, label]) => (
               <button
                 key={v}
                 type="button"
                 aria-pressed={view === v}
                 onClick={() => setView(v)}
-                className={`min-h-control rounded-md px-3 text-sm font-medium ${view === v ? "bg-mint-100 text-teal-700" : "text-ink-soft hover:text-ink"}`}
+                className={segmentedItem(view === v)}
               >
-                {label}
+                {view === v && <SegmentedPill group="labs" />}
+                <span className="relative">{label}</span>
               </button>
             ))}
           </div>

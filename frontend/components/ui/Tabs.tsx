@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { cn } from "@/lib/cn";
+import { SegmentedPill, segmentedItem, segmentedRow } from "./Segmented";
 
 export interface TabItem {
   id: string;
@@ -29,7 +29,7 @@ export function Tabs({ items, defaultId, label }: { items: TabItem[]; defaultId?
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line">
+      <div role="tablist" aria-label={label} className={segmentedRow}>
         {items.map((t, i) => {
           const on = t.id === active;
           return (
@@ -45,12 +45,10 @@ export function Tabs({ items, defaultId, label }: { items: TabItem[]; defaultId?
               tabIndex={on ? 0 : -1}
               onClick={() => setActive(t.id)}
               onKeyDown={(e) => onKey(e, i)}
-              className={cn(
-                "min-h-control whitespace-nowrap border-b-2 px-4 text-sm font-medium transition-colors duration-fast",
-                on ? "border-teal-700 text-teal-700" : "border-transparent text-ink-soft hover:text-ink",
-              )}
+              className={segmentedItem(on)}
             >
-              {t.label}
+              {on && <SegmentedPill group={base} />}
+              <span className="relative">{t.label}</span>
             </button>
           );
         })}

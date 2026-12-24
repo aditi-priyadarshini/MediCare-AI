@@ -3,6 +3,7 @@
 import { KeyRound, Laptop, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { DataExport } from "@/components/settings/DataExport";
+import { DeleteAccount } from "@/components/settings/DeleteAccount";
 import { ConfirmationDialog, Dialog } from "@/components/ui/Dialog";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Pagination } from "@/components/ui/Pagination";
@@ -308,6 +309,7 @@ export function SecuritySection() {
         <Devices />
         {features.data_export && <DataExport />}
         <Activity />
+        <DeleteAccount />
       </div>
     </Card>
   );

@@ -8,7 +8,7 @@ import { DoctorFinder } from "@/components/care/DoctorFinder";
 import { PharmacyFinder } from "@/components/care/PharmacyFinder";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Alert, PageLoading } from "@/components/ui/primitives";
-import { cn } from "@/lib/cn";
+import { SegmentedPill, segmentedItem, segmentedRow } from "@/components/ui/Segmented";
 
 const TABS: Array<{ id: "hospitals" | "pharmacies" | "doctors" | "appointments"; label: string; icon: LucideIcon }> = [
   { id: "pharmacies", label: "Pharmacies", icon: Pill },
@@ -24,7 +24,7 @@ function CareTabs() {
 
   return (
     <>
-      <div role="tablist" aria-label="Care" className="flex gap-2 overflow-x-auto border-b border-line">
+      <div role="tablist" aria-label="Care" className={segmentedRow}>
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -34,12 +34,12 @@ function CareTabs() {
             aria-selected={tab === id}
             aria-controls={`panel-${id}`}
             onClick={() => setTab(id)}
-            className={cn(
-              "inline-flex min-h-[48px] items-center gap-2 border-b-2 px-4 text-sm font-semibold",
-              tab === id ? "border-teal-700 text-teal-700" : "border-transparent text-ink-soft hover:text-ink",
-            )}
+            className={segmentedItem(tab === id)}
           >
-            <Icon className="h-4 w-4" aria-hidden /> {label}
+            {tab === id && <SegmentedPill group="care" />}
+            <span className="relative inline-flex items-center justify-center gap-2">
+              <Icon className="h-4 w-4" aria-hidden /> {label}
+            </span>
           </button>
         ))}
       </div>

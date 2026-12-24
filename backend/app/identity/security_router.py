@@ -4,6 +4,7 @@ Everything here is about the caller's own account. Changing a credential needs t
 password again, so an unlocked screen is not enough to take over an account.
 """
 
+import logging
 import uuid
 from datetime import datetime
 from typing import Annotated
@@ -19,10 +20,12 @@ from app.core.errors import AppError
 from app.core.pagination import Page, PageDep, paginate
 from app.core.ratelimit import enforce
 from app.core.security import hash_password, hash_token, verify_password
-from app.identity import mfa
+from app.core.storage import LocalFileStore
+from app.identity import erasure, mfa
 from app.identity import service as svc
 from app.identity.models import SessionRecord, User
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/security", tags=["security"])
 
 Password = Annotated[str, Field(min_length=1, max_length=256)]
@@ -90,6 +93,29 @@ def reauthenticate(request: Request, user: User, password: str) -> None:
     if not verify_password(user.password_hash, password):
         # 403, not 401: the session is fine, so clients must not treat this as signed out.
         raise AppError(403, "REAUTH_FAILED", "That password is not correct.")
+
+
+# ------------------------------------------------------------------------ close the account
+@router.post("/delete-account", status_code=204)
+def delete_account(
+    body: PasswordIn, request: Request, user: CurrentUser, db: DbDep, settings: SettingsDep
+):
+    """Deletes the account, everything entered in it and its files, at once and for good."""
+    reauthenticate(request, user, body.password)
+    erasure.check_can_close(db, user)
+    record(db, "security.account_deleted", request, actor_user_id=user.id)
+    keys = erasure.erase(db, user)
+    db.commit()
+    store = LocalFileStore(settings.storage_dir)
+    for key in keys:
+        try:
+            store.delete(key)
+        except OSError:
+            # Unreachable by anyone now: no record names it. The count is what an operator needs.
+            log.error("a file of a deleted account could not be removed")
+    response = Response(status_code=204)
+    svc.clear_session_cookie(response, settings)
+    return response
 
 
 # ------------------------------------------------------------------------------ sessions

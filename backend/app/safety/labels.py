@@ -15,6 +15,7 @@ import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from functools import lru_cache
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -67,7 +68,7 @@ CLASS_WORDS = {
     "tricyclic antidepressant": r"TCAs?|tricyclic antidepressants?|tricyclics",
     "benzodiazepine": r"benzodiazepines?|CNS depressants?",
     "opioid": r"opioids?|CNS depressants?",
-    "anticoagulant": r"anticoagulants?|blood thinn(?:er|ing)s?(?: drug)?",
+    "anticoagulant": r"(?<!coumarin-type )(?<!coumarin )anticoagulants?|blood thinn(?:er|ing)s?",
     "antiplatelet": r"anti-?platelet (?:agents?|drugs?)",
     "corticosteroid": r"(?:gluco)?corticosteroids?|steroid drugs?",
     "sulfonylurea": r"sulfonylureas?",
@@ -92,6 +93,9 @@ CONDITIONS = {
     "bleeding": r"active (?:pathological )?bleeding|hemorrhag\w+|bleeding disorders?",
     "myasthenia gravis": r"myasthenia gravis",
 }
+
+# Other words that mean exactly this medicine.
+ALSO = {"Warfarin": r"|coumarin(?:-type)? (?:anticoagulants?|derivatives?)"}
 
 # name in India | name on US labels (blank: the same) | class word
 _TABLE = """
@@ -276,7 +280,8 @@ class Known:
         """Pattern for this medicine by name (either one), without its class."""
         # The first word is enough to recognise "isosorbide mononitrate", not to tell it from the
         # dinitrate: both words are needed there.
-        return "|".join(re.escape(w) for w in dict.fromkeys((self.us, self.name.lower())))
+        names = "|".join(re.escape(w) for w in dict.fromkeys((self.us, self.name.lower())))
+        return names + ALSO.get(self.name, "")
 
 
 KNOWN = tuple(
@@ -327,6 +332,15 @@ _ACTION = re.compile(
 _NUMBERS = re.compile(r"\s*\(\s*\d[\d.,\s]*\)")
 _SEE = re.compile(r"\s*[\[(]\s*see\b[^\])]*[\])]", re.I)
 _TITLE = re.compile(r"^\d+ [A-Z][A-Z ]+[A-Z]\s+(?=[A-Z])")  # "7 DRUG INTERACTIONS Warfarin ..."
+# Words that say both medicines are taken, and words that show the sentence is about something else.
+_TOGETHER = re.compile(
+    r"concomitant|co-?administ|combination|receiving|taking|treated with|patients using|"
+    r"\buse (?:of|with)\b|contraindicated with",
+    re.I,
+)
+_NOT_ABOUT_BOTH = re.compile(
+    r"for whom|discontinu|for information about|hypersensitiv|allerg|anaphyla", re.I
+)
 _ONLY_SOME = re.compile(r"^\W*(?:\([^)]*\)\s*)?(?:\(|such as|that are|e\.g|including)", re.I)
 _ALLERGY = re.compile(r"hypersensitiv|allerg|anaphyla|asthma|urticaria", re.I)
 MAX_QUOTE = 420
@@ -350,18 +364,36 @@ def _plain(text: str) -> str:
     return _TITLE.sub("", re.sub(r"\s+([.,;])", r"\1", text))
 
 
+# Each label is compared with every other medicine: read its text and build each pattern once.
+@lru_cache(maxsize=1024)
+def _sentences(text: str) -> tuple[str, ...]:
+    return tuple(x.strip() for x in _SENTENCE.split(_plain(text)))
+
+
+@lru_cache(maxsize=1024)
+def _mention(pattern: str) -> re.Pattern[str]:
+    return re.compile(rf"(?<![\w-])(?:{pattern})(?![\w-])", re.I)
+
+
 def _is_table(text: str) -> bool:
     cells = len(re.findall(r"\d+%|\bNA\b", text))
     return cells >= 6
 
 
-def find_passage(label: Label, pattern: str, sections: Iterable[str] = SECTIONS) -> Passage | None:
-    """The most telling sentence that names `pattern`, looking at the strongest section first."""
-    mention = re.compile(rf"(?<![\w-])(?:{pattern})(?![\w-])", re.I)
+def find_passage(
+    label: Label,
+    pattern: str,
+    sections: Iterable[str] = SECTIONS,
+    *,
+    by_class: bool = False,
+    drug: bool = False,
+) -> Passage | None:
+    """`drug`: the pattern is a medicine (or, `by_class`, its class), not a food or a condition.
+    The most telling sentence that names `pattern`, looking at the strongest section first."""
+    mention = _mention(pattern)
     best: tuple[float, Passage] | None = None
     for rank, key in enumerate(sections):
-        for raw in _SENTENCE.split(_plain(label.sections.get(key, ""))):
-            sentence = raw.strip()
+        for sentence in _sentences(label.sections.get(key, "")):
             hit = mention.search(sentence)
             if not hit:
                 continue
@@ -370,18 +402,26 @@ def find_passage(label: Label, pattern: str, sections: Iterable[str] = SECTIONS)
                 quote = "(named in a table of measured interactions)"
                 score = 0.0
             else:
-                if key != "drug_interactions" and _ALLERGY.search(
-                    sentence[max(0, hit.start() - 70) : hit.start()]
-                ):
-                    continue  # "allergic reactions after aspirin" is about allergy, not about both
+                if key != "drug_interactions" and drug and _ALLERGY.search(near):
+                    # "Allergic reactions after aspirin" is about allergy, not about taking both.
+                    # Long lists hold both kinds: then the words next to the medicine decide.
+                    close = sentence[max(0, hit.start() - 60) : hit.end() + 60]
+                    if _ALLERGY.search(close) or not _TOGETHER.search(near):
+                        continue
                 quote = _window(sentence, *hit.span())
                 score = 2.0 if _ACTION.search(near) else 1.0
                 score += 0.5 if len(sentence) >= 45 else 0.0
-            # "statins that are ... (lovastatin or simvastatin)" does not ban every statin.
+            # "statins that are ... (lovastatin or simvastatin)" does not ban every statin, and
+            # "strong inhibitors (macrolide antibiotics)" names a class only as an example.
+            before = sentence[: hit.start()]
+            example = before.count("(") > before.count(")")
             banned = (
                 key == "contraindications"
                 and bool(re.search(r"\bcontraindicated\b", sentence, re.I))
+                and bool(_TOGETHER.search(near))
+                and not _NOT_ABOUT_BOTH.search(near)
                 and not _ONLY_SOME.match(sentence[hit.end() :])
+                and not (example and by_class)
             )
             score += 3.0 if banned else 0.0
             score -= (
@@ -395,10 +435,6 @@ def find_passage(label: Label, pattern: str, sections: Iterable[str] = SECTIONS)
     return best[1] if best else None
 
 
-def _pattern(k: Known) -> str:
-    return k.words + (f"|{CLASS_WORDS[k.drug_class]}" if k.drug_class else "")
-
-
 def statement(subject: str, passage: Passage, other: str) -> str:
     where = SECTIONS[passage.section]
     if passage.quote.startswith("("):
@@ -409,9 +445,9 @@ def statement(subject: str, passage: Passage, other: str) -> str:
 def pair_passage(label: Label, me: Known, other: Known) -> Passage | None:
     """By name first; by class only when the name is not there. Two medicines of one class are
     not compared by class: every label speaks of its own class."""
-    found = find_passage(label, other.words)
+    found = find_passage(label, other.words, drug=True)
     if other.drug_class and other.drug_class != me.drug_class:
-        by_class = find_passage(label, CLASS_WORDS[other.drug_class])
+        by_class = find_passage(label, CLASS_WORDS[other.drug_class], drug=True, by_class=True)
         if by_class and (found is None or (by_class.contraindicated and not found.contraindicated)):
             return by_class
     return found

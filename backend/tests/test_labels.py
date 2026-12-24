@@ -2,6 +2,7 @@
 
 from datetime import UTC, date, datetime
 
+import pytest
 from sqlalchemy import select
 
 from app.safety import labels as L
@@ -48,6 +49,57 @@ def test_a_ban_on_some_of_a_class_does_not_ban_all_of_it():
     me = K["Clarithromycin"]
     assert not L.pair_passage(text, me, K["Atorvastatin"]).contraindicated
     assert L.pair_passage(text, me, K["Simvastatin"]).contraindicated
+
+
+@pytest.mark.parametrize(
+    ("me", "other", "text", "quoted"),
+    [
+        (
+            "Amoxicillin",
+            "Cephalexin",
+            "Contraindicated in patients who had a hypersensitivity reaction to amoxicillin "
+            "or to other antibacterial drugs (e.g., penicillins and cephalosporins).",
+            False,
+        ),
+        (
+            "Bupropion",
+            "Diazepam",
+            "Contraindicated in patients undergoing abrupt discontinuation of benzodiazepines.",
+            True,
+        ),
+        (
+            "Ezetimibe",
+            "Atorvastatin",
+            "When used in combination with a statin, it is contraindicated in patients for whom a "
+            "statin is contraindicated.",
+            True,
+        ),
+        (
+            "Simvastatin",
+            "Azithromycin",
+            "Contraindicated: Concomitant use of strong CYP3A4 inhibitors (select azole "
+            "antifungals, macrolide antibiotics).",
+            True,
+        ),
+        (
+            "Tamoxifen",
+            "Apixaban",
+            "Contraindicated in women who require concomitant coumarin-type anticoagulant therapy.",
+            False,
+        ),
+    ],
+)
+def test_real_sentences_that_do_not_ban_taking_both(me, other, text, quoted):
+    """Each was read as a ban by an earlier version, on the real labels."""
+    found = L.pair_passage(label(contraindications=text), K[me], K[other])
+    assert (found is not None) is quoted
+    assert not (found and found.contraindicated)
+
+
+def test_a_coumarin_type_blood_thinner_is_warfarin():
+    text = "Contraindicated in women who require concomitant coumarin-type anticoagulant therapy."
+    found = L.pair_passage(label(contraindications=text), K["Tamoxifen"], K["Warfarin"])
+    assert found.contraindicated
 
 
 def test_words_are_matched_whole_and_long_text_is_cut_with_marks():

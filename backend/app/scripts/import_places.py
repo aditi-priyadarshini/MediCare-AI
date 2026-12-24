@@ -15,6 +15,7 @@ import time
 import httpx
 from sqlalchemy import exists, select
 
+import app.models  # noqa: F401  (registers every table: rules point to users)
 from app.core.config import get_settings
 from app.core.db import make_engine, make_sessionmaker
 from app.discovery import places

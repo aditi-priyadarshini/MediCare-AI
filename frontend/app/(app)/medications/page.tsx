@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { ChartNoAxesColumn, Plus, ShieldCheck, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useCallback, useState } from "react";
 import { AddMedicationFlow } from "@/components/medications/AddMedicationFlow";
@@ -8,6 +8,7 @@ import { AlertsCard, RemindersCard } from "@/components/medications/AlertsCard";
 import { DosesCard } from "@/components/medications/DosesCard";
 import { MedicationsCard } from "@/components/medications/MedicationsCard";
 import { Alert, Button, PageHeader } from "@/components/ui";
+import { TileLink } from "@/components/ui/TileLink";
 import { api } from "@/lib/api-client";
 import { useFeatures } from "@/lib/features";
 import { useAsync } from "@/lib/hooks";
@@ -55,21 +56,18 @@ export default function MedicationsPage() {
             </Link>
           </Alert>
         )}
-        <RemindersCard version={version} onChange={refresh} />
-        <AlertsCard alerts={alerts} />
         <DosesCard list={doses} meds={meds} onChange={refresh} />
-        <Link href="/medications/purchases" className="flex min-h-[44px] items-center font-semibold text-teal-700 underline">
-          See what you bought
-        </Link>
-        {analytics && (
-          <Link href="/medications/history" className="inline-flex min-h-[44px] items-center font-semibold text-teal-700 underline">
-            See what you recorded over time
-          </Link>
-        )}
+        <AlertsCard alerts={alerts} />
         {/* Reads ?open=, which needs a Suspense boundary. */}
         <Suspense>
           <MedicationsCard meds={meds} doses={doses} alerts={alerts} onChange={refresh} onAdd={() => setAdding(true)} />
         </Suspense>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <TileLink href="/safety" icon={ShieldCheck} title="Check for interactions" text="Your list, a new medicine, or a pack" />
+          <TileLink href="/medications/purchases" icon={ShoppingBag} title="What you bought" text="Purchases and prices you noted" />
+          {analytics && <TileLink href="/medications/history" icon={ChartNoAxesColumn} title="What you recorded" text="Doses taken and skipped over time" />}
+        </div>
+        <RemindersCard version={version} onChange={refresh} />
       </div>
       <AddMedicationFlow
         open={adding}

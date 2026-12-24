@@ -235,3 +235,7 @@ html[data-experience="easy"] .dash-root .text-xs {
   to { opacity: 1; transform: none; }
 }
 .word-in { display: inline-block; animation: word-in 520ms var(--ease-out) both; }
+
+/* Rows that scroll sideways under the thumb. */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
