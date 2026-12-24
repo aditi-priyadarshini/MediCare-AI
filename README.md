@@ -1,7 +1,8 @@
 # MediCare AI
 
-Patient-centred healthcare coordination platform (academic build). Specification lives in [`docs/`](docs/README.md).
-Synthetic data only. Not approved as a medical device, not clinically reviewed and not for real patient records.
+Medicines, reminders, records and safety notes in one place, for people in India: a website and an Android app from the same code. English, Hindi and Odia.
+
+Not a medical device. No clinician has reviewed the safety content; it quotes official labels and names its sources. What is left before the store release is in [`docs/LAUNCH.md`](docs/LAUNCH.md), the specification in [`docs/`](docs/README.md).
 
 **V3 transformation:** what is built, what was tested and what blocks a release is in [`docs/TRANSFORMATION_STATUS.md`](docs/TRANSFORMATION_STATUS.md).
 
@@ -40,7 +41,7 @@ Phase 3 notes:
 - Endpoints: `/medicines`, `/prescriptions`, `/medications` (+ `/schedules`, `/supplies`, `/alerts`), `/schedules/{id}`, `/supplies/{id}`, `/doses` (+ `/take`, `/skip`, `/reset`), `/notifications`.
 
 Phase 4 notes:
-- **The bundled safety data is a synthetic demonstration set** (migration 0004: 14 ingredients, 5 rules, source "MediCare AI demonstration dataset", not clinically reviewed). It exists to exercise the checks. Replace it through `/admin` before any real use.
+- **A fresh database holds a small made-up safety set** (migration 0004). `python -m app.scripts.import_labels` replaces it with passages from official US labels, and `python -m app.scripts.import_places --all` fills the care directory from OpenStreetMap. `.github/workflows/refresh-data.yml` runs both every month. No clinician has reviewed the result.
 - Checks return only `findings`, `no_matching_record` or `insufficient_data`. There is no "safe" outcome; the UI never says safe, clear or success. A medicine that cannot be mapped to ingredients, or a patient with no recorded conditions/allergies, gives `insufficient_data`.
 - A patient medicine maps to ingredients through its catalogue link or an exact, unambiguous name match. Conditions match rule terms on whole words (plurals tolerated) or on code; only `active` conditions are used.
 - Every finding carries source, version, jurisdiction and review date. Two rules for one pair that disagree on severity are both shown and flagged `conflict`.

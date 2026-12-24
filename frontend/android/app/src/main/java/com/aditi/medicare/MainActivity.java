@@ -1,4 +1,4 @@
-package org.example.medicare.web;
+package com.aditi.medicare;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

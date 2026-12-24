@@ -23,7 +23,7 @@ const KIND: Record<AlertKind, { key: MessageKey; tone: StatusTone }> = {
 
 /** Supply alerts (GET /medications/alerts) and unread reminders. Each source can fail on its own. */
 export function AttentionCard() {
-  const { t } = useT();
+  const { t, language } = useT();
   // The library follows the device's reduced-motion setting by itself, and this app's own one here.
   const [list, animate] = useAutoAnimate<HTMLUListElement>();
   const calm = Boolean(useOptionalProfile()?.profile.accessibility_preferences?.reduce_motion);
@@ -76,7 +76,7 @@ export function AttentionCard() {
             return (
               <li key={`${a.kind}-${a.supply_id ?? a.medication_id}`} className="rounded-lg bg-sunken p-3.5">
                 <StatusBadge tone={k.tone}>{t(k.key)}</StatusBadge>
-                <p className="mt-1.5 text-sm text-ink">{alertText(a)}</p>
+                <p className="mt-1.5 text-sm text-ink">{alertText(a, language)}</p>
               </li>
             );
           })}

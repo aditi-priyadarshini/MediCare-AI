@@ -14,10 +14,10 @@ def appVersionCode = (System.getenv("MOBILE_VERSION_CODE") ?: "1").toInteger()
 def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 
 android {
-    namespace = "org.example.medicare.web"
+    namespace = "com.aditi.medicare"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "org.example.medicare.web"
+        applicationId "com.aditi.medicare"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode appVersionCode
         versionName appVersionName

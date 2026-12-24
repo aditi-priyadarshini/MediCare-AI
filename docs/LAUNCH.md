@@ -25,14 +25,14 @@ Practo and DRiefcase were not compared: the searches returned nothing usable abo
 | Item | State |
 | --- | --- |
 | Delete the account in the app and on the web ([Google Play rule](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)) | Done: Settings, and `/delete-account` |
-| Privacy policy, public and linked in the app ([Google Play rule](https://support.google.com/googleplay/android-developer/answer/16679511?hl=en)) | Written from what the code does. Needs a legal check, and `NEXT_PUBLIC_CONTACT_EMAIL` at build time |
-| Health apps declaration and Data safety form in the Play Console | To do by the owner of the account |
-| Real safety data | `python -m app.scripts.import_labels` on the server, then monthly |
-| Real pharmacies and hospitals | `python -m app.scripts.import_places --all` on the server, then monthly |
+| Privacy policy, public and linked in the app ([Google Play rule](https://support.google.com/googleplay/android-developer/answer/16679511?hl=en)) | Written from what the code does, with a contact address. Needs a legal check |
+| Health apps declaration and Data safety form in the Play Console | Answers prepared in [`PLAY_STORE.md`](PLAY_STORE.md). The owner of the account submits them |
+| Real safety data | `refresh-data.yml` runs it every month, or by hand |
+| Real pharmacies and hospitals | The same workflow |
 | A domain name | To do. The app is tied to an IP address, and a change needs a new app build |
 | Backups every night, copied to another machine, and one restored as a test | To do. The scripts exist |
-| Somebody is told when the server fails | To do. `watch.sh` exists and needs an address to report to |
-| Push notifications | Built. Needs the Firebase files |
+| Somebody is told when the server fails | `uptime.yml` checks the site and its certificate every 15 minutes; GitHub emails when it fails. Not covered: reminders that stop while the site still works. `watch.sh` does that and needs an address to report to |
+| Push notifications | Built, Firebase is set up. Needs a try on a phone |
 | AI features | Built. Need a provider key |
 | Try it on real phones, including the scanner and the reminders | To do |
 | Hindi and Odia read by native speakers | To do |

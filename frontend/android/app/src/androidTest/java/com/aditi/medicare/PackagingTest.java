@@ -1,4 +1,4 @@
-package org.example.medicare.web;
+package com.aditi.medicare;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -20,7 +20,7 @@ public class PackagingTest {
 
     @Test
     public void pagesArePackedInTheApp() throws Exception {
-        assertEquals("org.example.medicare.web", app.getPackageName());
+        assertEquals("com.aditi.medicare", app.getPackageName());
         assertTrue(Arrays.asList(app.getAssets().list("public")).containsAll(Arrays.asList("index.html", "login.html", "dashboard.html")));
     }
 

@@ -1,0 +1,41 @@
+name: Refresh medicine labels and places
+
+# Once a month, and by hand. Both scripts replace old entries only after the new ones are read.
+on:
+  schedule:
+    - cron: "40 21 2 * *" # 03:10 in India on the 3rd
+  workflow_dispatch:
+    inputs:
+      what:
+        type: choice
+        options: [both, labels, places]
+        default: both
+
+permissions: {}
+concurrency: refresh-data
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Run the imports on the server
+        env:
+          OCI_HOST: ${{ secrets.OCI_HOST }}
+          OCI_USER: ${{ secrets.OCI_USER }}
+          OCI_SSH_KEY: ${{ secrets.OCI_SSH_KEY }}
+          WHAT: ${{ inputs.what || 'both' }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$OCI_SSH_KEY" > ~/.ssh/key && chmod 600 ~/.ssh/key
+          ssh-keyscan -H "$OCI_HOST" >> ~/.ssh/known_hosts
+          run() { # one after the other: the server has 1 GB of memory
+            ssh -n -i ~/.ssh/key -o IdentitiesOnly=yes -o ServerAliveInterval=30 "$OCI_USER@$OCI_HOST" \
+              "sudo docker exec \$(sudo docker ps -q --filter label=com.docker.compose.service=backend | head -1) nice python -m $1"
+          }
+          failed=""
+          if [ "$WHAT" != places ]; then run app.scripts.import_labels || failed="$failed labels"; fi
+          if [ "$WHAT" != labels ]; then run "app.scripts.import_places --all" || failed="$failed places"; fi
+          [ -z "$failed" ] || { echo "::error::Failed:$failed"; exit 1; }

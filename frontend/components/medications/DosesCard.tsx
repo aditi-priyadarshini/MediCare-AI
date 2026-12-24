@@ -8,7 +8,7 @@ import { Alert, Button, Card, EmptyState, SelectField, Skeleton } from "@/compon
 import { ReadAloudButton } from "@/components/voice/ReadAloudButton";
 import { api, errorMessage } from "@/lib/api-client";
 import type { AsyncState } from "@/lib/hooks";
-import { useT } from "@/lib/i18n";
+import { useT, type MessageKey } from "@/lib/i18n";
 import { dayKey, dayLabel, doseState, doseWhen, formatInstant, groupDosesByDay, type DoseState } from "@/lib/medications";
 import { cn } from "@/lib/cn";
 import { useProfile } from "@/lib/profile-context";
@@ -16,12 +16,12 @@ import { SPEECH_LOCALE } from "@/lib/speech";
 import type { Dose, Medication, Page } from "@/lib/types";
 
 /** Icon + words for every state; the colour only reinforces. "Overdue" is caution (amber), never red. */
-const STATE_STYLE: Record<DoseState, { label: string; tone: StatusTone; icon: LucideIcon }> = {
-  overdue: { label: "Overdue", tone: "caution", icon: AlertTriangle },
-  due: { label: "Due now", tone: "info", icon: Clock },
-  upcoming: { label: "Upcoming", tone: "neutral", icon: Circle },
-  taken: { label: "Taken", tone: "success", icon: CheckCircle2 },
-  skipped: { label: "Skipped", tone: "neutral", icon: SkipForward },
+const STATE_STYLE: Record<DoseState, { label: MessageKey; tone: StatusTone; icon: LucideIcon }> = {
+  overdue: { label: "dash.dose.overdue", tone: "caution", icon: AlertTriangle },
+  due: { label: "dash.dose.due", tone: "info", icon: Clock },
+  upcoming: { label: "dash.dose.upcoming", tone: "neutral", icon: Circle },
+  taken: { label: "dash.dose.taken", tone: "success", icon: CheckCircle2 },
+  skipped: { label: "dash.dose.skipped", tone: "neutral", icon: SkipForward },
 };
 
 /**
@@ -69,7 +69,7 @@ export function DosesCard({ list, meds, onChange }: { list: AsyncState<Page<Dose
 
   const groups = list.data ? groupDosesByDay(list.data.items, tz) : [];
   const active = (meds.data?.items ?? []).filter((m) => m.status === "active");
-  const medOptions = [{ value: "", label: "Choose a medicine" }, ...active.map((m) => ({ value: m.id, label: m.display_name }))];
+  const medOptions = [{ value: "", label: t("med.extra.choose") }, ...active.map((m) => ({ value: m.id, label: m.display_name }))];
 
   // Pending doses for today, in time order. Reading them aloud is only a reminder: the same
   // doses are on screen and only the patient’s own tap ever marks one as taken.
@@ -94,10 +94,10 @@ export function DosesCard({ list, meds, onChange }: { list: AsyncState<Page<Dose
   return (
     <Card aria-labelledby="doses-heading">
       <h2 id="doses-heading" className="mb-1 flex items-center gap-2 text-h3 text-navy-900">
-        <Clock className="h-5 w-5 text-ink-soft" aria-hidden /> Your doses
+        <Clock className="h-5 w-5 text-ink-soft" aria-hidden /> {t("med.doses.title")}
       </h2>
       <p className="mb-4 text-sm text-ink-soft">
-        A dose is only marked as taken when you tell us you took it. Reminders never do this for you.
+        {t("med.doses.note")}
       </p>
       {voiceOn && list.data && (
         <ReadAloudButton text={spoken} language={language} label={t("doses.readAloud")} className="mb-3" />
@@ -108,16 +108,16 @@ export function DosesCard({ list, meds, onChange }: { list: AsyncState<Page<Dose
         </Alert>
       )}
       {list.error && !list.data ? (
-        <ErrorState title="Couldn’t load your doses" onRetry={() => void list.reload()}>{errorMessage(list.error)}</ErrorState>
+        <ErrorState title={t("med.doses.failed")} onRetry={() => void list.reload()}>{errorMessage(list.error)}</ErrorState>
       ) : list.loading && !list.data ? (
-        <div role="status" aria-label="Loading doses" className="space-y-2"><Skeleton variant="row" /><Skeleton variant="row" /></div>
+        <div role="status" aria-label={t("med.doses.loading")} className="space-y-2"><Skeleton variant="row" /><Skeleton variant="row" /></div>
       ) : groups.length === 0 ? (
-        <EmptyState title="No doses to show">Add a medicine and a schedule, and your doses will appear here.</EmptyState>
+        <EmptyState title={t("med.doses.empty")}>{t("med.doses.empty.hint")}</EmptyState>
       ) : (
         <div className="space-y-5">
           {groups.map((g) => (
-            <section key={g.key} aria-label={dayLabel(g.key, now, tz)}>
-              <h3 className="mb-2 text-sm font-semibold text-ink-soft">{dayLabel(g.key, now, tz)}</h3>
+            <section key={g.key} aria-label={dayLabel(g.key, now, tz, language)}>
+              <h3 className="mb-2 text-sm font-semibold text-ink-soft">{dayLabel(g.key, now, tz, language)}</h3>
               <ol className="space-y-2.5">
                 {g.doses.map((d) => {
                   const state = doseState(d, now);
@@ -132,32 +132,32 @@ export function DosesCard({ list, meds, onChange }: { list: AsyncState<Page<Dose
                           {d.dose_text && <span className="ml-1.5 text-sm text-ink-soft">{d.dose_text}</span>}
                         </p>
                         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                          <StatusBadge tone={style.tone} icon={style.icon}>{style.label}</StatusBadge>
-                          {d.scheduled_at === null && <span className="text-ink-soft">Extra dose</span>}
+                          <StatusBadge tone={style.tone} icon={style.icon}>{t(style.label)}</StatusBadge>
+                          {d.scheduled_at === null && <span className="text-ink-soft">{t("med.dose.extra")}</span>}
                           {d.status === "taken" && d.taken_at && d.scheduled_at !== null && (
-                            <span className="text-ink-soft">at {formatInstant(d.taken_at, tz)}</span>
+                            <span className="text-ink-soft">{t("med.dose.at", { time: formatInstant(d.taken_at, tz) })}</span>
                           )}
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {d.status === "pending" && (
                           <>
-                            <Button variant={state === "upcoming" ? "secondary" : "primary"} loading={busy} onClick={() => void act(d.id, "take", {})} aria-label={`Taken: ${d.medication_name}`}>
-                              <Check className="h-4 w-4" aria-hidden /> Taken
+                            <Button variant={state === "upcoming" ? "secondary" : "primary"} loading={busy} onClick={() => void act(d.id, "take", {})} aria-label={`${t("dash.today.take")}: ${d.medication_name}`}>
+                              <Check className="h-4 w-4" aria-hidden /> {t("dash.today.take")}
                             </Button>
-                            <Button variant="secondary" disabled={busy} onClick={() => void act(d.id, "skip", {})} aria-label={`Skip ${d.medication_name}`}>
-                              <SkipForward className="h-4 w-4" aria-hidden /> Skip
+                            <Button variant="secondary" disabled={busy} onClick={() => void act(d.id, "skip", {})} aria-label={`${t("dash.today.skip")} ${d.medication_name}`}>
+                              <SkipForward className="h-4 w-4" aria-hidden /> {t("dash.today.skip")}
                             </Button>
                           </>
                         )}
                         {d.status === "skipped" && (
                           <Button variant="secondary" loading={busy} onClick={() => void act(d.id, "take", {})}>
-                            <Check className="h-4 w-4" aria-hidden /> I took it
+                            <Check className="h-4 w-4" aria-hidden /> {t("med.dose.tookIt")}
                           </Button>
                         )}
                         {d.scheduled_at !== null && d.status !== "pending" && (
-                          <Button variant="ghost" disabled={busy} onClick={() => void act(d.id, "reset")} aria-label={`Undo ${d.medication_name}`}>
-                            <RotateCcw className="h-4 w-4" aria-hidden /> Undo
+                          <Button variant="ghost" disabled={busy} onClick={() => void act(d.id, "reset")} aria-label={`${t("med.dose.undo")} ${d.medication_name}`}>
+                            <RotateCcw className="h-4 w-4" aria-hidden /> {t("med.dose.undo")}
                           </Button>
                         )}
                         {d.scheduled_at === null && (
@@ -172,7 +172,7 @@ export function DosesCard({ list, meds, onChange }: { list: AsyncState<Page<Dose
                                 .finally(() => setBusyId(null));
                             }}
                           >
-                            Remove
+                            {t("med.dose.remove")}
                           </Button>
                         )}
                       </div>
@@ -188,10 +188,10 @@ export function DosesCard({ list, meds, onChange }: { list: AsyncState<Page<Dose
       {active.length > 0 && (
         <div className="mt-6 flex flex-wrap items-end gap-3 border-t border-line pt-4">
           <div className="min-w-[14rem] flex-1">
-            <SelectField label="Took something that wasn’t scheduled?" value={extraMed} onChange={(e) => setExtraMed(e.target.value)} options={medOptions} />
+            <SelectField label={t("med.extra.label")} value={extraMed} onChange={(e) => setExtraMed(e.target.value)} options={medOptions} />
           </div>
           <Button variant="secondary" disabled={!extraMed} loading={busyId === "extra"} onClick={() => void logExtra()}>
-            <Plus className="h-4 w-4" aria-hidden /> Log it now
+            <Plus className="h-4 w-4" aria-hidden /> {t("med.extra.log")}
           </Button>
         </div>
       )}

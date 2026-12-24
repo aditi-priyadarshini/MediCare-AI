@@ -48,7 +48,7 @@ Plain `http` works only in debug builds. Release builds refuse it twice: in `bui
 
 ## Before the first public release
 
-- [ ] Choose the final application id and change it in `capacitor.config.ts`, `android/app/build.gradle`, the Java package and `android.yml`. It can never change afterwards.
+- [x] Application id: `com.aditi.medicare`, in `capacitor.config.ts`, `android/app/build.gradle`, `strings.xml`, the Java package and `android.yml`. It can never change after the first upload.
 - [ ] Finish the device checklist in `MOBILE_ARCHITECTURE_DECISION.md`.
 - [ ] Publish a privacy policy and complete Play Console's *Health apps* and *Data safety* forms.
 - [ ] Check the permissions in the merged manifest against what the app does.
@@ -59,7 +59,7 @@ Plain `http` works only in debug builds. Release builds refuse it twice: in `bui
 
 The phone reminds of doses by itself. Messages from the server add what it cannot know: a child's doses, refills, family news, medicines added on another device. They say only that something is waiting. Without these steps the app is built without them:
 
-1. In the [Firebase console](https://console.firebase.google.com) create a project (Analytics is not needed) and add an Android app with the package name `org.example.medicare.web`. Changing the application id later needs a new app here.
+1. In the [Firebase console](https://console.firebase.google.com) create a project (Analytics is not needed) and add an Android app with the package name `com.aditi.medicare`. Changing the application id later needs a new app here.
 2. Put the content of the downloaded `google-services.json` in the repository **variable** `GOOGLE_SERVICES_JSON`. It is part of every APK, so it is not a secret.
 3. Project settings > Service accounts > *Generate new private key*. This file **is** a secret: copy it only to the server, as `secrets/firebase.json` in the app directory, readable by user id 10001 (`sudo chown 10001 secrets/firebase.json && sudo chmod 400 secrets/firebase.json`).
 4. In the server's `.env`: `FCM_PROJECT_ID=<project id>` and `FCM_SERVICE_ACCOUNT_FILE=/run/call-secrets/firebase.json`, then restart the worker.

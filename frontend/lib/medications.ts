@@ -1,5 +1,7 @@
 import { parseNumber } from "./records";
-import type { AlertKind, Dose, MedAlert, Medication, MedicationStatus, Schedule } from "./types";
+import { translate, type MessageKey, type Vars } from "./i18n";
+import { SPEECH_LOCALE } from "./speech";
+import type { AlertKind, Dose, Language, MedAlert, Medication, MedicationStatus, Schedule } from "./types";
 
 /** Monday = 0, matching the API. */
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
@@ -57,14 +59,14 @@ export function dayKey(iso: string | Date, timeZone: string): string {
   );
 }
 
-export function dayLabel(key: string, now: Date, timeZone: string): string {
+export function dayLabel(key: string, now: Date, timeZone: string, language: Language = "en"): string {
   const today = dayKey(now, timeZone);
   const shift = (days: number) => dayKey(new Date(now.getTime() + days * 86_400_000), timeZone);
-  if (key === today) return "Today";
-  if (key === shift(1)) return "Tomorrow";
-  if (key === shift(-1)) return "Yesterday";
+  if (key === today) return translate(language, "med.day.today").text;
+  if (key === shift(1)) return translate(language, "med.day.tomorrow").text;
+  if (key === shift(-1)) return translate(language, "med.day.yesterday").text;
   const [y, m, d] = key.split("-").map(Number);
-  return new Date(Date.UTC(y!, m! - 1, d!)).toLocaleDateString("en-IN", {
+  return new Date(Date.UTC(y!, m! - 1, d!)).toLocaleDateString(SPEECH_LOCALE[language], {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -97,17 +99,20 @@ export function doseState(d: Pick<Dose, "status" | "overdue" | "scheduled_at">, 
   return d.scheduled_at && Date.parse(d.scheduled_at) > now.getTime() ? "upcoming" : "due";
 }
 
-export function alertText(a: MedAlert): string {
-  const left = a.days_left !== null ? Math.max(0, Math.round(a.days_left)) : null;
+export function alertText(a: MedAlert, language: Language = "en"): string {
+  const say = (key: MessageKey, vars?: Vars) => translate(language, key, vars).text;
+  const n = a.days_left !== null ? Math.max(0, Math.round(a.days_left)) : 0;
+  const name = a.medication_name;
+  const pack = name + (a.lot_number ? say("med.alert.lot", { lot: a.lot_number }) : "");
   switch (a.kind) {
     case "refill_soon":
-      return `${a.medication_name}: about ${left} ${left === 1 ? "day" : "days"} of supply left.`;
+      return say(n === 1 ? "med.alert.refill_soon.one" : "med.alert.refill_soon.many", { name, n });
     case "out_of_stock":
-      return `${a.medication_name}: no usable supply recorded.`;
+      return say("med.alert.out_of_stock.text", { name });
     case "expiring_soon":
-      return `${a.medication_name}${a.lot_number ? ` (lot ${a.lot_number})` : ""} expires on ${a.expiry_date}.`;
+      return say("med.alert.expiring_soon.text", { name: pack, date: a.expiry_date ?? "" });
     case "expired":
-      return `${a.medication_name}${a.lot_number ? ` (lot ${a.lot_number})` : ""} expired on ${a.expiry_date}.`;
+      return say("med.alert.expired.text", { name: pack, date: a.expiry_date ?? "" });
   }
 }
 
@@ -148,13 +153,6 @@ export function nextPendingDose(doses: Dose[], medicationId: string): Dose | nul
 
 /** Supply alerts for one medicine, straight from /medications/alerts. */
 export const alertsFor = (alerts: MedAlert[], medicationId: string): MedAlert[] => alerts.filter((a) => a.medication_id === medicationId);
-
-export const ALERT_TITLE: Record<AlertKind, string> = {
-  refill_soon: "Running low",
-  out_of_stock: "Out of stock",
-  expiring_soon: "Expiring soon",
-  expired: "Expired",
-};
 
 /* ------------------------------------------------------------------ schedule form */
 export type Repeat = "daily" | "weekdays" | "interval";

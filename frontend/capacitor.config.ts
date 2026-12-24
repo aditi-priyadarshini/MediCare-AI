@@ -2,9 +2,8 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 /** Android packaging. See docs/MOBILE_ARCHITECTURE_DECISION.md and docs/ANDROID_RELEASE.md. */
 const config: CapacitorConfig = {
-  // Different from the Expo app (org.example.medicare), so both can be installed side by side while
-  // they are compared. Choose the final id before the first Play release: it can never change.
-  appId: "org.example.medicare.web",
+  // The owner's choice. It can never change after the first upload to Google Play.
+  appId: "com.aditi.medicare",
   appName: "MediCare AI",
   webDir: "out",
   backgroundColor: "#f8f7f3",
