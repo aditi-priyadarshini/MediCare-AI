@@ -6,6 +6,7 @@ import { CompletionTile, HealthSection } from "@/components/dashboard/DashboardS
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { TodayCard } from "@/components/dashboard/TodayCard";
 import { UpcomingCard } from "@/components/dashboard/UpcomingCard";
+import { HomeSwitcher } from "@/components/family/ProfileSwitcher";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { api } from "@/lib/api-client";
 import { doseCounts, firstName, todaysDoses } from "@/lib/dashboard";
@@ -42,6 +43,7 @@ export default function DashboardPage() {
 
   return (
     <div className="dash-root mx-auto min-w-0 max-w-[1200px] space-y-6">
+      <HomeSwitcher />
       <PageHeader
         className="mb-0 lg:mb-0" title={t("dash.hello", { name: firstName(profile.display_name) })} description={context} />
 
