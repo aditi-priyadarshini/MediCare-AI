@@ -44,7 +44,7 @@ def fetch(region: str) -> list[dict]:
             headers={"User-Agent": "care-directory-import/1.0"},
             timeout=180,
         )
-        if r.status_code in (429, 504):  # busy: wait for a free slot
+        if r.status_code in (429, 502, 503, 504):  # busy: wait for a free slot
             time.sleep(30 * (attempt + 1))
             continue
         r.raise_for_status()

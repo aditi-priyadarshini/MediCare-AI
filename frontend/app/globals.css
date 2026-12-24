@@ -2,7 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+.day { /* .day: a light island on a dark page, like the phone on the landing page */
   --brand-950: #0c292f; /* admin navigation and landing footer */
   --brand-900: #123b43;
   --brand-800: #1b4d55;
@@ -87,7 +88,8 @@ html[data-contrast="high"] {
 
 /* Dark mode. lib/theme.ts sets data-theme. Only on screens: paper stays white. */
 @media screen {
-  html[data-theme="dark"] {
+  html[data-theme="dark"],
+  .night { /* .night: a dark island on a light page */
     color-scheme: dark;
     --navy-900: #f0f5f6;
     --teal-700: #62d2bd;
@@ -314,3 +316,16 @@ html[data-experience="easy"] .dash-root .text-xs {
 /* Rows that scroll sideways under the thumb. */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+.night { color: var(--text-primary); }
+.day { color-scheme: light; color: var(--text-primary); }
+
+/* Landing page: small movements inside the phone and the sky. Reduced motion stops them all. */
+@keyframes scan { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(11.5rem); } }
+.scan-line { animation: scan 3.2s ease-in-out infinite; }
+@keyframes bell { 0%, 70%, 100% { transform: none; } 76%, 88% { transform: rotate(16deg); } 82%, 94% { transform: rotate(-16deg); } }
+.bell { animation: bell 2.6s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: 0.25; } }
+.star { animation: twinkle 3.5s ease-in-out infinite; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.phone-screen[data-on] .draw { stroke-dasharray: 1; animation: draw 1.4s var(--ease-out) both; }

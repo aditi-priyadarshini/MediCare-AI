@@ -1,30 +1,42 @@
 "use client";
 
-import { BellRing, BookOpenCheck, Clock, Link2 } from "lucide-react";
+import { BookOpenCheck, Clock, Link2, Siren } from "lucide-react";
 import * as m from "motion/react-m";
 import { Reveal } from "@/components/motion/Reveal";
 import { cn } from "@/lib/cn";
 
 /** Pictures for the cards. Decorative: no values, names or claims that the text does not make. */
-function Reminders() {
+function Languages() {
   return (
-    <div className="flex w-full flex-col gap-2.5">
-      {["8:00 am", "2:00 pm", "9:00 pm"].map((time, i) => (
-        <m.div key={time} initial={{ x: 36 * (i + 1) }} whileInView={{ x: 14 * i }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 110, damping: 16, delay: 0.12 * i }} className="flex w-[85%] items-center gap-3 rounded-lg bg-white/10 px-4 py-3 text-sm text-white">
-          <BellRing className="h-4 w-4 text-teal-500" /> Medicine time <span className="ml-auto text-white/75 tnum">{time}</span>
-        </m.div>
+    <div className="flex w-full flex-wrap items-baseline justify-center gap-x-6 gap-y-1 font-semibold text-white">
+      {[["नमस्ते", "hi", "text-6xl sm:text-7xl"], ["ନମସ୍କାର", "or", "text-5xl text-teal-500 sm:text-6xl"], ["Hello", "en", "text-4xl text-white/80 sm:text-5xl"]].map(([word, lang, cls], i) => (
+        <m.span key={lang} lang={lang} className={cn("leading-snug", cls)} initial={{ y: 40 + 20 * i }} whileInView={{ y: 0 }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 90, damping: 13, delay: 0.1 * i }}>{word}</m.span>
       ))}
     </div>
   );
 }
 
-function Trend() {
+const PLACES = [[52, 40, 0], [118, 74, 1], [186, 34, 0], [206, 104, 1], [78, 112, 0]] as const;
+function Nearby() {
   return (
-    <svg viewBox="0 0 240 96" className="h-full w-full" fill="none">
-      <rect x="0" y="30" width="240" height="40" rx="6" className="fill-mint-200/60" />
-      <m.path d="M8 84 C 40 80, 52 40, 88 46 S 140 66, 168 48 S 214 40, 232 44" className="stroke-teal-700" strokeWidth="3.5" strokeLinecap="round" initial={{ pathLength: 0.35 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: "easeOut" }} />
-      {[[88, 46], [168, 48], [232, 44]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="5" className="fill-surface stroke-teal-700" strokeWidth="3" />)}
+    <svg viewBox="0 0 240 140" className="h-full w-full" fill="none">
+      <path d="M-10 60 C 60 20, 90 110, 250 70 M70 -10 C 60 60, 110 90, 96 150 M176 -10 C 150 50, 190 90, 168 150" className="stroke-line-strong/40" strokeWidth="7" strokeLinecap="round" />
+      {PLACES.map(([x, y, hospital], i) => (
+        <m.g key={x} initial={{ y: -22 }} whileInView={{ y: 0 }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 260, damping: 12, delay: 0.09 * i }}>
+          <circle cx={x} cy={y} r="13" className={hospital ? "fill-danger-700" : "fill-teal-700"} />
+          <path d={`M${x} ${y - 6}v12M${x - 6} ${y}h12`} className="stroke-surface" strokeWidth="3" strokeLinecap="round" />
+        </m.g>
+      ))}
     </svg>
+  );
+}
+
+function Comfort() {
+  return (
+    <div className="flex h-36 w-full max-w-sm overflow-hidden rounded-card shadow-2">
+      <span className="day flex flex-1 items-center justify-center bg-surface text-3xl font-semibold text-ink">Aa</span>
+      <span className="night flex flex-1 items-center justify-center bg-canvas text-6xl font-semibold text-ink">Aa</span>
+    </div>
   );
 }
 
@@ -49,10 +61,12 @@ function PrivateLink() {
 }
 
 const FEATURES = [
-  { art: <Reminders />, wide: true, dark: true, title: "A day you can follow", body: "Doses appear in the order you take them, with reminders and refill warnings. A dose is marked taken only when you say so." },
-  { art: <Trend />, wide: false, dark: false, title: "Reports that stay readable", body: "Upload a report or type the values. Results are compared with the range printed on your own report, and trends appear once there are two or more." },
-  { art: <Sources />, wide: false, dark: false, title: "Medicine checks with sources", body: "Checks run against your medicines, allergies and conditions. Each finding names its source, and when nothing is known the page says so." },
-  { art: <PrivateLink />, wide: true, dark: false, title: "Sharing you control", body: "Send a doctor or relative a private link to the sections you pick. It expires, and you can turn it off at any time." },
+  { art: <Languages />, wide: true, dark: true, title: "In your language", body: "Use it in Hindi, Odia or English. The translations are made by machine, and some pages are still in English." },
+  { art: <Sources />, wide: false, dark: false, title: "Medicine notes with sources", body: "Passages from official labels about the medicines on your list, each with its source and date. When nothing is known, the page says so." },
+  { art: <Nearby />, wide: false, dark: false, title: "Help near you", body: "Find pharmacies and hospitals around you, from OpenStreetMap. Your location is used for that search and not stored." },
+  { art: <PrivateLink />, wide: true, dark: false, title: "A link for your doctor", body: "Share only the sections you pick. The link expires, and you can turn it off at any time." },
+  { art: <Comfort />, wide: true, dark: false, title: "Easy on the eyes", body: "Dark mode, larger text, high contrast and an easy-read layout with bigger buttons." },
+  { art: <Siren className="h-24 w-24 text-white" strokeWidth={1.4} />, wide: false, dark: false, alert: true, title: "Emergency help first", body: "First steps and the number 112, without signing in. You make the call." },
 ];
 
 /** Uneven grid of features. Layout idea: bento grids on 21st.dev (@my/bento-grid, @kokonutd/bento-grid). */
@@ -62,10 +76,10 @@ export function FeatureBento() {
       {FEATURES.map((f, i) => (
         <li key={f.title} className={f.wide ? "md:col-span-3" : "md:col-span-2"}>
           <Reveal delay={(i % 2) * 0.08} className="h-full">
-            <div className={cn("flex h-full flex-col overflow-hidden rounded-xl p-6 sm:p-7", f.dark ? "bg-brand-900 text-white" : "bg-sunken")}>
+            <div className={cn("flex h-full flex-col overflow-hidden rounded-xl p-6 sm:p-7", f.alert ? "bg-danger-700 text-white" : f.dark ? "bg-brand-900 text-white" : "bg-sunken")}>
               <div aria-hidden className="flex h-44 items-center justify-center">{f.art}</div>
-              <h3 className={cn("mt-6 text-h2", !f.dark && "text-navy-900")}>{f.title}</h3>
-              <p className={cn("mt-2 max-w-[52ch] text-base", f.dark ? "text-white/85" : "text-ink-soft")}>{f.body}</p>
+              <h3 className={cn("mt-6 text-h2", !f.dark && !f.alert && "text-navy-900")}>{f.title}</h3>
+              <p className={cn("mt-2 max-w-[52ch] text-base", f.alert ? "text-white" : f.dark ? "text-white/85" : "text-ink-soft")}>{f.body}</p>
             </div>
           </Reveal>
         </li>
