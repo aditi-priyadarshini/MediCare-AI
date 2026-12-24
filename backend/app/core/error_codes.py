@@ -99,6 +99,7 @@ ERROR_CODES: dict[str, str] = {
     "SHARE_LIMIT_REACHED": "Too many active shares.",
     "GRANT_EXISTS": "This person already has access or an open request.",
     "GRANT_LIMIT_REACHED": "Too many people have access.",
+    "DEPENDENT_NEEDS_GUARDIAN": "A child's profile cannot be left without a guardian.",
     "GRANT_REVOKED": "Caregiver access was ended or ran out.",
     "GRANT_PERMISSION_MISSING": "The caregiver may not do this; details name the permission.",
     "SHARE_NOT_ACTIVE": "The share expired or was withdrawn.",

@@ -5,14 +5,23 @@ database each time, so ending access works from the next request on.
 """
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.family.models import CaregiverAccessLog, CaregiverGrant
+from app.family.models import (
+    ADULT_PERMISSIONS,
+    GUARDIAN_PERMISSIONS,
+    PERMISSIONS,
+    CaregiverAccessLog,
+    CaregiverGrant,
+    DependentProfile,
+)
 from app.identity.models import User
+from app.medications.service import profile_timezone
 
 
 def status(grant: CaregiverGrant, at: datetime | None = None) -> str:
@@ -21,6 +30,24 @@ def status(grant: CaregiverGrant, at: datetime | None = None) -> str:
     if grant.expires_at is not None and grant.expires_at <= (at or datetime.now(UTC)):
         return "expired"
     return "active" if grant.accepted_at is not None else "waiting"
+
+
+def dependent(db: Session, patient_id: uuid.UUID) -> DependentProfile | None:
+    return db.scalar(select(DependentProfile).where(DependentProfile.user_id == patient_id))
+
+
+def today_for(db: Session, patient_id: uuid.UUID) -> date:
+    return datetime.now(ZoneInfo(profile_timezone(db, patient_id))).date()
+
+
+def allowed(db: Session, grant: CaregiverGrant) -> list[str]:
+    """What this grant allows today. For a child it follows from their age, not from what was
+    stored: on the day they come of age the guardian keeps only the minimum."""
+    child = dependent(db, grant.patient_user_id)
+    if child is None:
+        return [p for p in PERMISSIONS if p in grant.permissions]
+    grown = today_for(db, grant.patient_user_id) >= child.adult_on
+    return list(ADULT_PERMISSIONS if grown else GUARDIAN_PERMISSIONS)
 
 
 def log(
@@ -65,7 +92,7 @@ def require(
         log(db, grants[0], actor.id, permission or "summary", "blocked")
         db.commit()
         raise AppError(403, "GRANT_REVOKED", "You no longer have access to this person's records.")
-    if permission is not None and permission not in grant.permissions:
+    if permission is not None and permission not in allowed(db, grant):
         log(db, grant, actor.id, permission, "blocked")
         db.commit()
         raise AppError(

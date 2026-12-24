@@ -24,6 +24,7 @@ FEATURES: tuple[str, ...] = (
     "analytics",
     "preparation",
     "visits",
+    "dependents",
 )
 
 

@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, func, text
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, String, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -61,6 +61,45 @@ class CaregiverGrant(Base):
     revoked_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT")
     )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+# What a guardian may do for a child, and what is left once the child is an adult.
+GUARDIAN_PERMISSIONS = (
+    "view_profile",
+    "view_medications",
+    "manage_medications",
+    "emergency_access",
+)
+ADULT_PERMISSIONS = ("view_profile", "emergency_access")
+
+
+class DependentProfile(Base):
+    """A patient without a login, looked after by a guardian (spec 05 §4.4.1). The guardian's
+    access is a CaregiverGrant like any other; `adult_on` cannot be changed, so that nobody can
+    put off the day it shrinks."""
+
+    __tablename__ = "dependent_profiles"
+    __table_args__ = (
+        CheckConstraint(
+            "relationship IN ('parent','grandparent','sibling','legal_guardian','other')",
+            name="relationship_valid",
+        ),
+        CheckConstraint("adult_on > date_of_birth", name="adult_after_birth"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, unique=True
+    )
+    created_by: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    relationship: Mapped[str] = mapped_column(String(16), nullable=False)  # of the guardian
+    date_of_birth: Mapped[date] = mapped_column(Date, nullable=False)
+    adult_on: Mapped[date] = mapped_column(Date, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

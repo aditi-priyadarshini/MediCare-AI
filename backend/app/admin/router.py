@@ -71,7 +71,7 @@ def list_users(
     role: Annotated[str | None, Query(pattern="^(patient|admin|doctor|caregiver)$")] = None,
     status: Annotated[str | None, Query(pattern="^(active|deactivated|unverified)$")] = None,
 ):
-    query = select(User)
+    query = select(User).where(User.email.is_not(None))  # not children without a login
     if q and q.strip():
         query = query.where(User.email.contains(q.strip(), autoescape=True))
     if role:
@@ -98,7 +98,7 @@ def list_users(
 
 def _set_active(db: DbDep, request: Request, admin: User, user_id: uuid.UUID, active: bool):
     target = db.get(User, user_id)
-    if target is None:
+    if target is None or target.email is None:
         raise _not_found()
     if not active:
         if target.id == admin.id:
@@ -315,11 +315,15 @@ def overview(admin: AdminUser, db: DbDep):
 
     return OverviewOut(
         # Synthetic (demo/seed) accounts are not users for statistics (spec 05 §15.9).
-        users=count(select(func.count()).select_from(User).where(User.is_synthetic.is_(False))),
+        users=count(
+            select(func.count())
+            .select_from(User)
+            .where(User.is_synthetic.is_(False), User.email.is_not(None))
+        ),
         inactive_users=count(
             select(func.count())
             .select_from(User)
-            .where(User.is_active.is_(False), User.is_synthetic.is_(False))
+            .where(User.is_active.is_(False), User.is_synthetic.is_(False), User.email.is_not(None))
         ),
         feedback_new=count(
             select(func.count()).select_from(Feedback).where(Feedback.status == "new")

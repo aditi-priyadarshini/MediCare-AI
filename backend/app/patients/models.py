@@ -141,7 +141,7 @@ class UserConsent(Base):
     source: Mapped[str | None] = mapped_column(String(16))
     # What exactly it covers, where a type needs that: {"companies": [...]} for outside AI.
     scope: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
-    # For consent about, or given by, somebody else (dependants, spec 05 phase 4). Not used yet.
+    # For consent about, or given by, somebody else: the child in a guardian_declaration.
     patient_profile_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("patient_profiles.id", ondelete="RESTRICT")
     )

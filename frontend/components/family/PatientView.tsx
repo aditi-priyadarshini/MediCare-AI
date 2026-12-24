@@ -22,21 +22,22 @@ export function PatientView({ patientId }: { patientId: string }) {
     );
   }
   if (!view.data) return <PageLoading label="Loading their information" />;
-  const { patient_name, appointments, summary, timezone, permissions } = view.data;
+  const { patient_name, dependent, appointments, summary, timezone, permissions } = view.data;
   const canChange = permissions.includes("manage_medications");
   const canRemind = permissions.includes("manage_reminders");
   const changes = [canChange && "medicines", canRemind && "reminder times"].filter(Boolean).join(" and ");
   return (
     <div className="space-y-5">
       <p className="rounded-lg bg-info-100 p-3 text-sm text-info-700">
-        This is <strong>{patient_name}</strong>’s information, not yours. {changes ? `You can change only their ${changes}, and they are told each time.` : "You can look but not change it."} They can see that you looked.
+        This is <strong>{patient_name}</strong>’s information, not yours. {dependent ? "What you do here is recorded." : <>{changes ? `You can change only their ${changes}, and they are told each time.` : "You can look but not change it."} They can see that you looked.</>}
       </p>
-      {permissions.includes("emergency_access") && <FamilyEmergency patientId={patientId} patientName={patient_name} />}
+      {permissions.includes("emergency_access") && <FamilyEmergency patientId={patientId} patientName={patient_name} tells={!dependent} />}
       {summary.categories.length > 0 && <SharedSummaryView summary={summary} />}
       {canChange && (
         <FamilyMedicines
           patientId={patientId}
           patientName={patient_name}
+          tells={!dependent}
           onChanged={() => {
             setVersion((v) => v + 1);
             void view.reload();

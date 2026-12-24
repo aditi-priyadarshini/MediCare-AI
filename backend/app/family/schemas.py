@@ -49,6 +49,17 @@ class GrantIn(BaseModel):
         return self
 
 
+class DependentIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+    ]
+    date_of_birth: date
+    relationship: Literal["parent", "grandparent", "sibling", "legal_guardian", "other"]
+    text_hash: Annotated[str, Field(min_length=64, max_length=64)]  # the declaration shown
+
+
 class GrantGiven(BaseModel):
     """What the patient sees. `waiting` never says whether that address has an account."""
 
@@ -63,18 +74,23 @@ class GrantGiven(BaseModel):
 
 
 class GrantReceived(BaseModel):
+    """`dependent`: a child this person looks after, until `adult_on`."""
+
     id: uuid.UUID
     patient_id: uuid.UUID | None  # only once accepted
     patient_name: str
     permissions: list[Permission]
     status: GrantStatus
     expires_at: datetime | None
+    dependent: bool = False
+    adult_on: date | None = None
 
 
 class GrantsOut(BaseModel):
     given: list[GrantGiven]
     received: list[GrantReceived]
     consent: ConsentTextOut
+    guardian_consent: ConsentTextOut | None = None  # only while dependents can be added
 
 
 class AppointmentLine(BaseModel):
@@ -86,6 +102,7 @@ class AppointmentLine(BaseModel):
 
 class CaregiverView(BaseModel):
     patient_name: str
+    dependent: bool = False
     timezone: str
     permissions: list[Permission]
     summary: SharedSummary

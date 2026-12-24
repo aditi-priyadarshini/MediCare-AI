@@ -33,6 +33,7 @@ def settings(settings):
             "feature_analytics": True,
             "feature_preparation": True,
             "feature_visits": True,
+            "feature_dependents": True,
         }
     )
 

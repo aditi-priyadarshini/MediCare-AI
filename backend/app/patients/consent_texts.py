@@ -285,7 +285,38 @@ CATALOGUE: dict[str, tuple[Version, ...]] = {
             },
         ),
     ),
+    "guardian_declaration": (
+        Version(
+            "2026-12-24",
+            {
+                "en": (
+                    "I may look after this child's health information",
+                    "I am the child's parent or guardian, or have their permission. MediCare AI "
+                    "does not check this. I can see and change what I enter here. On the day the "
+                    "child comes of age my access shrinks to the profile and the emergency "
+                    "summary, and I cannot prevent that.",
+                ),
+                "hi": (
+                    "मुझे इस बच्चे की स्वास्थ्य जानकारी सँभालने का अधिकार है",
+                    "मैं बच्चे का माता-पिता या अभिभावक हूँ, या मेरे पास उनकी अनुमति है। MediCare AI "
+                    "इसकी जाँच नहीं करता। यहाँ जो मैं दर्ज करूँ, उसे मैं देख और बदल सकता/सकती हूँ। जिस दिन "
+                    "बच्चा वयस्क होगा, मेरी पहुँच केवल प्रोफ़ाइल और आपातकालीन सारांश तक रह जाएगी, और मैं "
+                    "इसे रोक नहीं सकता/सकती।",
+                ),
+                "or": (
+                    "ଏହି ପିଲାର ସ୍ୱାସ୍ଥ୍ୟ ସୂଚନା ସମ୍ଭାଳିବାର ଅଧିକାର ମୋର ଅଛି",
+                    "ମୁଁ ପିଲାର ବାପା-ମାଆ ବା ଅଭିଭାବକ, କିମ୍ବା ମୋ ପାଖରେ ସେମାନଙ୍କ ଅନୁମତି ଅଛି। MediCare AI "
+                    "ଏହା ଯାଞ୍ଚ କରେ ନାହିଁ। ଏଠାରେ ମୁଁ ଯାହା ଲେଖିବି ତାହା ଦେଖି ଓ ବଦଳାଇ ପାରିବି। ପିଲା "
+                    "ସାବାଳକ ହେବା ଦିନ ମୋର ଅନୁମତି କେବଳ ପ୍ରୋଫାଇଲ୍ ଓ ଜରୁରୀକାଳୀନ ସାରାଂଶରେ ସୀମିତ ହେବ, "
+                    "ଏବଂ ମୁଁ ଏହାକୁ ଅଟକାଇ ପାରିବି ନାହିଁ।",
+                ),
+            },
+        ),
+    ),
 }
+
+# Asked on the Family page about one person, so not in the list of general consents.
+PER_PERSON = ("caregiver_grant", "guardian_declaration")
 
 
 def current_version(consent_type: str) -> str:

@@ -6,7 +6,7 @@ person may see; the person accepts from their own account with that verified add
 
 import logging
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -24,10 +24,17 @@ from app.discovery.models import Appointment, Doctor
 from app.emergency.router import build_emergency
 from app.emergency.schemas import EmergencySummary
 from app.family import access
-from app.family.models import PERMISSIONS, CaregiverAccessLog, CaregiverGrant
+from app.family.models import (
+    GUARDIAN_PERMISSIONS,
+    PERMISSIONS,
+    CaregiverAccessLog,
+    CaregiverGrant,
+    DependentProfile,
+)
 from app.family.schemas import (
     AppointmentLine,
     CaregiverView,
+    DependentIn,
     FamilyAccessOut,
     FamilyMedicineIn,
     FamilyMedicineOut,
@@ -65,6 +72,8 @@ logger = logging.getLogger("app.family")
 MAX_OPEN_GRANTS = 10
 MAX_APPOINTMENTS = 50
 CONSENT = "caregiver_grant"
+DECLARATION = "guardian_declaration"
+MAX_DEPENDENTS = 10
 SEES = {  # permission -> parts of the shared summary
     "view_profile": ["profile", "conditions", "allergies"],
     "view_medications": ["medications"],
@@ -99,13 +108,23 @@ def _given(g: CaregiverGrant) -> GrantGiven:
 
 
 def _received(db: Session, g: CaregiverGrant) -> GrantReceived:
+    child = access.dependent(db, g.patient_user_id)
     return GrantReceived(
         id=g.id,
         patient_id=g.patient_user_id if g.accepted_at else None,
         patient_name=_name(db, g.patient_user_id),
-        permissions=g.permissions,
+        permissions=access.allowed(db, g),
         status=access.status(g),
         expires_at=g.expires_at,
+        dependent=child is not None,
+        adult_on=child.adult_on if child else None,
+    )
+
+
+def _text(consent_type: str, language: str) -> ConsentTextOut:
+    shown = texts.current_text(consent_type, language)
+    return ConsentTextOut(
+        language=shown.language, label=shown.label, description=shown.description, hash=shown.hash
     )
 
 
@@ -122,7 +141,10 @@ def _addressed_to(user: User):
 
 @router.get("/grants", response_model=GrantsOut)
 def list_grants(
-    user: CurrentUser, db: DbDep, language: Annotated[Literal["en", "hi", "or"], Query()] = "en"
+    user: CurrentUser,
+    db: DbDep,
+    settings: SettingsDep,
+    language: Annotated[Literal["en", "hi", "or"], Query()] = "en",
 ):
     """Access this person gave (ended ones too), and access given to them that is still open."""
     given = db.scalars(
@@ -143,16 +165,11 @@ def list_grants(
         .order_by(CaregiverGrant.created_at.desc())
         .limit(50)
     ).all()
-    shown = texts.current_text(CONSENT, language)
     return GrantsOut(
         given=[_given(g) for g in given],
         received=[_received(db, g) for g in received if access.status(g) in ("waiting", "active")],
-        consent=ConsentTextOut(
-            language=shown.language,
-            label=shown.label,
-            description=shown.description,
-            hash=shown.hash,
-        ),
+        consent=_text(CONSENT, language),
+        guardian_consent=_text(DECLARATION, language) if settings.feature_dependents else None,
     )
 
 
@@ -257,6 +274,12 @@ def end_access(grant_id: uuid.UUID, request: Request, user: CurrentUser, db: DbD
         raise _not_found()
     if grant.revoked_at is not None:
         return
+    if access.dependent(db, grant.patient_user_id) is not None:
+        raise AppError(
+            409,
+            "DEPENDENT_NEEDS_GUARDIAN",
+            "This child has no login of their own. Close the profile instead.",
+        )
     grant.revoked_at, grant.revoked_by = now(), user.id
     if user.id == grant.patient_user_id:  # only the patient's own answer goes in their ledger
         scope = {"grant_id": str(grant.id), "permissions": grant.permissions}
@@ -271,7 +294,7 @@ def look(patient_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
     """Only the parts the patient ticked, as they are now. Read-only."""
     enforce(request, "family-view", str(user.id), 60, 60)
     grant = access.require(db, patient_id, user)
-    allowed = [p for p in PERMISSIONS if p in grant.permissions]
+    allowed = access.allowed(db, grant)
     parts = [part for p in allowed for part in SEES[p]]
     appointments = None
     if "view_appointments" in allowed:
@@ -297,6 +320,7 @@ def look(patient_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
     profile = db.scalar(select(PatientProfile).where(PatientProfile.user_id == patient_id))
     out = CaregiverView(
         patient_name=_name(db, patient_id),
+        dependent=access.dependent(db, patient_id) is not None,
         timezone=profile.timezone if profile else "Asia/Kolkata",
         permissions=allowed,
         summary=build_summary(db, patient_id, parts, None, None),
@@ -322,6 +346,111 @@ def emergency(patient_id: uuid.UUID, request: Request, user: CurrentUser, db: Db
     return out
 
 
+# --------------------------------------------------------------- children without a login
+def _birthday(born: date, age: int) -> date:
+    try:
+        return born.replace(year=born.year + age)
+    except ValueError:  # born on 29 February
+        return date(born.year + age, 3, 1)
+
+
+@router.post(
+    "/dependents",
+    response_model=GrantReceived,
+    status_code=201,
+    dependencies=[Depends(require_feature("dependents"))],
+)
+def add_dependent(
+    body: DependentIn, request: Request, user: CurrentUser, db: DbDep, settings: SettingsDep
+):
+    """A profile for a child, with this person as guardian. Nobody checks the declaration."""
+    enforce(request, "family-dependent", str(user.id), 10, 3600)
+    timezone = medicines.profile_timezone(db, user.id)
+    today = access.today_for(db, user.id)
+    adult_on = _birthday(body.date_of_birth, settings.dependent_adult_age)
+    if body.date_of_birth > today:
+        raise AppError(422, "VALIDATION_ERROR", "The date of birth cannot be in the future.")
+    if adult_on <= today:
+        raise AppError(
+            422,
+            "VALIDATION_ERROR",
+            "This is for children only. An adult needs an account of their own and can give you "
+            "access from there.",
+        )
+    db.scalar(select(User.id).where(User.id == user.id).with_for_update())  # one at a time
+    count = db.scalar(
+        select(func.count())
+        .select_from(CaregiverGrant)
+        .join(DependentProfile, DependentProfile.user_id == CaregiverGrant.patient_user_id)
+        .where(CaregiverGrant.caregiver_user_id == user.id, CaregiverGrant.revoked_at.is_(None))
+    )
+    if (count or 0) >= MAX_DEPENDENTS:
+        raise AppError(409, "LIMIT_REACHED", f"Up to {MAX_DEPENDENTS} children per account.")
+
+    child = User(email=None, role="patient", is_synthetic=user.is_synthetic)
+    db.add(child)
+    db.flush()
+    profile = PatientProfile(
+        user_id=child.id,
+        display_name=body.display_name,
+        date_of_birth=body.date_of_birth,
+        timezone=timezone,
+    )
+    db.add(profile)
+    db.add(
+        DependentProfile(
+            user_id=child.id,
+            created_by=user.id,
+            relationship=body.relationship,
+            date_of_birth=body.date_of_birth,
+            adult_on=adult_on,
+        )
+    )
+    grant = CaregiverGrant(
+        patient_user_id=child.id,
+        caregiver_name=_name(db, user.id),
+        caregiver_email=user.email.lower(),
+        caregiver_user_id=user.id,
+        permissions=list(GUARDIAN_PERMISSIONS),
+        granted_by=user.id,
+        accepted_at=now(),
+    )
+    db.add(grant)
+    db.flush()
+    record_consent(db, user.id, DECLARATION, True, text_hash=body.text_hash,
+                   scope={"relationship": body.relationship},
+                   patient_profile_id=profile.id)  # fmt: skip
+    record(db, "family.dependent_create", request, user.id, "user", child.id)
+    db.commit()
+    return _received(db, grant)
+
+
+@router.delete(
+    "/dependents/{patient_id}",
+    status_code=204,
+    dependencies=[Depends(require_feature("dependents"))],
+)
+def close_dependent(patient_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
+    """For one added by mistake. Hidden, not erased. Not possible once the child is an adult:
+    from then on the profile is waiting for them."""
+    if access.dependent(db, patient_id) is None:
+        raise _not_found()
+    access.require(db, patient_id, user, "manage_medications")
+    child = db.get(User, patient_id)
+    child.is_active = False
+    at = now()
+    for g in db.scalars(
+        select(CaregiverGrant).where(
+            CaregiverGrant.patient_user_id == patient_id, CaregiverGrant.revoked_at.is_(None)
+        )
+    ):
+        g.revoked_at, g.revoked_by = at, user.id
+    profile_id = db.scalar(select(PatientProfile.id).where(PatientProfile.user_id == patient_id))
+    record_consent(db, user.id, DECLARATION, False, patient_profile_id=profile_id)
+    record(db, "family.dependent_close", request, user.id, "user", patient_id)
+    db.commit()
+
+
 # ------------------------------------------------------------------ medicines of the patient
 _LABEL = {
     "display_name": "name",
@@ -336,6 +465,8 @@ def _tell_patient(
     db: Session, grant: CaregiverGrant, med: Medication, text_: str, what: str = "medicines"
 ) -> None:
     """In the app only: what changed, from what to what, so the patient can undo it."""
+    if access.dependent(db, grant.patient_user_id) is not None:
+        return  # nobody reads their list; the access log has it
     at = now()
     db.add(
         Notification(

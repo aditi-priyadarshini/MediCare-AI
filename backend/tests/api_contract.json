@@ -49,6 +49,12 @@
   ],
   "response": {}
  },
+ "DELETE /api/v1/family/dependents/{patient_id}": {
+  "required": [
+   "path:patient_id"
+  ],
+  "response": {}
+ },
  "DELETE /api/v1/family/grants/{grant_id}": {
   "required": [
    "path:grant_id"
@@ -1066,7 +1072,14 @@
    "given[].id": "string",
    "given[].permissions": "array<string>",
    "given[].status": "string",
+   "guardian_consent": "null|object",
+   "guardian_consent.description": "string",
+   "guardian_consent.hash": "string",
+   "guardian_consent.label": "string",
+   "guardian_consent.language": "string",
    "received": "array<object>",
+   "received[].adult_on": "null|string",
+   "received[].dependent": "boolean",
    "received[].expires_at": "null|string",
    "received[].id": "string",
    "received[].patient_id": "null|string",
@@ -1158,6 +1171,7 @@
    "appointments[].preferred_date": "string",
    "appointments[].preferred_window": "string",
    "appointments[].status": "string",
+   "dependent": "boolean",
    "patient_name": "string",
    "permissions": "array<string>",
    "summary": "object",
@@ -3404,6 +3418,24 @@
    "updated_at": "string"
   }
  },
+ "POST /api/v1/family/dependents": {
+  "required": [
+   "body:date_of_birth",
+   "body:display_name",
+   "body:relationship",
+   "body:text_hash"
+  ],
+  "response": {
+   "adult_on": "null|string",
+   "dependent": "boolean",
+   "expires_at": "null|string",
+   "id": "string",
+   "patient_id": "null|string",
+   "patient_name": "string",
+   "permissions": "array<string>",
+   "status": "string"
+  }
+ },
  "POST /api/v1/family/grants": {
   "required": [
    "body:caregiver_email",
@@ -3427,6 +3459,8 @@
    "path:grant_id"
   ],
   "response": {
+   "adult_on": "null|string",
+   "dependent": "boolean",
    "expires_at": "null|string",
    "id": "string",
    "patient_id": "null|string",
