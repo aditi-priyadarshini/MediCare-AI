@@ -164,7 +164,7 @@ export function ConditionsSection({ onChange, child }: SectionProps) {
         </Button>
       </form>
       <p className="text-xs text-ink-soft">
-        Entries are marked “Patient reported” until confirmed by a clinician. Removing an entry hides it
+        Removing an entry hides it
         but keeps {child ? "the" : "your"} history.
       </p>
     </div>

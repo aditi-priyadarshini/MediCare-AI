@@ -97,7 +97,7 @@ export function AdherenceView() {
             ))}
           </ul>
           <p className="text-sm text-ink-soft">
-            “Not recorded” only means nothing was marked in the app. It does not mean the dose was missed. Do not take extra to catch up; ask your doctor or pharmacist.
+            “Not recorded” means nothing was marked in the app. If you missed a dose, do not take extra to catch up: ask your doctor or pharmacist.
           </p>
         </Card>
       )}

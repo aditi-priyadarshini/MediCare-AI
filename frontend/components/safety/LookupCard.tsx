@@ -188,7 +188,6 @@ export function LookupCard() {
               ))}
             </div>
           </details>
-          <p className="text-sm text-ink-soft">{result.disclaimer}</p>
         </div>
       )}
     </Card>

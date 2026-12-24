@@ -304,7 +304,13 @@ const STATUS: Record<string, { label: string; icon: LucideIcon; cls: string }> =
   unverified: { label: "Needs review", icon: HelpCircle, cls: "bg-amber-100 text-amber-600" },
 };
 
-export function VerificationBadge({ status }: { status: string }) {
+/**
+ * Nearly everything in a person's own record is entered by them, so saying it on every row is noise:
+ * the badge appears when it is something else. `always` is for people reading someone's record (a
+ * shared summary, a responder), who need to know nobody checked it.
+ */
+export function VerificationBadge({ status, always }: { status: string; always?: boolean }) {
+  if (status === "patient_reported" && !always) return null;
   const s = STATUS[status] ?? STATUS.unverified!;
   const Icon = s.icon;
   return (
@@ -313,6 +319,12 @@ export function VerificationBadge({ status }: { status: string }) {
       {s.label}
     </span>
   );
+}
+
+/** The same for a table or list with a "Source" column, where an empty cell would look broken. */
+export function SourceCell({ status }: { status: string }) {
+  if (status === "patient_reported") return <span className="text-sm text-ink-soft">Self-entered</span>;
+  return <VerificationBadge status={status} />;
 }
 
 /* ---------------------------------------------------------- Loading states */

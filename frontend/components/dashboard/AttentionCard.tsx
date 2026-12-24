@@ -96,7 +96,6 @@ export function AttentionCard() {
           ))}
         </ul>
       )}
-      {(alerts.data?.length ?? 0) > 0 && <p className="mt-3 text-xs text-ink-soft">{t("dash.attn.note")}</p>}
     </DashboardWidget>
   );
 }

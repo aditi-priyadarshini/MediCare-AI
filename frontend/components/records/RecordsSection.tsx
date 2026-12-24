@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { AddRecordForm } from "@/components/records/AddRecordForm";
 import { LabImport } from "@/components/records/LabImport";
 import { RecordDrawer } from "@/components/records/RecordDrawer";
-import { Alert, Button, Card, EmptyState, SelectField, Skeleton, TextField, VerificationBadge } from "@/components/ui/primitives";
+import { Alert, Button, Card, EmptyState, SelectField, Skeleton, TextField, SourceCell, VerificationBadge } from "@/components/ui/primitives";
 import { Drawer } from "@/components/ui/Drawer";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { ItemCard } from "@/components/ui/ItemCard";
@@ -35,7 +35,7 @@ function Row({ r, onOpen }: { r: HealthRecord; onOpen: (r: HealthRecord) => void
       <td className="p-3 text-sm text-ink">{recordTypeLabel(r.record_type)}</td>
       <td className="p-3 text-sm text-ink tnum">{formatDate(r.record_date)}</td>
       <td className="p-3 text-sm text-ink">{r.provider_name ?? <span className="text-ink-soft">Not set</span>}</td>
-      <td className="p-3"><VerificationBadge status={r.verification_status} /></td>
+      <td className="p-3"><SourceCell status={r.verification_status} /></td>
       <td className="p-3 text-sm text-ink">
         {r.has_file ? (
           <span className="inline-flex items-center gap-1"><Paperclip className="h-3.5 w-3.5" aria-hidden /> File attached</span>

@@ -132,7 +132,6 @@ export function CheckCard() {
               ))}
             </div>
           </details>
-          <p className="text-sm text-ink-soft">{data.disclaimer}</p>
         </div>
       )}
     </Card>

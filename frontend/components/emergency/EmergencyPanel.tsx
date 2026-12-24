@@ -8,20 +8,16 @@ import { Alert, Button, Card, CheckboxField, EmptyState, PageLoading } from "@/c
 import { api, errorMessage } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth-context";
 import { osmLink } from "@/lib/care";
-import { cn } from "@/lib/cn";
 import {
   CALL_HREF,
   EMERGENCY_NUMBER,
-  FLOW,
   SETTING_ROWS,
-  STEP_LABEL,
   coordsText,
   telFor,
   type Dispatch,
   type EmergencySettings,
   type EmergencyStatus,
   type EmergencySummary,
-  type Simulation,
 } from "@/lib/emergency";
 import { useAsync } from "@/lib/hooks";
 import type { EmergencyContact, Page } from "@/lib/types";
@@ -42,8 +38,7 @@ function CallCard() {
         <Phone className="h-6 w-6" aria-hidden /> Call {EMERGENCY_NUMBER}
       </a>
       <p className="mt-3 text-sm text-ink">
-        This app cannot place the call for you, contact anyone, or send an ambulance. Tell the operator where you are and
-        what has happened. Do not wait for anything on this page.
+        This opens your phone app. Tell the operator where you are and what has happened.
       </p>
     </section>
   );
@@ -81,8 +76,7 @@ function LocationCard() {
         Where you are
       </h2>
       <p className="text-sm text-ink-soft">
-        Only when you press the button, your browser asks permission and shows your position here. It stays on this screen and
-        is not saved or sent anywhere.
+        Shown only on this screen. It is not saved or sent.
       </p>
       <Button variant="secondary" onClick={ask} loading={busy}>
         <LocateFixed className="h-4 w-4" aria-hidden /> Show my position
@@ -224,99 +218,6 @@ function SummaryCard() {
   );
 }
 
-function PracticeCard() {
-  const list = useAsync(() => api<Simulation[]>("/emergency/simulations"), []);
-  const [confirm, setConfirm] = useState(false);
-  const [understand, setUnderstand] = useState(false);
-  const [shareLocation, setShareLocation] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
-  const current = list.data?.find((s) => s.is_open) ?? list.data?.[0] ?? null;
-
-  async function run(path: string, body?: unknown) {
-    setBusy(true);
-    setFailure(null);
-    try {
-      await api(path, { method: "POST", body });
-      await list.reload();
-    } catch (e) {
-      setFailure(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Card aria-labelledby="prac-h" className="space-y-4 border-2 border-amber-600">
-      <div>
-        <p className="inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-amber-600">Simulation</p>
-        <h2 id="prac-h" className="mt-1 text-lg font-semibold text-ink">
-          Practice the ambulance flow
-        </h2>
-        <p className="text-sm text-ink">
-          <strong>No ambulance is contacted or sent.</strong> This only shows what the steps would look like. In a real emergency
-          call {EMERGENCY_NUMBER}.
-        </p>
-      </div>
-
-      {current && (
-        <div className="space-y-3 rounded-lg bg-amber-100 p-4" aria-live="polite">
-          <p className="text-sm font-bold text-amber-600">SIMULATION ONLY. {current.notice}</p>
-          <ol className="space-y-1 text-sm">
-            {FLOW.map((step) => {
-              const done = current.history.some((h) => h.status === step);
-              return (
-                <li key={step} className={cn("flex items-center gap-2", done ? "font-semibold text-ink" : "text-ink-soft")}>
-                  <span aria-hidden>{done ? "●" : "○"}</span>
-                  {STEP_LABEL[step]}
-                  {!done && <span className="sr-only"> (not reached)</span>}
-                </li>
-              );
-            })}
-          </ol>
-          {current.status === "cancelled" && <p className="text-sm font-medium">{STEP_LABEL.cancelled}.</p>}
-          {current.is_open && current.next_status && (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" loading={busy} onClick={() => void run(`/emergency/simulations/${current.id}/advance`)}>
-                Practice: move to “{STEP_LABEL[current.next_status]}”
-              </Button>
-              <Button variant="ghost" disabled={busy} onClick={() => void run(`/emergency/simulations/${current.id}/cancel`)}>
-                Cancel practice
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {!current?.is_open && (
-        <div className="space-y-3">
-          <CheckboxField checked={understand} onChange={(e) => setUnderstand(e.target.checked)} label="I understand this is a simulation and no ambulance will be sent." />
-          <CheckboxField checked={confirm} onChange={(e) => setConfirm(e.target.checked)} label="Start a practice run." />
-          <CheckboxField checked={shareLocation} onChange={(e) => setShareLocation(e.target.checked)} label="Include location in the practice run." description="Only your choice is recorded. Your position is never saved." />
-          <Button
-            variant="secondary"
-            loading={busy}
-            disabled={!confirm || !understand}
-            onClick={() =>
-              void run("/emergency/simulations", { share_location: shareLocation, confirm: true, understand_simulation: true }).then(() => {
-                setConfirm(false);
-                setUnderstand(false);
-              })
-            }
-          >
-            Start practice run
-          </Button>
-        </div>
-      )}
-      {failure && (
-        <Alert tone="danger" title="Not done">
-          {failure}
-        </Alert>
-      )}
-    </Card>
-  );
-}
-
 function DispatchCard() {
   const status = useAsync(() => api<EmergencyStatus>("/emergency/status"), []);
   const [confirm, setConfirm] = useState(false);
@@ -346,17 +247,14 @@ function DispatchCard() {
     );
   }
 
-  if (!status.data) return null;
+  // Nothing to offer until an ambulance service is connected: the call button above is the way.
+  if (!status.data?.dispatch_available) return null;
   return (
     <Card aria-labelledby="disp-h" className="space-y-3">
       <h2 id="disp-h" className="text-lg font-semibold text-ink">
         Request an ambulance through this app
       </h2>
-      {!status.data.dispatch_available ? (
-        <Alert tone="warning" title="Not available">
-          No ambulance service is connected to this app, so it cannot request one. Call {EMERGENCY_NUMBER}.
-        </Alert>
-      ) : result ? (
+      {result ? (
         <Alert tone="success" title="A provider accepted the request">
           Reference {result.provider_reference}. {result.notice}
         </Alert>
@@ -398,7 +296,6 @@ export function EmergencyPanel() {
           <ContactsCard />
           <SummaryCard />
           <DispatchCard />
-          <PracticeCard />
         </>
       )}
     </div>

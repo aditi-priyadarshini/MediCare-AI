@@ -93,12 +93,9 @@ export function DosesCard({ list, meds, onChange }: { list: AsyncState<Page<Dose
 
   return (
     <Card aria-labelledby="doses-heading">
-      <h2 id="doses-heading" className="mb-1 flex items-center gap-2 text-h3 text-navy-900">
+      <h2 id="doses-heading" className="mb-4 flex items-center gap-2 text-h3 text-navy-900">
         <Clock className="h-5 w-5 text-ink-soft" aria-hidden /> {t("med.doses.title")}
       </h2>
-      <p className="mb-4 text-sm text-ink-soft">
-        {t("med.doses.note")}
-      </p>
       {voiceOn && list.data && (
         <ReadAloudButton text={spoken} language={language} label={t("doses.readAloud")} className="mb-3" />
       )}

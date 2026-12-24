@@ -8,7 +8,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
 import { MotionRoot } from "@/components/motion/MotionRoot";
 import { useAuth } from "@/lib/auth-context";
-import { Tr, useT } from "@/lib/i18n";
+import { Tr } from "@/lib/i18n";
 import { useOptionalProfile } from "@/lib/profile-context";
 
 /**
@@ -20,7 +20,6 @@ import { useOptionalProfile } from "@/lib/profile-context";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const pathname = usePathname();
-  const { language } = useT();
   const toReview = useOptionalProfile()?.profile.consents_to_review?.length ?? 0;
   const isAdmin = user?.role === "admin";
 
@@ -43,11 +42,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <p role="status" className="print:hidden border-b border-line bg-amber-100 px-4 py-2 text-sm text-ink sm:px-6">
             <Tr k="consent.banner" />{" "}
             <Link href="/settings#privacy" className="font-medium underline"><Tr k="consent.bannerLink" /></Link>
-          </p>
-        )}
-        {language !== "en" && (
-          <p role="note" className="print:hidden border-b border-line bg-info-100 px-4 py-2 text-xs text-ink sm:px-6">
-            <Tr k="locale.notice" />
           </p>
         )}
         <main id="main" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8">

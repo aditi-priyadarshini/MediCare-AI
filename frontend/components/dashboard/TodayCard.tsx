@@ -132,7 +132,6 @@ export function TodayCard({ doses }: { doses: AsyncState<Page<Dose>> }) {
           })}
         </ol>
       )}
-      <p className="mt-3 text-xs text-ink-soft">{t("dash.today.note")}</p>
     </DashboardWidget>
   );
 }

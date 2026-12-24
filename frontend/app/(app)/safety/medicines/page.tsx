@@ -11,7 +11,7 @@ export default function Page() {
   const ai = useAiConnected();
   return (
     <div className="space-y-6">
-      <PageHeader title="My medicines" description="Reviews what you take now against each other, your health conditions, your allergies and your age. It cannot tell you that something is safe." />
+      <PageHeader title="My medicines" description="Reviews what you take now against each other, your health conditions, your allergies and your age." />
       <SafetyNotice ai={ai} />
       <CheckCard />
       {ai && <AiSafetyPanel mode="my_medicines" />}

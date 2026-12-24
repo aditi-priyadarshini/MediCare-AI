@@ -63,7 +63,7 @@ describe("safety pages say where answers come from", () => {
     replies["/assistant/status"] = { mode: "evidence_only", consent_granted: false, notices: [] };
     const { container } = show(<SafetyPage />);
     await waitFor(() => expect(apiMock).toHaveBeenCalled());
-    expect(await screen.findByText(/limited set of sourced rules/)).toBeInTheDocument();
+    expect(await screen.findByText(/does not mean safe/)).toBeInTheDocument();
     expect(screen.queryByText(/written by AI/i)).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
   });
@@ -71,7 +71,7 @@ describe("safety pages say where answers come from", () => {
     replies["/assistant/status"] = { mode: "llm", consent_granted: false, notices: [] };
     show(<SafetyPage />);
     expect(await screen.findByRole("link", { name: /Ask the AI about medicines/ })).toHaveAttribute("href", "/safety/ai");
-    expect(screen.getByText("Some answers here are written by AI")).toBeInTheDocument();
+    expect(screen.getByText(/Some answers are written by AI/)).toBeInTheDocument();
   });
   it("replaces the AI page with a way forward when there is no model", async () => {
     replies["/assistant/status"] = { mode: "evidence_only", consent_granted: false, notices: [] };

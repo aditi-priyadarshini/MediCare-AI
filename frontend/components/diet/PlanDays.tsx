@@ -82,10 +82,7 @@ export function ActivePlan({ plan, timeZone }: { plan: DietPlan; timeZone?: stri
 
   return (
     <div className="space-y-8" aria-live="polite">
-      <div className="space-y-3">
-        <Alert tone="info" title="General ideas only">
-          {plan.notice}
-        </Alert>
+      <div className="space-y-3 empty:hidden">
         {ended && (
           <Alert tone="warning" title="This plan has ended">
             It covered {total} days, from {planDayLabel(plan.created_at, 1, timeZone).long}. Make a new plan when you are ready.

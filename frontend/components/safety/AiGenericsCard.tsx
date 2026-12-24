@@ -177,9 +177,7 @@ export function AiGenericsCard() {
           {result.medicines.map((m) => (
             <MedicineBlock key={m.medication_id ?? m.name} m={m} />
           ))}
-          <p className="text-sm text-ink-soft">{result.notice}</p>
-          <p className="text-sm text-ink-soft">{result.price_notice}</p>
-          <p className="text-xs text-ink-soft">{result.ai_label}</p>
+          <p className="text-xs text-ink-soft">{result.price_notice}</p>
         </div>
       )}
     </Card>

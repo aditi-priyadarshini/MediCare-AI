@@ -118,9 +118,12 @@ export const FLAG_TONE: Record<DietFlag["severity"], "danger" | "warning" | "inf
   info: "info",
 };
 
-/** Flags to show above a plan: the general-education note is the page's own notice, not a flag. */
+/** Already said, once, by the line at the top of the Diet page. */
+const SAID_BY_PAGE = new Set(["general_education", "condition_recorded", "multiple_conditions", "medicines_recorded"]);
+
+/** Flags that need their own box: ones that stop a plan, pregnancy, and a diet set by a clinician. */
 export function visibleFlags(flags: DietFlag[]): DietFlag[] {
-  return flags.filter((f) => f.code !== "general_education");
+  return flags.filter((f) => !SAID_BY_PAGE.has(f.code));
 }
 
 export function blocked(flags: DietFlag[]): DietFlag | undefined {

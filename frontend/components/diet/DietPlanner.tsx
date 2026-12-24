@@ -120,10 +120,9 @@ export function DietPlanner() {
         }
       />
 
-      <Alert tone="warning" title="Education, not treatment">
-        These are general ideas. They are not a prescription and are not adjusted for your health. Talk to a doctor or registered
-        dietitian before changing what you eat for a health reason.
-      </Alert>
+      <p className="text-sm text-ink-soft">
+        General meal ideas. If you have a health condition or take medicines, ask your doctor or a dietitian before changing your diet.
+      </p>
 
       {prefs.error != null && !p && (
         <Alert tone="danger" title="Could not load">

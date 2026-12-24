@@ -7,7 +7,7 @@ import { AppointmentsPanel } from "@/components/care/AppointmentsPanel";
 import { DoctorFinder } from "@/components/care/DoctorFinder";
 import { PharmacyFinder } from "@/components/care/PharmacyFinder";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Alert, PageLoading } from "@/components/ui/primitives";
+import { PageLoading } from "@/components/ui/primitives";
 import { SegmentedPill, segmentedItem, segmentedRow } from "@/components/ui/Segmented";
 
 const TABS: Array<{ id: "hospitals" | "pharmacies" | "doctors" | "appointments"; label: string; icon: LucideIcon }> = [
@@ -65,10 +65,6 @@ export default function CarePage() {
       <Suspense fallback={<PageLoading label="Loading" />}>
         <CareTabs />
       </Suspense>
-      <Alert tone="info" title="Check before you travel">
-        Listings can be out of date. Every entry shows where it came from and how old it is. This is not an emergency service: in an
-        emergency, call 112.
-      </Alert>
     </div>
   );
 }

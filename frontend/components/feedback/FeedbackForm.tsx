@@ -44,10 +44,7 @@ export function FeedbackForm() {
         <h1 className="text-h1 text-navy-900">Send feedback</h1>
         <p className="mt-1 text-ink-soft">Tell the team what is broken, confusing or missing in this app.</p>
       </div>
-      <Alert tone="warning" title="Not for health problems">
-        Feedback is read by the app’s team and is not monitored for emergencies. For an emergency call 112. To
-        report a reaction to a medicine, use the Safety page. Please do not include health details here.
-      </Alert>
+      <p className="text-sm text-ink-soft">Please leave out health details. This is not monitored for emergencies: call 112.</p>
       <Card aria-labelledby="fb-form-h">
         <form onSubmit={(e) => void submit(e)} className="space-y-4">
           <h2 id="fb-form-h" className="sr-only">

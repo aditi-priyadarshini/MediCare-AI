@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FlaskConical, Plus, ScanLine, Search, Info } from "lucide-react";
+import { FlaskConical, Plus, ScanLine, Search } from "lucide-react";
 import { useState } from "react";
 import { LabForm } from "@/components/records/LabForm";
 import { LabImport } from "@/components/records/LabImport";
@@ -110,7 +110,7 @@ export function LabsSection() {
       <PageHeader
         className="mb-0 lg:mb-0"
         title={t("nav.labResults")}
-        description="Track a test over time, using the ranges printed on your own reports."
+        description="Track a test over time, using the ranges printed on your own reports. Ask your doctor what they mean for you."
         actions={<>
         {canScan.data?.available && (
           <Button variant="secondary" onClick={() => setScanning(true)}>
@@ -122,11 +122,6 @@ export function LabsSection() {
         </Button>
         </>}
       />
-      <p className="flex max-w-[75ch] gap-2 text-sm text-ink-soft">
-        <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-        Results are compared only with the range printed on your own lab report. MediCare AI does not interpret results or
-        tell you whether a value is healthy. Talk to your doctor about what yours mean.
-      </p>
       {analytics && (
         <Link href="/vitals" className="inline-flex min-h-control items-center font-semibold text-teal-700 underline">
           Weight and blood pressure

@@ -152,19 +152,12 @@ export function AddRecordForm({
     </form>
   );
 
-  const footnote = (
-    <p className="mt-3 text-xs text-ink-soft">
-      Records you add are marked “Patient reported”.
-    </p>
-  );
-
   return bare ? (
     <div className="space-y-4">
       {scanner}
       {dialog}
       <div>
         {fields}
-        {footnote}
       </div>
     </div>
   ) : (
@@ -175,7 +168,6 @@ export function AddRecordForm({
       <div className="mb-4">{scanner}</div>
       {dialog}
       {fields}
-      {footnote}
     </Card>
   );
 }

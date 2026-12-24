@@ -33,6 +33,7 @@ export default function SettingsPage() {
           options={LANGUAGES.map((l) => ({ value: l, label: t(`lang.${l}` as MessageKey) }))}
           hint={t("a11y.language.hint")}
         />
+        {language !== "en" && <p className="text-xs text-ink-soft">{t("locale.notice")}</p>}
         {failed && <p role="alert" className="text-sm font-medium text-danger-700">{t("a11y.quick.failed")}</p>}
       </Card>
 

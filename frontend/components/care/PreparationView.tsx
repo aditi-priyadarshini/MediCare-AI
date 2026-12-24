@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Alert, Button, Card, PageLoading, SelectField } from "@/components/ui/primitives";
+import { Button, Card, PageLoading, SelectField } from "@/components/ui/primitives";
 import { api } from "@/lib/api-client";
 import { useAsync } from "@/lib/hooks";
 import { IS_NATIVE } from "@/lib/platform";
@@ -159,13 +159,13 @@ export function PreparationView() {
           </Section>
           {d.missing.length > 0 && (
             <div className="print:hidden">
-              <Alert tone="info" title="Not in your records">
+              <details className="text-sm text-ink-soft"><summary className="min-h-[44px] cursor-pointer py-3 font-medium">Not in your records</summary>
                 <ul className="list-disc space-y-1 pl-5">
                   {d.missing.map((m) => (
                     <li key={m}>{m}</li>
                   ))}
                 </ul>
-              </Alert>
+              </details>
             </div>
           )}
         </Card>

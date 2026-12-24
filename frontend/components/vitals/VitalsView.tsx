@@ -56,8 +56,7 @@ export function VitalsView() {
         actions={<LinkButton href="/labs" variant="secondary">Back to lab results</LinkButton>}
       />
       <p className="max-w-[75ch] text-sm text-ink-soft">
-        MediCare AI shows your readings as you entered them and does not judge them. If a reading worries you, ask your
-        doctor. If you feel very unwell, call 112.
+        If a reading worries you, ask your doctor. If you feel very unwell, call 112.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField label="Show" value={kind} onChange={(e) => setKind(e.target.value as VitalKind)} options={KINDS} />

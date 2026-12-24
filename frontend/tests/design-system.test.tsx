@@ -46,9 +46,11 @@ describe("badges", () => {
     expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     expect(await axe(container)).toHaveNoViolations();
   });
-  it("SourceBadge reuses verification labels", () => {
-    render(<SourceBadge source="patient_reported" />);
-    expect(screen.getByText("Patient reported")).toBeInTheDocument();
+  it("SourceBadge reuses verification labels, and stays quiet about a person's own entries", () => {
+    const { container, rerender } = render(<SourceBadge source="patient_reported" />);
+    expect(container).toBeEmptyDOMElement();
+    rerender(<SourceBadge source="unverified" />);
+    expect(screen.getByText("Needs review")).toBeInTheDocument();
   });
 });
 

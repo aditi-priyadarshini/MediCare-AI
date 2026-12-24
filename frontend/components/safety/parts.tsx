@@ -189,7 +189,6 @@ export function ExplainPanel({ medicineId, foods }: { medicineId?: string; foods
               </ul>
             </details>
           )}
-          <p className="text-xs text-ink-soft">{result.disclaimer}</p>
         </div>
       )}
     </div>
