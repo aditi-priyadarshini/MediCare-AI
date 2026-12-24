@@ -17,7 +17,7 @@ from app.identity.providers import MemoryEmailProvider
 from app.medications import worker
 from app.medications.models import Notification
 from app.patients.models import PatientProfile, UserConsent
-from tests.conftest import Actor
+from tests.conftest import PASSWORD, Actor
 
 
 @pytest.fixture
@@ -414,7 +414,6 @@ def test_nobody_is_told_about_a_closed_profile(alice, settings, db):
 
 # ------------------------------------------------------------------- taking over at 18
 CHILD = "mia@example.com"
-SECRET = "a-long-enough-secret-9"
 
 
 def address(actor, pid, email=CHILD):
@@ -427,7 +426,7 @@ def start(actor, email=CHILD):
     return resp.json()
 
 
-def claim(actor, code_, email=CHILD, password=SECRET):
+def claim(actor, code_, email=CHILD, password=PASSWORD):
     body = {"email": email, "code": code_, "password": password}
     return actor.post("/family/handover/claim", json=body)
 
@@ -442,7 +441,7 @@ def test_the_grown_child_takes_over(alice, bob, app, outbox, settings, db):
     assert address(alice, pid).status_code == 204
     assert alice.get("/family/grants").json()["received"][0]["handover_email"] == CHILD
     # Not before the day, and with the same answer.
-    anon = Actor(app, outbox, CHILD, SECRET)
+    anon = Actor(app, outbox, CHILD, PASSWORD)
     early = start(anon)
     assert sent_code(outbox) is None
     come_of_age(db, pid)
