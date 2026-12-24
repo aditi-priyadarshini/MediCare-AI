@@ -46,5 +46,6 @@ const run = (pkg, ...args) => execFileSync(process.execPath, [path.join(root, "n
 
 rmSync(path.join(root, "out"), { recursive: true, force: true });
 run("next/dist/bin/next", "build");
+rmSync(path.join(root, "out/landing"), { recursive: true, force: true }); // the front page video: the app never shows it
 run("@capacitor/cli/bin/capacitor", "sync", "android");
 console.log(`\nAndroid assets are ready: version ${version}, server ${url.origin}, messages from the server ${push ? "on" : "off (no google-services.json)"}`);

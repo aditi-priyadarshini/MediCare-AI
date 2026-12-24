@@ -43,9 +43,9 @@ describe("landing page", () => {
     const join = screen.getAllByRole("link", { name: "Create your account" }); // at the top and at the end
     expect(join).toHaveLength(2);
     join.forEach((link) => expect(link).toHaveAttribute("href", "/register"));
-    // Every picture of the app says that it is an example: five screens in the large phone, five beside the text.
-    expect(container.querySelectorAll(".phone-screen")).toHaveLength(10);
-    expect(screen.getAllByText("Example")).toHaveLength(10);
+    // Every picture of the app says that it is an example: the five phone screens and the filled-in form.
+    expect(container.querySelectorAll(".scr")).toHaveLength(5);
+    expect(screen.getAllByText("Example")).toHaveLength(6);
     expect(screen.getByText(/not a medical device/)).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(await axe(container)).toHaveNoViolations();
