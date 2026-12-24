@@ -227,7 +227,7 @@ describe("DietPlanner", () => {
     expect(screen.getByText(/No idea in our small collection/)).toBeInTheDocument();
     expect(screen.getByText(/No portions, calories or nutrient targets/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Eating pattern")).not.toBeInTheDocument(); // the form is on its own page
-    expect(screen.getByRole("link", { name: /Edit food preferences/ })).toHaveAttribute("href", "/diet/preferences");
+    expect(screen.getByRole("link", { name: "Preferences" })).toHaveAttribute("href", "/diet/preferences");
     // The whole week is one card per day, and a day can be picked.
     await userEvent.click(screen.getByRole("button", { name: /^Day 2/ }));
     expect(screen.getByRole("heading", { name: /^Day 2/ })).toBeInTheDocument();

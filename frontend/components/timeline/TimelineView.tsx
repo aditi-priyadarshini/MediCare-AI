@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, CalendarDays, FileText, FlaskConical, HeartPulse, History, Pill, Search, Share2, Siren, type LucideIcon } from "lucide-react";
+import { Activity, CalendarDays, ChevronRight, FileText, FlaskConical, HeartPulse, History, Pill, Search, Share2, Siren, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { RecordDrawer } from "@/components/records/RecordDrawer";
@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { Alert, Button, buttonClass, Card, CheckboxField, EmptyState, SelectField, Skeleton, TextField, VerificationBadge } from "@/components/ui/primitives";
 import { api, errorMessage, hasCode } from "@/lib/api-client";
-import { useAsync } from "@/lib/hooks";
+import { TABLE_QUERY, useAsync, useMediaQuery } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { formatDate } from "@/lib/records";
 import { eventHref, eventTitle, formatTime, groupByDay, kindLabel, TIMELINE_CATEGORIES, type TimelineEvent, type TimelinePage } from "@/lib/timeline";
@@ -45,19 +45,21 @@ function Event({ event, timezone, onOpenRecord, opening }: { event: TimelineEven
         </p>
         <p className="break-words font-medium text-ink">{title}</p>
         {event.detail && <p className="break-words text-sm text-ink-soft">{appointment ? `For ${formatDate(event.detail)}` : event.detail}</p>}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 empty:hidden">
           {event.verification_status && <VerificationBadge status={event.verification_status} />}
-          {event.date_basis === "recorded" && <span className="text-xs text-ink-soft">Date not known. Shown on the day it was recorded.</span>}
+          {event.date_basis === "recorded" && <span className="text-xs text-ink-soft">Date not known. Shown on the day it was added.</span>}
         </div>
       </div>
       {event.category === "documents" ? (
         <Button variant="secondary" size="sm" className="shrink-0 self-center" loading={opening} aria-label={`Open ${title}`} onClick={() => onOpenRecord(event.resource_id)}>
-          Open
+          <span className="max-sm:sr-only">Open</span>
+          <ChevronRight className="h-4 w-4 sm:hidden" aria-hidden />
         </Button>
       ) : (
         href && (
           <Link href={href} aria-label={`View ${title}, ${kindLabel(event.kind).toLowerCase()}`} className={buttonClass({ variant: "secondary", size: "sm", className: "shrink-0 self-center" })}>
-            View
+            <span className="max-sm:sr-only">View</span>
+            <ChevronRight className="h-4 w-4 sm:hidden" aria-hidden />
           </Link>
         )
       )}
@@ -106,6 +108,7 @@ export function TimelineView() {
     if (stale && !list.loading) void latest();
   }, [stale, list.loading, latest]);
 
+  const wide = useMediaQuery(TABLE_QUERY);
   const filtered = Boolean(category || from || to || query);
   const change = <T,>(set: (v: T) => void) => (v: T) => {
     set(v);
@@ -143,17 +146,25 @@ export function TimelineView() {
         <h2 id="timeline-list" className="mb-4 text-h3 text-navy-900">
           Your history
         </h2>
-        <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <SelectField label="Show" value={category} onChange={(e) => change(setCategory)(e.target.value)} options={TIMELINE_CATEGORIES} />
-          <TextField label="Search" type="search" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} hint="Name or detail" />
-          <TextField label="From" type="date" value={from} onChange={(e) => change(setFrom)(e.target.value)} error={dateError} />
-          <TextField label="To" type="date" value={to} onChange={(e) => change(setTo)(e.target.value)} />
+        <div className="mb-3">
+          <TextField label="Search" type="search" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} placeholder="Name or detail" />
         </div>
-        {category === "" && (
-          <div className="mb-4">
-            <CheckboxField label="Include every dose taken or skipped" checked={doses} onChange={(e) => change(setDoses)(e.target.checked)} />
+        <details className="mb-4" open={wide || undefined}>
+          <summary className="inline-flex min-h-control cursor-pointer items-center gap-2 text-sm font-semibold text-teal-700 [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontal className="h-4 w-4" aria-hidden /> Filter by type or date
+            {(category || from || to || doses) && <span className="rounded-full bg-mint-200 px-2 py-0.5 text-xs text-brand-900">On</span>}
+          </summary>
+          <div className="mt-2 grid gap-3 sm:grid-cols-3">
+            <SelectField label="Show" value={category} onChange={(e) => change(setCategory)(e.target.value)} options={TIMELINE_CATEGORIES} />
+            <TextField label="From" type="date" value={from} onChange={(e) => change(setFrom)(e.target.value)} error={dateError} />
+            <TextField label="To" type="date" value={to} onChange={(e) => change(setTo)(e.target.value)} />
           </div>
-        )}
+          {category === "" && (
+            <div className="mt-3">
+              <CheckboxField label="Include every dose taken or skipped" checked={doses} onChange={(e) => change(setDoses)(e.target.checked)} />
+            </div>
+          )}
+        </details>
         {openError && (
           <div className="mb-4">
             <Alert tone="danger">{openError}</Alert>

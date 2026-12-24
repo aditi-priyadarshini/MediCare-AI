@@ -284,7 +284,6 @@ export function LabsSection() {
                     {test?.known_test === false && test.count > 1 && (
                       <p className="text-sm text-ink-soft">Compared by name and unit only.</p>
                     )}
-                    {test?.loinc_code && <p className="text-xs text-ink-soft">Likely LOINC code, from the name and unit: {test.loinc_code}</p>}
                   </div>
                   {trend && trend.points.length >= 2 ? (
                     <TrendChart trend={trend} />

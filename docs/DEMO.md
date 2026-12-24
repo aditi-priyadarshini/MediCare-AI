@@ -18,7 +18,7 @@ Since V3 the AI assistant runs in strict evidence-only mode by default. To demo 
 1. **Patient dashboard** (patient): HbA1c falls 8.4 → 7.1 %; every value says "patient reported", never "confirmed".
 2. **Safety** (patient): check Ibuprofen + Aspirin. Note the source line, "demonstration dataset, not clinically reviewed" and the absence of dosing advice.
 3. **Share** (patient): pick labs only, preview, create. Open the link in a private window, enter the emailed code (Mailpit at :8025 with Docker), show that only labs appear; revoke; reload and show it fails.
-4. **Emergency** (signed out): 112 link first; the ambulance run is labelled SIMULATION.
+4. **Emergency** (signed out): the Call 112 button comes first and works without an account.
 5. **Feedback** (patient): send a message; see "Received".
 6. **Admin** (`demo.admin`): Overview shows rules awaiting review; open **Feedback** and mark it acted on (the sender's page now says "Acted on", without your note).
 7. **Safety rules** (`demo.admin`): write a new version of a rule, open its version history; the old version is kept. Switch to `demo.reviewer` and approve it as second reviewer; try approving your own new version to show it is refused.

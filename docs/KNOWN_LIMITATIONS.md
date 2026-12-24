@@ -6,7 +6,7 @@
 - Safety passages come from US labels (openFDA) once `import_labels` has run. They are found by a program and quoted, not reviewed by a clinician. Labels for about 20 medicines on our list were not found, Indian labels can differ, and brand names are only understood when they equal the name of the ingredient. Before the import, the first installation holds a made-up demonstration set.
 - Pharmacies, hospitals and clinics come from OpenStreetMap once `import_places` has run. Volunteers enter them: many places are missing and few have a phone number. There is no doctor directory after the import, because the made-up doctors are retired.
 - Second-person review is recorded but is not a gate: an unreviewed rule is live. A real deployment should require clinician sign-off before activation.
-- No emergency dispatch, clinic booking or stock feed is integrated. The ambulance flow is a labelled simulation; the only real action is the `tel:112` link.
+- No emergency dispatch, clinic booking or stock feed is integrated. The app offers only the `tel:112` link. The practice ambulance run was removed from the app; its API endpoints remain.
 
 ## Security
 - Rate limits are shared through Redis when `REDIS_URL` is set, as in the production stack. Without it they are per process and reset on restart.
@@ -45,5 +45,5 @@
 - Not verified against a live provider; every run makes model calls (no caching), so cost and latency grow with the number of medicines (reviews are capped at 12 medicines, generics at 8).
 
 ## Reminder calls (WebRTC)
-- Optional and off by default. The backend rules are covered by tests; the push adapters (FCM, APNs VoIP), aiortc media, TURN and the phone app were **not run against real services or devices**. See `docs/REMINDER_CALLS.md` for the full list, including app-store policy and Android battery-optimisation caveats.
+- Planned for after launch (`LAUNCH.md`), and off by default. The backend rules are covered by tests; the push adapters (FCM, APNs VoIP), aiortc media, TURN and the phone app were **not run against real services or devices**. See `docs/REMINDER_CALLS.md` for the full list, including app-store policy and Android battery-optimisation caveats.
 - Spoken text is English; there is no two-way audio; only the most recently used phone rings; refill and expiry alerts don't ring.

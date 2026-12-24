@@ -53,7 +53,7 @@ export function LabHighlights({ labs }: { labs: AsyncState<Page<LabResult>> }) {
         <EmptyState title={t("dash.labs.empty")}>{t("dash.labs.emptyHint")}</EmptyState>
       ) : (
         <>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid gap-2 sm:grid-cols-2 sm:gap-3">
             {items.map((l) => {
               const f = FLAG[l.flag];
               const range = formatRange(l.ref_low, l.ref_high, l.unit);
@@ -73,7 +73,7 @@ export function LabHighlights({ labs }: { labs: AsyncState<Page<LabResult>> }) {
                     }
                     caption={
                       <>
-                        {range && <span className="block">{t("dash.labs.range", { range })}</span>}
+                        {range && <span className="block max-sm:hidden">{t("dash.labs.range", { range })}</span>}
                         <span className="block">{formatDate(l.observed_on)}</span>
                       </>
                     }

@@ -2,7 +2,7 @@
 
 **Document pack:** v1.0  
 **Date:** 14 November 2026  
-**Product type:** Academic healthcare web platform  
+**Product type:** Healthcare web and Android app, getting ready for launch  
 **Delivery model:** Solo developer, phased implementation  
 **Status:** implemented and still being developed. What works today: [`TRANSFORMATION_STATUS.md`](TRANSFORMATION_STATUS.md). What does not: [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md)
 
@@ -20,13 +20,14 @@
 | `API.md` | REST API conventions and endpoint inventory |
 | `SECURITY.md` | Privacy, threat model, access controls and safety requirements |
 | `TESTING.md` | Test strategy and release gates |
+| `LAUNCH.md` | What is left before the store release, and the features planned for later |
 | `UI_REDESIGN/` | Phase-wise UI/UX redesign plan (master spec + phases A–G with paste-ready prompts) |
 
 ## Product summary
 
 MediCare AI is a patient-centred healthcare coordination platform. It combines personal health records, medication tracking, medicine safety information, AI-assisted explanations, pharmacy and doctor discovery, accessibility features, and emergency workflows.
 
-It is **not** an electronic medical device, clinical decision support system, pharmacy inventory network, doctor credential authority, or ambulance dispatch operator. Those capabilities require validated data, qualified review, provider integrations and jurisdiction-specific compliance. The academic build must clearly label simulated integrations.
+It is **not** an electronic medical device, clinical decision support system, pharmacy inventory network, doctor credential authority, or ambulance dispatch operator. Those capabilities require validated data, qualified review, provider integrations and jurisdiction-specific compliance. An integration that is not connected is not shown in the app.
 
 ## Non-negotiable product rules
 

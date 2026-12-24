@@ -3,7 +3,6 @@
 import { Printer } from "lucide-react";
 import { useState } from "react";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { LinkButton } from "@/components/ui/LinkButton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button, Card, PageLoading, SelectField } from "@/components/ui/primitives";
 import { api } from "@/lib/api-client";
@@ -61,11 +60,7 @@ export function PreparationView() {
         className="mb-0 print:hidden"
         title="Prepare for a doctor visit"
         description="One sheet with what you saved, and questions you could ask."
-        actions={
-          <LinkButton href="/care?tab=appointments" variant="secondary">
-            Back to appointments
-          </LinkButton>
-        }
+        back={{ href: "/care?tab=appointments", label: "Appointments" }}
       />
       <div className="space-y-4 print:hidden">
         <SelectField label="Period" options={PERIODS} value={days} onChange={(e) => setDays(e.target.value)} className="max-w-xs" />

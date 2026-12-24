@@ -33,7 +33,7 @@ function CallCard() {
       </h2>
       <a
         href={CALL_HREF}
-        className="mt-3 inline-flex min-h-[56px] items-center gap-2 rounded-lg bg-danger-700 px-6 text-lg font-bold text-white"
+        className="mt-3 inline-flex min-h-[56px] items-center gap-2 rounded-lg bg-danger-700 px-6 text-lg font-bold text-white max-sm:w-full max-sm:justify-center"
       >
         <Phone className="h-6 w-6" aria-hidden /> Call {EMERGENCY_NUMBER}
       </a>
@@ -120,14 +120,14 @@ function ContactsCard() {
           {list.data.items.map((c) => {
             const tel = telFor(c.phone_e164);
             return (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span>
+              <li key={c.id} className="flex items-center justify-between gap-3 text-sm">
+                <span className="min-w-0 break-words">
                   <span className="font-medium text-ink">{c.name}</span>
                   {c.relationship ? <span className="text-ink-soft">, {c.relationship}</span> : null}
                   {c.is_primary ? <span className="ml-2 text-xs font-semibold text-teal-700">Primary</span> : null}
                 </span>
                 {tel && (
-                  <a href={tel} className="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-teal-700 underline">
+                  <a href={tel} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 font-medium text-teal-700 underline">
                     <Phone className="h-4 w-4" aria-hidden /> {c.phone_e164}
                   </a>
                 )}

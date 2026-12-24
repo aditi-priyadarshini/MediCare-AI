@@ -1,5 +1,7 @@
 # Reminder calls (WebRTC)
 
+**Status: planned for after launch.** The server side is built and stays off. What is left is in [`LAUNCH.md`](LAUNCH.md#reminder-calls-what-is-left).
+
 When a dose is due, the patient's phone rings like an incoming call. When they answer, the app
 and the server open a WebRTC audio session and the server speaks the reminder. The patient then
 taps **I took it**, **Not now** or **Skip this dose**.
