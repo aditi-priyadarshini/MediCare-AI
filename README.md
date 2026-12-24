@@ -233,6 +233,22 @@ To roll back, re-run the workflow on an earlier commit, or on the server run `IM
 Neither is scheduled for you and neither has been run on a real server yet: schedule the backup, copy it off the server, and
 practise a restore before storing anything you cannot lose.
 
+### Alerts
+
+`deploy/watch.sh` checks every few minutes that the backend and website containers are healthy, that a reminder round succeeded in the last 10 minutes and that the disk is less than 80% full. With `BACKUP_DIR` and `WATCH_URL` it also checks the age of the last backup, that the site answers, and its certificate.
+A server that is down cannot report itself, so the script calls an address outside it, and the service behind that address alerts you when a call says "fail" **or when the calls stop**. Nothing is sent until you set it up:
+
+1. Create a check at [healthchecks.io](https://healthchecks.io) (or your own copy of it on another machine): period 5 minutes, grace 10 minutes, and choose who is told and how.
+2. On the server, `crontab -e` as the user that runs the deployment:
+
+```
+*/5 * * * * ALERT_PING_URL=https://hc-ping.com/<id> WATCH_URL=https://app.example.com BACKUP_DIR=/var/backups/medicare /home/ubuntu/medicare-ai/watch.sh >/dev/null
+```
+
+3. Prove it once: stop the worker for 15 minutes (`sudo docker stop <worker container>`), wait for the alert, and start it again.
+
+Leave `BACKUP_DIR` out until backups are scheduled. Only fixed sentences and numbers leave the server.
+
 ### Before going live
 
 Set `CLAMAV_HOST`, `REDIS_URL`, `ADMIN_MFA_REQUIRED=true` and a long random `SECRET_KEY`, run the reminder worker, then open
