@@ -40,8 +40,12 @@ const show = (ui: React.ReactNode) => render(<I18nProvider language="en">{ui}</I
 describe("landing page", () => {
   it("offers sign-in and registration, labels the sample, and passes axe", async () => {
     const { container } = show(<Home />);
-    expect(screen.getByRole("link", { name: "Create your account" })).toHaveAttribute("href", "/register");
-    expect(screen.getByText("Example of the Today view with made-up data.")).toBeInTheDocument();
+    const join = screen.getAllByRole("link", { name: "Create your account" }); // at the top and at the end
+    expect(join).toHaveLength(2);
+    join.forEach((link) => expect(link).toHaveAttribute("href", "/register"));
+    // Every picture of the app says that it is an example: five screens in the large phone, five beside the text.
+    expect(container.querySelectorAll(".phone-screen")).toHaveLength(10);
+    expect(screen.getAllByText("Example")).toHaveLength(10);
     expect(screen.getByText(/not a medical device/)).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(await axe(container)).toHaveNoViolations();
