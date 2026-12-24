@@ -61,6 +61,13 @@
   ],
   "response": {}
  },
+ "DELETE /api/v1/family/patients/{patient_id}/emergency/contacts/{contact_id}": {
+  "required": [
+   "path:contact_id",
+   "path:patient_id"
+  ],
+  "response": {}
+ },
  "DELETE /api/v1/records/{record_id}/file": {
   "required": [
    "path:record_id"
@@ -1088,6 +1095,45 @@
    "received[].status": "string"
   }
  },
+ "GET /api/v1/family/patients/{patient_id}/allergies": {
+  "required": [
+   "path:patient_id"
+  ],
+  "response": {
+   "items": "array<object>",
+   "items[].created_at": "string",
+   "items[].id": "string",
+   "items[].reaction": "null|string",
+   "items[].severity": "null|string",
+   "items[].source": "string",
+   "items[].status": "string",
+   "items[].substance": "string",
+   "items[].updated_at": "string",
+   "items[].verification_status": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
+ "GET /api/v1/family/patients/{patient_id}/conditions": {
+  "required": [
+   "path:patient_id"
+  ],
+  "response": {
+   "items": "array<object>",
+   "items[].created_at": "string",
+   "items[].display_name": "string",
+   "items[].id": "string",
+   "items[].onset_date": "null|string",
+   "items[].resolved_date": "null|string",
+   "items[].status": "string",
+   "items[].updated_at": "string",
+   "items[].verification_status": "string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
  "GET /api/v1/family/patients/{patient_id}/emergency": {
   "required": [
    "path:patient_id"
@@ -1122,6 +1168,23 @@
    "settings.include_conditions": "boolean",
    "settings.include_contacts": "boolean",
    "settings.include_medications": "boolean"
+  }
+ },
+ "GET /api/v1/family/patients/{patient_id}/emergency/contacts": {
+  "required": [
+   "path:patient_id"
+  ],
+  "response": {
+   "items": "array<object>",
+   "items[].email": "null|string",
+   "items[].id": "string",
+   "items[].is_primary": "boolean",
+   "items[].name": "string",
+   "items[].phone_e164": "string",
+   "items[].relationship": "null|string",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
   }
  },
  "GET /api/v1/family/patients/{patient_id}/medications": {
@@ -2155,6 +2218,53 @@
  "PATCH /api/v1/emergency/contacts/{contact_id}": {
   "required": [
    "path:contact_id"
+  ],
+  "response": {
+   "email": "null|string",
+   "id": "string",
+   "is_primary": "boolean",
+   "name": "string",
+   "phone_e164": "string",
+   "relationship": "null|string"
+  }
+ },
+ "PATCH /api/v1/family/patients/{patient_id}/allergies/{allergy_id}": {
+  "required": [
+   "path:allergy_id",
+   "path:patient_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "id": "string",
+   "reaction": "null|string",
+   "severity": "null|string",
+   "source": "string",
+   "status": "string",
+   "substance": "string",
+   "updated_at": "string",
+   "verification_status": "string"
+  }
+ },
+ "PATCH /api/v1/family/patients/{patient_id}/conditions/{condition_id}": {
+  "required": [
+   "path:condition_id",
+   "path:patient_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "display_name": "string",
+   "id": "string",
+   "onset_date": "null|string",
+   "resolved_date": "null|string",
+   "status": "string",
+   "updated_at": "string",
+   "verification_status": "string"
+  }
+ },
+ "PATCH /api/v1/family/patients/{patient_id}/emergency/contacts/{contact_id}": {
+  "required": [
+   "path:contact_id",
+   "path:patient_id"
   ],
   "response": {
    "email": "null|string",
@@ -3467,6 +3577,54 @@
    "patient_name": "string",
    "permissions": "array<string>",
    "status": "string"
+  }
+ },
+ "POST /api/v1/family/patients/{patient_id}/allergies": {
+  "required": [
+   "body:substance",
+   "path:patient_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "id": "string",
+   "reaction": "null|string",
+   "severity": "null|string",
+   "source": "string",
+   "status": "string",
+   "substance": "string",
+   "updated_at": "string",
+   "verification_status": "string"
+  }
+ },
+ "POST /api/v1/family/patients/{patient_id}/conditions": {
+  "required": [
+   "body:display_name",
+   "path:patient_id"
+  ],
+  "response": {
+   "created_at": "string",
+   "display_name": "string",
+   "id": "string",
+   "onset_date": "null|string",
+   "resolved_date": "null|string",
+   "status": "string",
+   "updated_at": "string",
+   "verification_status": "string"
+  }
+ },
+ "POST /api/v1/family/patients/{patient_id}/emergency/contacts": {
+  "required": [
+   "body:name",
+   "body:phone_e164",
+   "path:patient_id"
+  ],
+  "response": {
+   "email": "null|string",
+   "id": "string",
+   "is_primary": "boolean",
+   "name": "string",
+   "phone_e164": "string",
+   "relationship": "null|string"
   }
  },
  "POST /api/v1/family/patients/{patient_id}/medications": {

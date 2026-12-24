@@ -253,6 +253,7 @@ it("adds a child only after the declaration, and shows the day the access shrink
   const normal = apiMock.getMockImplementation()!;
   apiMock.mockImplementation(async (path: string, opts?: { method?: string }) => {
     if (path === "/family/patients/c1/medications") return [];
+    if (/^\/family\/patients\/c1\/(allergies|conditions|emergency\/contacts)$/.test(path) && !opts?.method) return { items: [], total: 0, limit: 50, offset: 0 };
     const out = await normal(path, opts);
     if (path.startsWith("/family/grants") && !opts?.method) return { ...out, guardian_consent };
     return path.endsWith("/summary") ? { ...out, patient_name: "Mia", dependent: true, permissions: child.permissions } : out;
@@ -280,6 +281,12 @@ it("adds a child only after the declaration, and shows the day the access shrink
   await user.click(screen.getByRole("button", { name: "Open Mia" }));
   expect(await screen.findByText(/What you do here is recorded/)).toBeInTheDocument();
   expect(screen.queryByText(/They can see/)).toBeNull(); // there is nobody to tell
+  expect(await screen.findByText(/This does not mean Mia has no allergies/)).toBeInTheDocument();
+  await user.type(screen.getByRole("textbox", { name: "Allergic to" }), "Peanut");
+  await user.click(screen.getByRole("button", { name: "Add allergy" }));
+  expect(sent).toHaveBeenLastCalledWith("/family/patients/c1/allergies", { method: "POST", body: { substance: "Peanut", reaction: null, severity: null } });
+  expect(apiMock.mock.calls.filter(([p]) => /^\/(allergies|conditions|emergency)/.test(p))).toEqual([]); // never the guardian's own
+  expect((await axe(container)).violations).toEqual([]);
   await user.click(screen.getByRole("button", { name: "Remove profile of Mia" }));
   await user.click(screen.getByRole("button", { name: "Remove it" }));
   expect(sent).toHaveBeenLastCalledWith("/family/dependents/c1", { method: "DELETE" });
