@@ -68,7 +68,9 @@ export function outcomeText(outcome: SafetyOutcome, findings: number): { tone: "
 }
 
 export const sourceLine = (s: SafetySource) =>
-  `${s.name} · version ${s.version} · reviewed ${s.reviewed_at} · ${s.jurisdiction}`;
+  s.name.startsWith("US FDA label")
+    ? `${s.name} · label dated ${s.reviewed_at}`
+    : `${s.name} · version ${s.version} · reviewed ${s.reviewed_at} · ${s.jurisdiction}`;
 
 /** Most severe first; stable for equal severities. */
 const RANK: Record<Severity, number> = { contraindicated: 4, major: 3, moderate: 2, minor: 1, unknown: 0 };

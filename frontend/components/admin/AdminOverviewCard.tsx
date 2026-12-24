@@ -117,7 +117,7 @@ export function AdminOverviewCard() {
         <ErrorState title="Could not load the overview" onRetry={() => void o.reload()}>{errorMessage(o.error)}</ErrorState>
       )}
       <p className="text-sm text-ink-soft">
-        Counts only. The bundled safety data is a synthetic demonstration set and has not been clinically reviewed.
+        Counts only. Safety passages quoted from official labels have not been reviewed by a clinician here.
       </p>
     </AdminPage>
   );

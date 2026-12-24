@@ -142,7 +142,7 @@ function Medicines({ refs }: { refs: Refs | null }) {
               {d.items.map((m) => (
                 <tr key={m.id}>
                   <Td className="font-medium">{m.name}</Td><Td>{m.form ?? ""}</Td><Td>{m.strength_text ?? ""}</Td>
-                  <Td className="text-ink-soft">{m.source === "seed" ? "Bundled demo data" : "Added by an administrator"}</Td>
+                  <Td className="text-ink-soft">{m.source === "seed" ? "Built in" : "Added by an administrator"}</Td>
                   <Td className="py-1.5">
                     <span className="flex gap-1">
                       <Button size="sm" variant="ghost" disabled={!refs?.ingredients.length} onClick={() => setDialog({ kind: "composition", med: m })}>Set ingredient<span className="sr-only"> of {m.name}</span></Button>
@@ -304,7 +304,7 @@ export function ReferenceData() {
   const sourceOptions = (refs.data?.sources ?? []).map((s) => ({ value: s.id, label: `${s.name} (${s.version})` }));
   const withRefs = (render: (r: Refs) => React.ReactNode) => <Loaded state={refs} label="Loading" errorTitle="Could not load reference data">{render}</Loaded>;
   return (
-    <AdminPage title="Sources & catalogue" description="The reference data behind safety checks. The bundled set is synthetic demonstration data and has not been clinically reviewed.">
+    <AdminPage title="Sources & catalogue" description="The reference data behind safety checks. Entries named “US FDA label” are quoted from official US labels. They have not been reviewed by a clinician here.">
       <Tabs
         label="Reference data"
         items={[

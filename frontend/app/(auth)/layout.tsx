@@ -8,7 +8,7 @@ import { Logo } from "@/components/brand";
 import { PageLoading } from "@/components/ui/primitives";
 import { useAuth } from "@/lib/auth-context";
 
-const DEMO_NOTICE = "Academic demonstration build. Use synthetic data only; do not enter real medical records.";
+const NOTICE = "MediCare AI helps you keep track of your health. It is not a medical device and does not replace a doctor. In an emergency, call 112.";
 
 const TRUST = [
   { icon: Lock, title: "Private by default", body: "Only you can see your records unless you choose to share them." },
@@ -54,7 +54,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             ))}
           </ul>
         </div>
-        <p className="text-xs text-white/70">{DEMO_NOTICE}</p>
+        <p className="text-xs text-white/70">{NOTICE}</p>
       </aside>
 
       <main className="flex min-h-screen flex-col items-center justify-center px-4 py-10 sm:px-8">
@@ -64,7 +64,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-1 sm:p-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
           {children}
         </div>
-        <p className="mt-6 max-w-md text-center text-xs text-ink-soft lg:hidden">{DEMO_NOTICE}</p>
+        <p className="mt-6 max-w-md text-center text-xs text-ink-soft lg:hidden">{NOTICE}</p>
       </main>
     </div>
   );
