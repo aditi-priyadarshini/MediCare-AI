@@ -2,6 +2,7 @@
 
 import { Alert, VerificationBadge } from "@/components/ui/primitives";
 import { flagText, labValue, rangeText, type SharedSummary } from "@/lib/sharing";
+import { KINDS } from "@/lib/vitals";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -19,7 +20,7 @@ export function SharedSummaryView({ summary }: { summary: SharedSummary }) {
   const range = rangeText(summary.date_from, summary.date_to);
   return (
     <div className="space-y-5">
-      {range && <p className="text-sm text-ink-soft">{range} (lab results and records).</p>}
+      {range && <p className="text-sm text-ink-soft">{range} (lab results, home readings and records).</p>}
 
       {summary.profile && (
         <Section title="Patient">
@@ -135,6 +136,24 @@ export function SharedSummaryView({ summary }: { summary: SharedSummary }) {
         </Section>
       )}
 
+      {summary.readings && (
+        <Section title="Home readings">
+          {summary.readings.length === 0 ? (
+            <None what="home readings" />
+          ) : (
+            <ul className="space-y-1">
+              {summary.readings.map((r, i) => (
+                <li key={i} className="flex flex-wrap gap-x-2 text-sm text-ink tnum">
+                  <span className="font-medium">{KINDS.find((k) => k.value === r.kind)?.label ?? r.kind}</span>
+                  <span>{r.text} {r.unit}</span>
+                  <span className="text-ink-soft">{r.measured_on}, {r.measured_time}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      )}
+
       {summary.records && (
         <Section title="Records">
           {summary.records.length === 0 ? (
@@ -158,7 +177,7 @@ export function SharedSummaryView({ summary }: { summary: SharedSummary }) {
       )}
 
       <Alert tone="info" title="Read this first">
-        <ul className="list-disc space-y-0.5 pl-4">
+        <ul className="list-disc space-y-0.5 pl-4 [overflow-wrap:anywhere]">
           {summary.limitations.map((l) => (
             <li key={l}>{l}</li>
           ))}

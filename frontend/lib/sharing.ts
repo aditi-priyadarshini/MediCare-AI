@@ -7,7 +7,7 @@
  */
 import type { VerificationStatus } from "./types";
 
-export type ShareCategory = "profile" | "conditions" | "allergies" | "medications" | "labs" | "records";
+export type ShareCategory = "profile" | "conditions" | "allergies" | "medications" | "labs" | "readings" | "records";
 export type ShareStatus = "active" | "expired" | "revoked";
 export type ShareEvent = "code_sent" | "code_failed" | "verified" | "viewed" | "blocked_revoked" | "blocked_expired";
 
@@ -17,6 +17,7 @@ export const CATEGORIES: Array<{ id: ShareCategory; label: string; description: 
   { id: "allergies", label: "Allergies", description: "Active allergies only." },
   { id: "medications", label: "Medicines", description: "Active and paused medicines, with the dose as you wrote it." },
   { id: "labs", label: "Lab results", description: "Values, units and the range printed on each report." },
+  { id: "readings", label: "Weight, blood pressure and pulse", description: "The newest 100 home readings of each kind, with date and time." },
   { id: "records", label: "Record list", description: "Titles, dates and providers. The documents themselves are never shared." },
 ];
 
@@ -95,6 +96,8 @@ export interface SharedSummary {
     verification_status: VerificationStatus;
   }> | null;
   labs: SummaryLab[] | null;
+  /** Left out by servers that do not know this category yet. */
+  readings?: Array<{ kind: string; text: string; unit: string; measured_on: string; measured_time: string }> | null;
   records: Array<{
     title: string;
     record_type: string;

@@ -11,6 +11,7 @@ from app.audit.models import AuditLog
 from app.family.models import CaregiverAccessLog, CaregiverGrant
 from app.identity.models import User
 from app.patients.models import UserConsent
+from app.sharing.models import SHARE_CATEGORIES
 
 
 @pytest.fixture
@@ -110,7 +111,7 @@ def test_each_permission_shows_only_its_part(filled, bob, make_actor):
         body = person.get(f"/family/patients/{pid}/summary").json()
         shown = {
             k
-            for k in ("profile", "conditions", "allergies", "medications", "labs", "records")
+            for k in SHARE_CATEGORIES  # home readings are in none of them
             if body["summary"][k] is not None
         }
         assert shown == expected, permission

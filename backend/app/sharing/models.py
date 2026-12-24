@@ -17,7 +17,15 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base, TimestampMixin
 
-SHARE_CATEGORIES = ("profile", "conditions", "allergies", "medications", "labs", "records")
+SHARE_CATEGORIES = (
+    "profile",
+    "conditions",
+    "allergies",
+    "medications",
+    "labs",
+    "readings",
+    "records",
+)
 SHARE_EVENTS = (
     "code_sent",
     "code_failed",

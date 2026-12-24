@@ -5,7 +5,8 @@ request), and the grant is re-checked on each access so revocation and expiry ar
 """
 
 import secrets
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from fastapi import Request
 from sqlalchemy import select, update
@@ -15,6 +16,7 @@ from app.core.config import Settings
 from app.core.ratelimit import client_ip
 from app.core.security import BadSignature, constant_time_equals, hash_token, keyed_hash, signer
 from app.medications.models import Medication
+from app.medications.service import profile_timezone
 from app.patients.models import PatientAllergy, PatientCondition, PatientProfile
 from app.records.models import HealthRecord, LabResult
 from app.sharing.models import ShareAccessChallenge, ShareAccessLog, ShareGrant
@@ -26,13 +28,17 @@ from app.sharing.schemas import (
     SummaryLab,
     SummaryMedication,
     SummaryProfile,
+    SummaryReading,
     SummaryRecord,
 )
+from app.vitals.models import KINDS as VITAL_KINDS
+from app.vitals.models import VitalReading
 
 PURPOSE = "share-access"
 VIEW_SALT = "share-view"
 MAX_LABS = 500
 MAX_RECORDS = 200
+MAX_READINGS = 100  # of each kind
 MAX_ACTIVE_GRANTS = 20
 
 
@@ -188,6 +194,44 @@ def _in_range(column, date_from: date | None, date_to: date | None) -> list:
     return filters
 
 
+def _readings(
+    db: Session, patient_user_id, date_from: date | None, date_to: date | None
+) -> tuple[list[SummaryReading], bool]:
+    """The newest readings of each kind, and whether older ones were left out."""
+    tz = ZoneInfo(profile_timezone(db, patient_user_id))
+    where = [VitalReading.patient_user_id == patient_user_id, VitalReading.status == "active"]
+    if date_from:
+        where.append(VitalReading.measured_at >= datetime.combine(date_from, time.min, tz))
+    if date_to:
+        end = date_to + timedelta(days=1)
+        where.append(VitalReading.measured_at < datetime.combine(end, time.min, tz))
+    out: list[SummaryReading] = []
+    cut = False
+    for kind, (unit, _, _) in VITAL_KINDS.items():
+        rows = db.scalars(
+            select(VitalReading)
+            .where(*where, VitalReading.kind == kind)
+            .order_by(VitalReading.measured_at.desc(), VitalReading.id)
+            .limit(MAX_READINGS + 1)
+        ).all()
+        cut = cut or len(rows) > MAX_READINGS
+        for r in rows[:MAX_READINGS]:
+            local = r.measured_at.astimezone(tz)
+            text = f"{float(r.value):g}"
+            if r.diastolic is not None:
+                text += f"/{float(r.diastolic):g}"
+            out.append(
+                SummaryReading(
+                    kind=kind,
+                    text=text,
+                    unit=unit,
+                    measured_on=local.date(),
+                    measured_time=f"{local:%H:%M}",
+                )
+            )
+    return out, cut
+
+
 def build_summary(
     db: Session,
     patient_user_id,
@@ -311,6 +355,17 @@ def build_summary(
             "It is not a diagnosis."
         )
 
+    if "readings" in categories:
+        out.readings, cut = _readings(db, patient_user_id, date_from, date_to)
+        out.limitations.append(
+            "Home readings were measured and typed in by the patient, and are shown without any "
+            "range or judgement. Times are the patient's local time."
+        )
+        if cut:
+            out.limitations.append(
+                f"Only the newest {MAX_READINGS} home readings of each kind are shown."
+            )
+
     if "records" in categories:
         rows = db.scalars(
             select(HealthRecord)
@@ -337,8 +392,9 @@ def build_summary(
             "Records are listed by title only; the documents themselves are not shared."
         )
 
-    if ("labs" in categories or "records" in categories) and (date_from or date_to):
+    if {"labs", "readings", "records"} & set(categories) and (date_from or date_to):
         out.limitations.append(
-            "Lab results and records are limited to the chosen dates; undated records are left out."
+            "Lab results, home readings and records are limited to the chosen dates; "
+            "undated records are left out."
         )
     return out

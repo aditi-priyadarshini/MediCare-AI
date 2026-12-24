@@ -6,6 +6,7 @@ import { SharedSummaryView } from "@/components/sharing/SharedSummaryView";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { Alert, Button, CheckboxField, SelectField, TextField } from "@/components/ui/primitives";
 import { api, errorMessage, fieldErrors } from "@/lib/api-client";
+import { useFeatures } from "@/lib/features";
 import {
   CATEGORIES,
   EXPIRY_OPTIONS,
@@ -35,6 +36,7 @@ function Step({ n, id, title, children }: { n: number; id: string; title: string
  * It lives on its own page (/share/new); the Sharing page just lists shares.
  */
 export function CreateShareCard({ onCreated }: { onCreated: () => void }) {
+  const readings = useFeatures().analytics === true;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [cats, setCats] = useState<ShareCategory[]>([]);
@@ -162,7 +164,7 @@ export function CreateShareCard({ onCreated }: { onCreated: () => void }) {
         <fieldset className="space-y-3">
           <legend className="sr-only">What to share</legend>
           <div className="grid gap-3 sm:grid-cols-2">
-            {CATEGORIES.map((c) => (
+            {CATEGORIES.filter((c) => c.id !== "readings" || readings).map((c) => (
               <CheckboxField
                 key={c.id}
                 label={c.label}
@@ -176,7 +178,7 @@ export function CreateShareCard({ onCreated }: { onCreated: () => void }) {
           {errors.categories && <p className="text-xs font-medium text-danger-700">{errors.categories}</p>}
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Lab results and records from" type="date" optional value={from} onChange={(e) => { setFrom(e.target.value); setConfirmed(false); }} error={errors.date_from} />
+          <TextField label={readings ? "Lab results, readings and records from" : "Lab results and records from"} type="date" optional value={from} onChange={(e) => { setFrom(e.target.value); setConfirmed(false); }} error={errors.date_from} />
           <TextField label="Up to" type="date" optional value={to} onChange={(e) => { setTo(e.target.value); setConfirmed(false); }} error={errors.date_to} />
         </div>
       </Step>
