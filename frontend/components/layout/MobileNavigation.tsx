@@ -5,7 +5,7 @@ import * as m from "motion/react-m";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ExperienceChoice, PreferenceSwitches } from "@/components/settings/PreferenceControls";
+import { ExperienceChoice, PreferenceSwitches, ThemeChoice } from "@/components/settings/PreferenceControls";
 import { Drawer } from "@/components/ui/Drawer";
 import { VoiceCommandBar } from "@/components/voice/VoiceCommandBar";
 import { useAuth } from "@/lib/auth-context";
@@ -83,6 +83,7 @@ export function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
             <ChevronDown className="ml-auto h-4 w-4 text-ink-soft transition-transform duration-fast group-open:rotate-180" aria-hidden />
           </summary>
           <div className="space-y-4 pb-4 pt-1">
+          <ThemeChoice />
           <ExperienceChoice />
           <PreferenceSwitches compact />
           <VoiceCommandBar />

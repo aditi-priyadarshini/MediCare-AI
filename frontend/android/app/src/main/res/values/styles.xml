@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Always light: the web pages have no dark theme, so the system bars must not switch either. -->
+    <!-- Start-up colours only. Once the page runs, lib/native.ts matches the system bars to the chosen theme. -->
     <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>

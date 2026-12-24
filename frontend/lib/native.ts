@@ -5,6 +5,7 @@
  * so the website bundle never contains it.
  */
 import { App } from "@capacitor/app";
+import { SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { PushNotifications } from "@capacitor/push-notifications";
@@ -163,6 +164,16 @@ export interface BridgeHandlers {
   onResume: () => void;
   onReminderTap: () => void;
   onMessageTap: () => void;
+}
+
+/** Clock and battery stay readable: light on the dark theme, dark on the light one. Follows every change. */
+export function matchSystemBars(): () => void {
+  const root = document.documentElement;
+  const apply = () => void SystemBars.setStyle({ style: root.dataset.theme === "dark" ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => undefined);
+  apply();
+  const watch = new MutationObserver(apply);
+  watch.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => watch.disconnect();
 }
 
 /** Android back button, return to the app, and taps on a reminder. Returns a function that removes them. */

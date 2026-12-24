@@ -1,10 +1,12 @@
 "use client";
 
+import { Moon, Smartphone, Sun, type LucideIcon } from "lucide-react";
 import { useId } from "react";
 import { cn } from "@/lib/cn";
 import { useExperience, type Experience } from "@/lib/experience";
 import { useT, type MessageKey } from "@/lib/i18n";
 import { usePreferences, type PrefKey } from "@/lib/preferences";
+import { useTheme, type Theme } from "@/lib/theme";
 
 /** One on/off preference. Text says On/Off as well as showing the knob, so it is never colour-only. */
 function Switch({ label, description, checked, disabled, onChange }: { label: string; description?: string; checked: boolean; disabled?: boolean; onChange: () => void }) {
@@ -96,6 +98,39 @@ export function ExperienceChoice({ legend }: { legend?: string }) {
         ))}
       </div>
       <p className="mt-2 text-xs text-ink-soft">{t("exp.deviceNote")}</p>
+    </fieldset>
+  );
+}
+
+const THEMES: Array<{ value: Theme; label: MessageKey; icon: LucideIcon }> = [
+  { value: "system", label: "theme.system", icon: Smartphone },
+  { value: "light", label: "theme.light", icon: Sun },
+  { value: "dark", label: "theme.dark", icon: Moon },
+];
+
+/** Light, dark, or whatever the phone or computer is set to. Stored on this device only. */
+export function ThemeChoice() {
+  const { t } = useT();
+  const { theme, setTheme } = useTheme();
+  const name = useId();
+  return (
+    <fieldset>
+      <legend className="text-sm font-medium text-ink">{t("theme.title")}</legend>
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        {THEMES.map(({ value, label, icon: Icon }) => (
+          <label
+            key={value}
+            className={cn(
+              "flex min-h-[76px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border p-2 text-center text-sm font-medium transition-colors duration-fast has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-info-700",
+              theme === value ? "border-teal-700 bg-mint-100 text-teal-700" : "border-line-strong bg-surface text-ink hover:bg-mint-100",
+            )}
+          >
+            <input type="radio" name={name} value={value} checked={theme === value} onChange={() => setTheme(value)} className="sr-only" />
+            <Icon className="h-5 w-5" aria-hidden />
+            {t(label)}
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }

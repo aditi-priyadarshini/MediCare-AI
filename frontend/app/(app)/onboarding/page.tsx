@@ -12,7 +12,7 @@ import { WelcomeStep } from "@/components/onboarding/WelcomeStep";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Alert, Button, Card, CheckboxField, Skeleton } from "@/components/ui/primitives";
 import { StepProgress } from "@/components/ui/StepProgress";
-import { ExperienceChoice } from "@/components/settings/PreferenceControls";
+import { ExperienceChoice, ThemeChoice } from "@/components/settings/PreferenceControls";
 import { errorMessage, hasCode } from "@/lib/api-client";
 import { answerConsent, loadConsents } from "@/lib/consents";
 import { useAsync } from "@/lib/hooks";
@@ -195,6 +195,7 @@ export default function OnboardingPage() {
             <StepPanel {...panel("access")}>
               <p className="text-sm text-ink-soft">{t("ob.access.why")}</p>
               <PreferenceFields draft={draft} setDraft={setDraft} />
+              <ThemeChoice />
               <ExperienceChoice />
               <AccessPreview prefs={draft.accessibility_preferences} />
             </StepPanel>

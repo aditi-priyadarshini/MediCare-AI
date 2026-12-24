@@ -234,7 +234,7 @@ export function LabsSection() {
                     onChange={(e) => setFilter(e.target.value)}
                     placeholder={`Search ${tests.data.length} tests`}
                     aria-label="Search tests"
-                    className="min-h-control w-full rounded-lg border border-line bg-white pl-9 pr-3 text-sm text-ink placeholder:text-ink-soft focus:border-teal-700 focus:outline-none"
+                    className="min-h-control w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-ink-soft focus:border-teal-700 focus:outline-none"
                   />
                 </div>
               )}
