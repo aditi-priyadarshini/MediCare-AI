@@ -69,11 +69,10 @@ export function DayStory({ header, intro }: { header: React.ReactNode; intro: Re
             {STARS.map((s, i) => <span key={i} style={{ left: s.left, top: s.top, width: s.size, height: s.size, animationDelay: `${(i % 7) * 0.5}s` }} className="star absolute rounded-full bg-white" />)}
           </div>
           <div className="absolute inset-0 bg-[linear-gradient(90deg,#0c292f_0%,#0c292f_36%,rgb(12_41_47/0.72)_50%,transparent_72%)] max-lg:bg-none max-lg:bg-brand-950/75" />
-          {!calm && (
-            <m.div style={{ x: sunX, y: sunY }} className="absolute left-0 top-0 max-lg:hidden">
-              <div className="h-40 w-40 rounded-full bg-[radial-gradient(circle_at_40%_35%,#fffaf0,#ffe0a6_60%,#ffc879)] shadow-[0_0_80px_30px_rgb(255_214_150/0.55),0_0_220px_110px_rgb(255_200_130/0.3)]" />
-            </m.div>
-          )}
+          {/* Hidden by style, not by script: the first paint must be the same for everyone. */}
+          <m.div style={{ x: sunX, y: sunY }} className="absolute left-0 top-0 max-lg:hidden motion-reduce:hidden">
+            <div className="h-40 w-40 rounded-full bg-[radial-gradient(circle_at_40%_35%,#fffaf0,#ffe0a6_60%,#ffc879)] shadow-[0_0_80px_30px_rgb(255_214_150/0.55),0_0_220px_110px_rgb(255_200_130/0.3)]" />
+          </m.div>
           <div className={cn("absolute left-[55vw] top-[9vh] h-28 w-28 rounded-full bg-[#eef1ff] shadow-[0_0_100px_30px_rgb(150_165_255/0.4),inset_-20px_-10px_0_rgb(160_170_220/0.6)] transition-[opacity,transform] duration-1000 max-lg:hidden", step === 4 ? "opacity-100" : "translate-y-24 opacity-0")} />
         </div>
       </div>
@@ -99,7 +98,7 @@ export function DayStory({ header, intro }: { header: React.ReactNode; intro: Re
         </div>
         <div className="hidden lg:block">
           <div className="sticky top-0 flex h-svh items-center justify-center [perspective:1200px]">
-            <m.div style={calm ? undefined : { rotateX: tiltX, rotateY: tiltY }} className="[@media(max-height:680px)]:scale-90">
+            <m.div style={{ rotateX: tiltX, rotateY: tiltY }} className="[@media(max-height:680px)]:scale-90">
               <Phone step={step} />
             </m.div>
           </div>
