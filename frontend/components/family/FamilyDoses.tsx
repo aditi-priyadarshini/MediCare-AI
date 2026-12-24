@@ -6,7 +6,7 @@ import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { Alert, Button, PageLoading } from "@/components/ui/primitives";
 import { api, errorMessage } from "@/lib/api-client";
 import { useAsync } from "@/lib/hooks";
-import { dayLabel, doseState, doseWhen, formatInstant, groupDosesByDay, type DoseState } from "@/lib/medications";
+import { dayKey, dayLabel, doseState, doseWhen, formatInstant, groupDosesByDay, type DoseState } from "@/lib/medications";
 import type { Dose, Page } from "@/lib/types";
 
 const STATE: Record<DoseState, { label: string; tone: StatusTone }> = {
@@ -24,6 +24,7 @@ export function FamilyDoses({ patientId, patientName, timezone }: { patientId: s
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const now = new Date();
+  const today = dayKey(now, timezone);
 
   async function act(d: Dose, action: "take" | "skip" | "reset") {
     setBusy(d.id);
@@ -72,7 +73,8 @@ export function FamilyDoses({ patientId, patientName, timezone }: { patientId: s
                       </p>
                       <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
                       <div className="flex flex-wrap gap-2">
-                        {d.status === "pending" ? (
+                        {/* Not for a later day: one slip would record a dose that nobody has given. */}
+                        {d.status === "pending" && g.key > today ? null : d.status === "pending" ? (
                           <>
                             <Button variant="secondary" disabled={busy !== null} aria-label={`Given: ${about}`} onClick={() => void act(d, "take")}>
                               <Check className="h-4 w-4" aria-hidden /> Given

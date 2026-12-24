@@ -6,7 +6,7 @@ database each time, so ending access works from the next request on.
 
 import uuid
 from collections.abc import Iterable
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -24,6 +24,8 @@ from app.family.models import (
 from app.identity.models import User
 from app.medications.service import profile_timezone
 from app.patients.models import PatientProfile
+
+NOTICE = timedelta(days=30)
 
 
 def status(grant: CaregiverGrant, at: datetime | None = None) -> str:
@@ -76,6 +78,40 @@ def reminded_for(db: Session, patient_ids: Iterable[uuid.UUID]) -> dict[uuid.UUI
                 out[child.user_id] = (grant.caregiver_user_id, name or "Your child")
                 break
     return out
+
+
+def coming_of_age(db: Session, now: datetime) -> list[dict]:
+    """Told once, 30 days ahead (or at once when there is less left): what the guardian will no
+    longer be able to do, while there is time to prepare. As rows for `notifications`."""
+    around = now.date()
+    soon = db.scalars(
+        select(DependentProfile).where(
+            DependentProfile.adult_on > around - timedelta(days=1),
+            DependentProfile.adult_on <= around + NOTICE + timedelta(days=1),
+        )
+    ).all()
+    guardians = reminded_for(db, [c.user_id for c in soon])
+    rows = []
+    for child in soon:
+        to = guardians[child.user_id]
+        today = now.astimezone(ZoneInfo(profile_timezone(db, child.user_id))).date()
+        if to is None or not today < child.adult_on <= today + NOTICE:
+            continue
+        day = f"{child.adult_on.day} {child.adult_on:%B %Y}"
+        rows.append(
+            {
+                "id": uuid.uuid4(),
+                "patient_user_id": to[0],
+                "kind": "family_change",
+                "dedupe_key": f"adult:{child.id}",
+                "title": f"{to[1]} comes of age on {day}",
+                "body": f"From that day you see only the profile and the emergency summary of "
+                f"{to[1]}. You can no longer change medicines or record doses, and the reminders "
+                "to you stop. Agree now on who will look after the medicines.",
+                "due_at": now,
+            }
+        )
+    return rows
 
 
 def log(

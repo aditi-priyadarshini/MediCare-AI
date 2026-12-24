@@ -21,7 +21,7 @@ from app.calls import worker as call_worker
 from app.calls.push import PushProvider
 from app.core.config import Settings
 from app.discovery.reminders import appointment_reminders
-from app.family.access import reminded_for
+from app.family.access import coming_of_age, reminded_for
 from app.identity.models import User
 from app.identity.providers import EmailProvider
 from app.medications import service as svc
@@ -252,6 +252,8 @@ def tick(
     )
     if settings.feature_visits:
         stats.notifications_created += _insert_notifications(db, appointment_reminders(db, now))
+    if settings.feature_dependents:
+        stats.notifications_created += _insert_notifications(db, coming_of_age(db, now))
     stats.delivered = deliver(db, now)
     db.flush()
     stats.emails_sent = send_emails(db, now, email, settings)

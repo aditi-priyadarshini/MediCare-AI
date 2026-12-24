@@ -381,3 +381,30 @@ def test_an_adult_still_gets_their_own_reminders(alice, settings, db):
     due = datetime.combine(day, time(8), ZoneInfo(made["timezone"])) + timedelta(minutes=1)
     tick(db, settings, due)
     assert [n.title for n in feed(db)] == ["Time to take Tablet"]
+
+
+def test_the_guardian_is_told_30_days_ahead_and_once(alice, settings, db):
+    pid = child_of(alice)
+    noon = datetime.now(UTC).replace(hour=6)  # the same day in India
+    today = noon.date()
+    for days in (31, 0, -1):
+        come_of_age(db, pid, today + timedelta(days=days))
+        tick(db, settings, noon)
+        assert feed(db) == [], days
+    come_of_age(db, pid, today + timedelta(days=30))
+    tick(db, settings.model_copy(update={"feature_dependents": False}), noon)
+    assert feed(db) == []
+    tick(db, settings, noon)
+    tick(db, settings, noon + timedelta(days=3))
+    (n,) = feed(db)
+    day = today + timedelta(days=30)
+    assert n.title == f"Mia comes of age on {day.day} {day:%B %Y}"
+    assert n.kind == "family_change"  # in the app only, never emailed
+
+
+def test_nobody_is_told_about_a_closed_profile(alice, settings, db):
+    pid = child_of(alice)
+    come_of_age(db, pid, datetime.now(UTC).date() + timedelta(days=10))
+    assert alice.delete(f"/family/dependents/{pid}").status_code == 204
+    tick(db, settings, datetime.now(UTC))
+    assert feed(db) == []
