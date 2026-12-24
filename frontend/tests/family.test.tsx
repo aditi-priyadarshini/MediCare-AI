@@ -248,11 +248,14 @@ it("opens the emergency summary only when asked, with 112 at hand", async () => 
 
 it("adds a child only after the declaration, and shows the day the access shrinks", async () => {
   const user = userEvent.setup();
+  const dose = { id: "d1", medication_id: "m1", schedule_id: "s1", scheduled_at: new Date(Date.now() - 60_000).toISOString(), status: "pending", taken_at: null, note: null, supply_id: null, units_used: null, overdue: false, medication_name: "Syrup", dose_text: "5 ml" };
   const guardian_consent = { language: "en", label: "I may look after this child", description: "Nobody checks this.", hash: "g".repeat(64) };
-  const child: GrantReceived = { id: "g9", patient_id: "c1", patient_name: "Mia", permissions: ["view_profile", "view_medications", "manage_medications", "emergency_access"], status: "active", expires_at: null, dependent: true, adult_on: "2036-05-01" };
+  const child: GrantReceived = { id: "g9", patient_id: "c1", patient_name: "Mia", permissions: ["view_profile", "view_medications", "manage_medications", "manage_reminders", "emergency_access"], status: "active", expires_at: null, dependent: true, adult_on: "2036-05-01" };
   const normal = apiMock.getMockImplementation()!;
   apiMock.mockImplementation(async (path: string, opts?: { method?: string }) => {
     if (path === "/family/patients/c1/medications") return [];
+    if (path === "/family/patients/c1/reminders") return { timezone: "Asia/Kolkata", medicines: [] };
+    if (path.startsWith("/family/patients/c1/doses?")) return { items: [dose], total: 1, limit: 100, offset: 0 };
     if (/^\/family\/patients\/c1\/(allergies|conditions|emergency\/contacts)$/.test(path) && !opts?.method) return { items: [], total: 0, limit: 50, offset: 0 };
     const out = await normal(path, opts);
     if (path.startsWith("/family/grants") && !opts?.method) return { ...out, guardian_consent };
@@ -287,7 +290,10 @@ it("adds a child only after the declaration, and shows the day the access shrink
   expect(sent).toHaveBeenLastCalledWith("/family/patients/c1/allergies", { method: "POST", body: { substance: "Peanut", reaction: null, severity: null } });
   expect(apiMock.mock.calls.filter(([p]) => /^\/(allergies|conditions|emergency)/.test(p))).toEqual([]); // never the guardian's own
   expect((await axe(container)).violations).toEqual([]);
-  await user.click(screen.getByRole("button", { name: "Remove profile of Mia" }));
+  expect(screen.getByText(/The reminders come to your notifications/)).toBeInTheDocument();
+  await user.click(await screen.findByRole("button", { name: /^Given: Syrup/ }));
+  expect(sent).toHaveBeenLastCalledWith("/family/patients/c1/doses/d1/take", { method: "POST" });
+  await user.click(await screen.findByRole("button", { name: "Remove profile of Mia" }));
   await user.click(screen.getByRole("button", { name: "Remove it" }));
   expect(sent).toHaveBeenLastCalledWith("/family/dependents/c1", { method: "DELETE" });
   expect(await screen.findByText("The profile of Mia is closed.")).toBeInTheDocument();

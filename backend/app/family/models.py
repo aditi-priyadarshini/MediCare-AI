@@ -71,6 +71,7 @@ GUARDIAN_PERMISSIONS = (
     "view_profile",
     "view_medications",
     "manage_medications",
+    "manage_reminders",
     "emergency_access",
 )
 ADULT_PERMISSIONS = ("view_profile", "emergency_access")

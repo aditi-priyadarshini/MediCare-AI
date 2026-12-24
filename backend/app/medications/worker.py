@@ -21,6 +21,7 @@ from app.calls import worker as call_worker
 from app.calls.push import PushProvider
 from app.core.config import Settings
 from app.discovery.reminders import appointment_reminders
+from app.family.access import reminded_for
 from app.identity.models import User
 from app.identity.providers import EmailProvider
 from app.medications import service as svc
@@ -62,6 +63,26 @@ def _insert_notifications(db: Session, rows: list[dict]) -> int:
     return created
 
 
+def _to_guardians(db: Session, rows: list[dict]) -> list[dict]:
+    """A child without a login cannot read a reminder: it goes to the guardian and names the
+    child. Dropped when nobody may have it any more (closed, or the child came of age)."""
+    children = reminded_for(db, {r["patient_user_id"] for r in rows})
+    out = []
+    for row in rows:
+        if row["patient_user_id"] in children:
+            to = children[row["patient_user_id"]]
+            if to is None:
+                continue
+            row = {**row, "patient_user_id": to[0], "title": f"{to[1]}: {row['title']}"}
+            if row["kind"] == "dose_due":
+                row["body"] = (
+                    "Open Family in MediCare AI and confirm once it has been given. "
+                    "It stays pending until you do."
+                )
+        out.append(row)
+    return out
+
+
 def generate_all_doses(db: Session, now: datetime) -> int:
     pairs = db.execute(
         select(MedicationSchedule, Medication)
@@ -97,7 +118,7 @@ def create_dose_notifications(db: Session, now: datetime) -> int:
         }
         for dose, med in rows
     ]
-    return _insert_notifications(db, payload)
+    return _insert_notifications(db, _to_guardians(db, payload))
 
 
 def create_alert_notifications(db: Session, now: datetime) -> int:
@@ -142,7 +163,7 @@ def create_alert_notifications(db: Session, now: datetime) -> int:
                     "supply_id": a.supply_id,
                 }
             )
-    return _insert_notifications(db, payload)
+    return _insert_notifications(db, _to_guardians(db, payload))
 
 
 def _has_email_consent(db: Session, user_id) -> bool:

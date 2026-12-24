@@ -5,6 +5,7 @@ database each time, so ending access works from the next request on.
 """
 
 import uuid
+from collections.abc import Iterable
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
@@ -22,6 +23,7 @@ from app.family.models import (
 )
 from app.identity.models import User
 from app.medications.service import profile_timezone
+from app.patients.models import PatientProfile
 
 
 def status(grant: CaregiverGrant, at: datetime | None = None) -> str:
@@ -48,6 +50,32 @@ def allowed(db: Session, grant: CaregiverGrant) -> list[str]:
         return [p for p in PERMISSIONS if p in grant.permissions]
     grown = today_for(db, grant.patient_user_id) >= child.adult_on
     return list(ADULT_PERMISSIONS if grown else GUARDIAN_PERMISSIONS)
+
+
+def reminded_for(db: Session, patient_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, tuple | None]:
+    """Who gets the reminders of a child, as (user id, name of the child); None when nobody may.
+    People who are not dependents are left out: they get their own."""
+    out: dict[uuid.UUID, tuple | None] = {}
+    for child in db.scalars(
+        select(DependentProfile).where(DependentProfile.user_id.in_(set(patient_ids)))
+    ):
+        out[child.user_id] = None
+        grants = db.scalars(
+            select(CaregiverGrant)
+            .join(User, User.id == CaregiverGrant.caregiver_user_id)
+            .where(CaregiverGrant.patient_user_id == child.user_id, User.is_active.is_(True))
+            .order_by(CaregiverGrant.created_at)
+        )
+        for grant in grants:
+            if status(grant) == "active" and "manage_reminders" in allowed(db, grant):
+                name = db.scalar(
+                    select(PatientProfile.display_name).where(
+                        PatientProfile.user_id == child.user_id
+                    )
+                )
+                out[child.user_id] = (grant.caregiver_user_id, name or "Your child")
+                break
+    return out
 
 
 def log(
