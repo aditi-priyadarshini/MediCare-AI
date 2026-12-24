@@ -70,7 +70,7 @@ All on 23 December 2026, on Windows with PostgreSQL 16.
 3. **Regulatory assessment.** Whether this is a medical device in India, and what the DPDP Act requires, is undecided. See [`SECURITY.md`](SECURITY.md) §10.
 4. **Independent security test.**
 5. **A practised restore.** Run a backup and restore on the real server, and schedule off-server copies.
-6. **Monitoring.** Nobody is told when the server or the reminder worker stops.
+6. **Monitoring.** `deploy/watch.sh` can tell you when the server, the reminder worker, the disk or the backup needs attention, but it has to be set up on the server and proved once (README: Alerts). Until then nobody is told. There is no alert on the API error rate.
 7. **Production settings:** ClamAV, Redis, `ADMIN_MFA_REQUIRED=true`, HTTPS, working email. *Admin > System status* checks these live.
 8. **Accessibility and language review** with a screen reader and native Hindi and Odia speakers.
 
