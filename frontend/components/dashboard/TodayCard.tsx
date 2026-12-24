@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Clock, SkipForward } from "lucide-react";
+import * as m from "motion/react-m";
 import Link from "next/link";
 import { useState } from "react";
 import { DashboardWidget } from "@/components/dashboard/DashboardWidget";
@@ -100,10 +101,10 @@ export function TodayCard({ doses }: { doses: AsyncState<Page<Dose>> }) {
             const busy = busyId === d.id;
             const name = d.medication_name ?? "";
             return (
-              <li key={d.id} className="relative flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pb-6 pl-8 last:pb-1">
+              <m.li layout="position" key={d.id} className="relative flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pb-6 pl-8 last:pb-1">
                 {i < today.length - 1 && <span aria-hidden className="absolute bottom-0 left-[7px] top-5 w-0.5 bg-line" />}
                 <span aria-hidden className={cn("absolute left-0 top-1 flex h-4 w-4 items-center justify-center rounded-full border-2 text-white", DOT[state])}>
-                  {state === "taken" && <Check className="h-3 w-3" strokeWidth={3} />}
+                  {state === "taken" && <Check className="tick-in h-3 w-3" strokeWidth={3} />}
                 </span>
                 <div className="min-w-0 flex-1 basis-48">
                   <p className="text-sm font-medium text-ink-soft tnum">{formatInstant(doseWhen(d), tz)}</p>
@@ -126,7 +127,7 @@ export function TodayCard({ doses }: { doses: AsyncState<Page<Dose>> }) {
                     </Button>
                   </div>
                 )}
-              </li>
+              </m.li>
             );
           })}
         </ol>

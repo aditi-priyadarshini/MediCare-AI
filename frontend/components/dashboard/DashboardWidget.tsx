@@ -44,7 +44,7 @@ export function DashboardWidget({
     <Card
       aria-labelledby={headingId}
       data-widget={id}
-      className={cn("h-full min-w-0", tone === "ai" && "border-lavender-700/15 bg-lavender-100 shadow-none", className)}
+      className={cn("h-full min-w-0", tone === "ai" && "!border-lavender-700/15 !bg-lavender-100 !shadow-none", className)}
     >
       <div className="mb-4 flex min-h-[44px] flex-wrap items-center justify-between gap-2">
         <h2 id={headingId} className="flex min-w-0 items-center gap-2.5 text-h3 text-navy-900">

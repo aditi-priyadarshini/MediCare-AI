@@ -1,6 +1,7 @@
 "use client";
 
 import { LogOut, MoreHorizontal } from "lucide-react";
+import * as m from "motion/react-m";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -30,21 +31,23 @@ export function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
     <>
       <nav
         aria-label={t("nav.quick")}
-        className="print:hidden fixed inset-x-0 bottom-0 z-nav flex border-t border-line bg-surface pb-[var(--safe-area-inset-bottom,env(safe-area-inset-bottom))] lg:hidden"
+        className="print:hidden fixed inset-x-0 bottom-0 z-nav flex rounded-t-xl border-t border-line bg-surface shadow-[0_-8px_24px_-12px_rgb(18_42_47/0.18)] pb-[var(--safe-area-inset-bottom,env(safe-area-inset-bottom))] lg:hidden"
       >
         {MOBILE_PRIMARY.map(({ href, icon: Icon, label, shortLabel }) => {
           const active = isActive(pathname, href);
           return (
             <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn(item, active ? "font-semibold text-brand-900" : "text-ink-soft")}>
-              <span aria-hidden className={cn("flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-fast", active && "bg-mint-200 text-brand-900")}>
-                <Icon className="h-5 w-5" />
+              <span aria-hidden className={cn("relative flex h-8 w-14 items-center justify-center rounded-full transition-transform duration-fast active:scale-90", active && "text-brand-900")}>
+                {/* One pill for all tabs: it slides to the tab that was tapped. */}
+                {active && <m.span layoutId="tab-pill" className="absolute inset-0 rounded-full bg-mint-200" />}
+                <Icon className="relative h-5 w-5" strokeWidth={active ? 2.4 : 2} />
               </span>
               <span>{labelText(shortLabel ?? label, t)}</span>
             </Link>
           );
         })}
         <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} className={cn(item, "text-ink-soft")}>
-          <span aria-hidden className="flex h-7 w-14 items-center justify-center">
+          <span aria-hidden className="flex h-8 w-14 items-center justify-center">
             <MoreHorizontal className="h-5 w-5" />
           </span>
           <span>{t("nav.more")}</span>
