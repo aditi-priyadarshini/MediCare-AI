@@ -545,3 +545,129 @@ def test_the_child_is_written_to_once(alice, settings, outbox, db):
     (mail,) = mails()
     assert "/take-over" in mail.body
     assert "Mia" not in mail.body and alice.email not in mail.body
+
+
+# ------------------------------------------------------------------- more than one guardian
+def invite(actor, pid, email, name="Bob"):
+    return actor.post(f"/family/dependents/{pid}/guardians", json={"name": name, "email": email})
+
+
+def join(actor, gid):
+    shown = actor.get("/family/grants").json()["guardian_consent"]["hash"]
+    body = {"relationship": "grandparent", "text_hash": shown}
+    return actor.post(f"/family/grants/{gid}/accept", json=body)
+
+
+def two_guardians(alice, bob):
+    pid, mid, due = reminded_child(alice)
+    gid = invite(alice, pid, bob.email).json()["id"]
+    assert join(bob, gid).status_code == 200
+    return pid, mid, gid, due
+
+
+def listed(actor, pid):
+    return {g["email"]: g for g in actor.get(f"/family/dependents/{pid}/guardians").json()}
+
+
+def test_a_second_guardian_declares_for_themselves(alice, bob, db):
+    pid, _, _ = reminded_child(alice)
+    assert address(alice, pid).status_code == 204
+    assert invite(bob, pid, "x@example.com").status_code == 404
+    gid = invite(alice, pid, bob.email.upper()).json()["id"]
+    assert code(invite(alice, pid, bob.email)) == (409, "GRANT_EXISTS")
+    assert code(invite(alice, pid, alice.email)) == (409, "GRANT_EXISTS")
+    assert invite(alice, pid, CHILD).status_code == 422
+    # Before the answer: the name of the child, nothing else.
+    (waiting,) = bob.get("/family/grants").json()["received"]
+    assert (waiting["status"], waiting["dependent"], waiting["patient_name"]) == (
+        "waiting", True, "Mia",
+    )  # fmt: skip
+    assert waiting["patient_id"] is None and waiting["handover_email"] is None
+    assert bob.get(f"/family/patients/{pid}/summary").status_code == 404
+    assert bob.post(f"/family/grants/{gid}/accept").status_code == 422  # not without it
+    assert join(bob, gid).status_code == 200
+    me = db.scalar(select(User.id).where(User.email == bob.email))
+    row = db.scalar(select(UserConsent).where(UserConsent.user_id == me))
+    assert (row.consent_type, row.scope) == (
+        "guardian_declaration", {"relationship": "grandparent"},
+    )  # fmt: skip
+    url = f"/family/patients/{pid}/medications"
+    assert bob.post(url, json={"display_name": "Drops"}).status_code == 201
+    seen = listed(bob, pid)
+    assert seen[bob.email]["you"] and seen[bob.email]["can_end"]
+    assert not seen[alice.email]["can_end"]
+    assert listed(alice, pid)[bob.email]["can_end"]
+
+
+def test_both_are_reminded_and_told_of_changes(alice, bob, settings, db):
+    pid, mid, _, due = two_guardians(alice, bob)
+    ids = dict(db.execute(select(User.email, User.id).where(User.email.is_not(None))).all())
+    url = f"/family/patients/{pid}/medications/{mid}"
+    assert bob.patch(url, json={"dose_text": "5 ml"}).status_code == 200
+    (n,) = feed(db)
+    assert n.patient_user_id == ids[alice.email]
+    assert n.title.endswith("changed the medicines of Mia") and "5 ml" in n.body
+    tick(db, settings, due)
+    tick(db, settings, due)
+    doses = [n for n in feed(db) if n.kind == "dose_due"]
+    assert {n.patient_user_id for n in doses} == {ids[alice.email], ids[bob.email]}
+    assert len(doses) == 2
+    # Whoever gives it, it is done for both.
+    one = f"/family/patients/{pid}/doses/{doses[0].dose_log_id}/take"
+    assert bob.post(one).status_code == 200
+    assert code(alice.post(one)) == (409, "DOSE_ALREADY_LOGGED")
+    assert all(n.read_at for n in feed(db) if n.kind == "dose_due")
+
+
+def test_who_can_end_what(alice, bob, make_actor):
+    pid, _, gid, _ = two_guardians(alice, bob)
+    first = listed(alice, pid)[alice.email]["id"]
+    assert bob.delete(f"/family/grants/{first}").status_code == 404  # not who invited them
+    assert code(alice.delete(f"/family/dependents/{pid}")) == (409, "OTHER_GUARDIAN")
+    assert alice.delete(f"/family/grants/{gid}").status_code == 204
+    assert bob.get(f"/family/patients/{pid}/summary").status_code == 403
+    assert code(alice.delete(f"/family/grants/{first}")) == (409, "DEPENDENT_NEEDS_GUARDIAN")
+    # Again, and now the first one leaves.
+    again = invite(alice, pid, bob.email).json()["id"]
+    assert code(alice.delete(f"/family/grants/{first}")) == (409, "DEPENDENT_NEEDS_GUARDIAN")
+    assert join(bob, again).status_code == 200
+    assert alice.delete(f"/family/grants/{first}").status_code == 204
+    assert alice.delete(f"/family/grants/{again}").status_code == 403  # no longer theirs to end
+    assert bob.get(f"/family/patients/{pid}/medications").status_code == 200
+    assert code(bob.delete(f"/family/grants/{again}")) == (409, "DEPENDENT_NEEDS_GUARDIAN")
+    assert bob.delete(f"/family/dependents/{pid}").status_code == 204
+
+
+def test_an_invitation_can_be_declined_or_withdrawn(alice, bob, make_actor):
+    pid = child_of(alice)
+    one = invite(alice, pid, bob.email).json()["id"]
+    assert bob.delete(f"/family/grants/{one}").status_code == 204
+    two = invite(alice, pid, bob.email).json()["id"]
+    assert make_actor("eve@example.com").delete(f"/family/grants/{two}").status_code == 404
+    assert alice.delete(f"/family/grants/{two}").status_code == 204
+    assert join(bob, two).status_code == 404
+    alice.app.state.settings.rate_limit_enabled = False
+    for n in range(3):
+        assert invite(alice, pid, f"g{n}@example.com").status_code == 201
+    assert code(invite(alice, pid, "g9@example.com")) == (409, "LIMIT_REACHED")
+
+
+def test_guardians_and_the_grown_child(alice, bob, outbox, make_actor, db):
+    pid, _, gid, _ = two_guardians(alice, bob)
+    taken = address(alice, pid, bob.email)
+    assert code(taken) == (409, "HANDOVER_EMAIL_NOT_POSSIBLE")
+    late = make_actor("late@example.com")
+    open_ = invite(bob, pid, late.email).json()["id"]
+    assert address(bob, pid).status_code == 204
+    come_of_age(db, pid)
+    assert join(late, open_).status_code == 404  # only the grown child can let somebody in now
+    assert invite(alice, pid, "x@example.com").status_code == 403
+    start(late)
+    assert claim(late, sent_code(outbox)).status_code == 200
+    db.expire_all()
+    assert db.get(CaregiverGrant, uuid.UUID(open_)).revoked_at is not None
+    assert alice.delete(f"/family/grants/{gid}").status_code == 404  # the owner's to end now
+    for guardian in (alice, bob):
+        (g,) = guardian.get("/family/grants").json()["received"]
+        assert g["permissions"] == ["view_profile", "emergency_access"]
+    assert len([n for n in feed(db) if "taken over" in n.title]) == 2

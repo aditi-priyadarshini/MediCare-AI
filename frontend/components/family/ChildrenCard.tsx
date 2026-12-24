@@ -3,6 +3,8 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { AddChildForm } from "@/components/family/AddChildForm";
+import { GuardianInvitation } from "@/components/family/GuardianInvitation";
+import { Guardians } from "@/components/family/Guardians";
 import { HandoverEmail } from "@/components/family/HandoverEmail";
 import { PatientView } from "@/components/family/PatientView";
 import { ConfirmationDialog } from "@/components/ui/Dialog";
@@ -53,6 +55,21 @@ export function ChildrenCard({ items, consent, onChanged }: { items: GrantReceiv
       {items.length > 0 && (
         <ul className="space-y-4">
           {items.map((g) => {
+            if (g.status === "waiting") {
+              return (
+                <li key={g.id} className="rounded-lg border border-line p-4">
+                  <GuardianInvitation
+                    invitation={g}
+                    consent={consent}
+                    onDone={(said) => {
+                      setFailure(null);
+                      setNotice(said);
+                      void onChanged();
+                    }}
+                  />
+                </li>
+              );
+            }
             const full = g.permissions.includes("manage_medications");
             return (
               <li key={g.id} className="space-y-3 rounded-lg border border-line p-4">
@@ -85,6 +102,16 @@ export function ChildrenCard({ items, consent, onChanged }: { items: GrantReceiv
                     </Button>
                   )}
                 </div>
+                {open === g.id && g.patient_id && full && consent && (
+                  <Guardians
+                    patientId={g.patient_id}
+                    childName={g.patient_name}
+                    onLeft={() => {
+                      setNotice(`You no longer look after ${g.patient_name}.`);
+                      void onChanged();
+                    }}
+                  />
+                )}
                 {open === g.id && g.patient_id && <PatientView patientId={g.patient_id} />}
               </li>
             );

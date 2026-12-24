@@ -1062,6 +1062,19 @@
    "total": "integer"
   }
  },
+ "GET /api/v1/family/dependents/{patient_id}/guardians": {
+  "required": [
+   "path:patient_id"
+  ],
+  "response": {
+   "[].can_end": "boolean",
+   "[].email": "string",
+   "[].id": "string",
+   "[].name": "string",
+   "[].status": "string",
+   "[].you": "boolean"
+  }
+ },
  "GET /api/v1/family/grants": {
   "required": [],
   "response": {
@@ -3569,6 +3582,21 @@
    "patient_name": "string",
    "permissions": "array<string>",
    "status": "string"
+  }
+ },
+ "POST /api/v1/family/dependents/{patient_id}/guardians": {
+  "required": [
+   "body:email",
+   "body:name",
+   "path:patient_id"
+  ],
+  "response": {
+   "can_end": "boolean",
+   "email": "string",
+   "id": "string",
+   "name": "string",
+   "status": "string",
+   "you": "boolean"
   }
  },
  "POST /api/v1/family/grants": {

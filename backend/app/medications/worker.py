@@ -65,22 +65,22 @@ def _insert_notifications(db: Session, rows: list[dict]) -> int:
 
 
 def _to_guardians(db: Session, rows: list[dict]) -> list[dict]:
-    """A child without a login cannot read a reminder: it goes to the guardian and names the
-    child. Dropped when nobody may have it any more (closed, or the child came of age)."""
+    """A child without a login cannot read a reminder: it goes to every guardian and names
+    the child. Dropped when nobody may have it any more (closed, or the child came of age)."""
     children = reminded_for(db, {r["patient_user_id"] for r in rows})
     out = []
     for row in rows:
         if row["patient_user_id"] in children:
-            to = children[row["patient_user_id"]]
-            if to is None:
-                continue
-            row = {**row, "patient_user_id": to[0], "title": f"{to[1]}: {row['title']}"}
+            to, name = children[row["patient_user_id"]]
+            row = {**row, "title": f"{name}: {row['title']}"}
             if row["kind"] == "dose_due":
                 row["body"] = (
                     "Open Family in MediCare AI and confirm once it has been given. "
-                    "It stays pending until you do."
+                    "It stays pending until somebody does."
                 )
-        out.append(row)
+            out += [{**row, "id": uuid.uuid4(), "patient_user_id": guardian} for guardian in to]
+        else:
+            out.append(row)
     return out
 
 

@@ -59,31 +59,37 @@ def allowed(db: Session, grant: CaregiverGrant) -> list[str]:
     return list(ADULT_PERMISSIONS if grown else GUARDIAN_PERMISSIONS)
 
 
-def reminded_for(db: Session, patient_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, tuple | None]:
-    """Who gets the reminders of a child, as (user id, name of the child); None when nobody may.
+def guardians(db: Session, patient_id: uuid.UUID) -> list[CaregiverGrant]:
+    """The grants of everybody who looks after this child now, the first one first."""
+    grants = db.scalars(
+        select(CaregiverGrant)
+        .join(User, User.id == CaregiverGrant.caregiver_user_id)
+        .where(CaregiverGrant.patient_user_id == patient_id, User.is_active.is_(True))
+        .order_by(CaregiverGrant.accepted_at, CaregiverGrant.id)
+    )
+    return [g for g in grants if status(g) == "active"]
+
+
+def reminded_for(
+    db: Session, patient_ids: Iterable[uuid.UUID]
+) -> dict[uuid.UUID, tuple[list[uuid.UUID], str]]:
+    """Who gets the reminders of a child, and the name of the child. Nobody, when nobody may.
     People who are not dependents are left out: they get their own."""
-    out: dict[uuid.UUID, tuple | None] = {}
+    out = {}
     for child in db.scalars(
         select(DependentProfile).where(
             DependentProfile.user_id.in_(set(patient_ids)), DependentProfile.claimed_at.is_(None)
         )
     ):
-        out[child.user_id] = None
-        grants = db.scalars(
-            select(CaregiverGrant)
-            .join(User, User.id == CaregiverGrant.caregiver_user_id)
-            .where(CaregiverGrant.patient_user_id == child.user_id, User.is_active.is_(True))
-            .order_by(CaregiverGrant.created_at)
+        to = [
+            g.caregiver_user_id
+            for g in guardians(db, child.user_id)
+            if "manage_reminders" in allowed(db, g)
+        ]
+        name = db.scalar(
+            select(PatientProfile.display_name).where(PatientProfile.user_id == child.user_id)
         )
-        for grant in grants:
-            if status(grant) == "active" and "manage_reminders" in allowed(db, grant):
-                name = db.scalar(
-                    select(PatientProfile.display_name).where(
-                        PatientProfile.user_id == child.user_id
-                    )
-                )
-                out[child.user_id] = (grant.caregiver_user_id, name or "Your child")
-                break
+        out[child.user_id] = (to, name or "Your child")
     return out
 
 
@@ -98,26 +104,27 @@ def coming_of_age(db: Session, now: datetime) -> list[dict]:
             DependentProfile.adult_on <= around + NOTICE + timedelta(days=1),
         )
     ).all()
-    guardians = reminded_for(db, [c.user_id for c in soon])
+    told = reminded_for(db, [c.user_id for c in soon])
     rows = []
     for child in soon:
-        to = guardians[child.user_id]
+        to, name = told[child.user_id]
         today = now.astimezone(ZoneInfo(profile_timezone(db, child.user_id))).date()
-        if to is None or not today < child.adult_on <= today + NOTICE:
+        if not today < child.adult_on <= today + NOTICE:
             continue
         day = f"{child.adult_on.day} {child.adult_on:%B %Y}"
-        rows.append(
+        rows.extend(
             {
                 "id": uuid.uuid4(),
-                "patient_user_id": to[0],
+                "patient_user_id": guardian,
                 "kind": "family_change",
                 "dedupe_key": f"adult:{child.id}",
-                "title": f"{to[1]} comes of age on {day}",
+                "title": f"{name} comes of age on {day}",
                 "body": f"From that day you see only the profile and the emergency summary of "
-                f"{to[1]}. You can no longer change medicines or record doses, and the reminders "
+                f"{name}. You can no longer change medicines or record doses, and the reminders "
                 "to you stop. Agree now on who will look after the medicines.",
                 "due_at": now,
             }
+            for guardian in to
         )
     return rows
 

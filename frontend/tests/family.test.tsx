@@ -254,6 +254,7 @@ it("adds a child only after the declaration, and shows the day the access shrink
   const normal = apiMock.getMockImplementation()!;
   apiMock.mockImplementation(async (path: string, opts?: { method?: string }) => {
     if (path === "/family/patients/c1/medications") return [];
+    if (path === "/family/dependents/c1/guardians" && !opts?.method) return [{ id: "g9", name: "Me", email: "me@example.com", status: "active", you: true, can_end: false }];
     if (path === "/family/patients/c1/reminders") return { timezone: "Asia/Kolkata", medicines: [] };
     if (path.startsWith("/family/patients/c1/doses?")) return { items: [dose, { ...dose, id: "d2", scheduled_at: new Date(Date.now() + 25 * 3_600_000).toISOString() }], total: 2, limit: 100, offset: 0 };
     if (/^\/family\/patients\/c1\/(allergies|conditions|emergency\/contacts)$/.test(path) && !opts?.method) return { items: [], total: 0, limit: 50, offset: 0 };
@@ -313,4 +314,49 @@ it("says so when a child has come of age", async () => {
   expect(screen.getByText(/take over the profile with mia@example.com/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /address/ })).toBeNull(); // fixed by now
   expect(screen.queryByRole("button", { name: "Add a child" })).toBeNull(); // switched off
+});
+
+it("asks a second guardian for their own declaration, and lets somebody invite and end one", async () => {
+  const user = userEvent.setup();
+  const guardian_consent = { language: "en", label: "I may look after this child", description: "Nobody checks this.", hash: "g".repeat(64) };
+  const asked: GrantReceived = { id: "g7", patient_id: null, patient_name: "Mia", permissions: ["view_profile", "manage_medications"], status: "waiting", expires_at: null, dependent: true, adult_on: "2036-05-01" };
+  received = [asked];
+  const guardians = [
+    { id: "g7", name: "Me", email: "me@example.com", status: "active", you: true, can_end: true },
+    { id: "g8", name: "Gran", email: "gran@example.com", status: "waiting", you: false, can_end: true },
+  ];
+  const normal = apiMock.getMockImplementation()!;
+  apiMock.mockImplementation(async (path: string, opts?: { method?: string }) => {
+    if (path === "/family/dependents/c1/guardians" && !opts?.method) return guardians;
+    const out = await normal(path, opts);
+    if (path.startsWith("/family/grants") && !opts?.method) return { ...out, guardian_consent };
+    return path.endsWith("/summary") ? { ...out, patient_name: "Mia", dependent: true, permissions: ["view_profile"] } : out;
+  });
+  const sent = vi.fn((path: string) => {
+    if (path.endsWith("/accept")) received = [{ ...asked, patient_id: "c1", status: "active" }];
+    return {};
+  });
+  onSend = sent;
+  const { container } = render(<FamilyView />);
+  await user.click(await screen.findByRole("button", { name: "Accept for Mia" }));
+  expect(sent).not.toHaveBeenCalled();
+  await user.selectOptions(screen.getByRole("combobox", { name: "You are for Mia" }), "grandparent");
+  await user.click(screen.getByRole("checkbox", { name: /^I may look after this child/ }));
+  expect((await axe(container)).violations).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Accept for Mia" }));
+  expect(sent).toHaveBeenLastCalledWith("/family/grants/g7/accept", { method: "POST", body: { relationship: "grandparent", text_hash: "g".repeat(64) } });
+  await user.click(await screen.findByRole("button", { name: "Open Mia" }));
+  expect(await screen.findByText(/asked, not accepted yet/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Add a guardian" }));
+  await user.type(screen.getByRole("textbox", { name: "Their name" }), "Uncle");
+  await user.type(screen.getByRole("textbox", { name: "Their email address" }), "uncle@example.com");
+  expect((await axe(container)).violations).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Ask them" }));
+  expect(sent).toHaveBeenLastCalledWith("/family/dependents/c1/guardians", { method: "POST", body: { name: "Uncle", email: "uncle@example.com" } });
+  await user.click(await screen.findByRole("button", { name: "Withdraw for Gran" }));
+  await user.click(screen.getByRole("button", { name: "End access" }));
+  expect(sent).toHaveBeenLastCalledWith("/family/grants/g8", { method: "DELETE" });
+  await user.click(await screen.findByRole("button", { name: "Stop looking after them" }));
+  await user.click(screen.getByRole("button", { name: "Stop" }));
+  expect(await screen.findByText("You no longer look after Mia.")).toBeInTheDocument();
 });

@@ -35,6 +35,15 @@ export interface Grants {
   /** Only while children can be added. */
   guardian_consent?: ConsentText | null;
 }
+/** Somebody who looks after a child, or was asked to. */
+export interface Guardian {
+  id: string;
+  name: string;
+  email: string;
+  status: GrantStatus;
+  you: boolean;
+  can_end: boolean;
+}
 export interface CaregiverView {
   patient_name: string;
   dependent?: boolean;

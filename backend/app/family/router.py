@@ -46,6 +46,7 @@ from app.family.schemas import (
     GrantIn,
     GrantReceived,
     GrantsOut,
+    GuardianAcceptIn,
     MedicineReminders,
 )
 from app.identity.models import User
@@ -94,6 +95,10 @@ def _name(db: Session, user_id) -> str:
     return name or "A MediCare AI user"
 
 
+def _profile_id(db: Session, user_id) -> uuid.UUID:
+    return db.scalar(select(PatientProfile.id).where(PatientProfile.user_id == user_id))
+
+
 def _given(g: CaregiverGrant) -> GrantGiven:
     return GrantGiven(
         id=g.id,
@@ -118,7 +123,7 @@ def _received(db: Session, g: CaregiverGrant) -> GrantReceived:
         expires_at=g.expires_at,
         dependent=child is not None,
         adult_on=child.adult_on if child else None,
-        handover_email=child.handover_email if child else None,
+        handover_email=child.handover_email if child and g.accepted_at else None,
     )
 
 
@@ -239,7 +244,13 @@ def give_access(
 
 
 @router.post("/grants/{grant_id}/accept", response_model=GrantReceived)
-def accept_access(grant_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
+def accept_access(
+    grant_id: uuid.UUID,
+    request: Request,
+    user: CurrentUser,
+    db: DbDep,
+    body: GuardianAcceptIn | None = None,
+):
     grant = db.scalar(
         select(CaregiverGrant)
         .join(User, User.id == CaregiverGrant.patient_user_id)
@@ -254,6 +265,14 @@ def accept_access(grant_id: uuid.UUID, request: Request, user: CurrentUser, db: 
     if grant is None or access.status(grant) in ("ended", "expired"):
         raise _not_found()
     if grant.accepted_at is None:
+        if access.dependent(db, grant.patient_user_id) is not None:
+            if "manage_medications" not in access.allowed(db, grant):
+                raise _not_found()  # of age meanwhile: only they can give access now
+            if body is None:
+                raise AppError(422, "VALIDATION_ERROR", "Confirm that you may look after them.")
+            record_consent(db, user.id, DECLARATION, True, text_hash=body.text_hash,
+                           scope={"relationship": body.relationship},
+                           patient_profile_id=_profile_id(db, grant.patient_user_id))  # fmt: skip
         grant.caregiver_user_id, grant.accepted_at = user.id, now()
         record(db, "family.grant_accept", request, user.id, "caregiver_grant", grant.id)
         db.commit()
@@ -267,7 +286,11 @@ def end_access(grant_id: uuid.UUID, request: Request, user: CurrentUser, db: DbD
         select(CaregiverGrant)
         .where(
             CaregiverGrant.id == grant_id,
-            or_(CaregiverGrant.patient_user_id == user.id, _addressed_to(user)),
+            or_(
+                CaregiverGrant.patient_user_id == user.id,
+                _addressed_to(user),
+                CaregiverGrant.granted_by == user.id,  # a guardian who invited another
+            ),
         )
         .with_for_update()
     )
@@ -275,12 +298,23 @@ def end_access(grant_id: uuid.UUID, request: Request, user: CurrentUser, db: DbD
         raise _not_found()
     if grant.revoked_at is not None:
         return
-    if access.dependent(db, grant.patient_user_id) is not None:
-        raise AppError(
-            409,
-            "DEPENDENT_NEEDS_GUARDIAN",
-            "This child has no login of their own. Close the profile instead.",
-        )
+    child = access.dependent(db, grant.patient_user_id)
+    invited = grant.caregiver_user_id is None and grant.caregiver_email == user.email.lower()
+    mine = invited or user.id in (grant.patient_user_id, grant.caregiver_user_id)
+    if not mine:
+        # Whoever invited a guardian, as long as they look after the child themselves.
+        if child is None:
+            raise _not_found()
+        access.require(db, grant.patient_user_id, user, "manage_medications")
+    elif child is not None and grant.accepted_at is not None:
+        db.refresh(child, with_for_update=True)  # not both of two at the same moment
+        others = [g for g in access.guardians(db, child.user_id) if g.id != grant.id]
+        if not others:
+            raise AppError(
+                409,
+                "DEPENDENT_NEEDS_GUARDIAN",
+                "This child has no login of their own. Close the profile instead.",
+            )
     grant.revoked_at, grant.revoked_by = now(), user.id
     if user.id == grant.patient_user_id:  # only the patient's own answer goes in their ledger
         scope = {"grant_id": str(grant.id), "permissions": grant.permissions}
@@ -442,6 +476,13 @@ def close_dependent(patient_id: uuid.UUID, request: Request, user: CurrentUser, 
     if profile is None:
         raise _not_found()
     access.require(db, patient_id, user, "manage_medications")
+    db.refresh(profile, with_for_update=True)
+    if any(g.caregiver_user_id != user.id for g in access.guardians(db, patient_id)):
+        raise AppError(
+            409,
+            "OTHER_GUARDIAN",
+            "Somebody else looks after them too. You can leave instead.",
+        )
     profile.handover_email = None  # free for another profile
     child = db.get(User, patient_id)
     child.is_active = False
@@ -452,8 +493,7 @@ def close_dependent(patient_id: uuid.UUID, request: Request, user: CurrentUser, 
         )
     ):
         g.revoked_at, g.revoked_by = at, user.id
-    profile_id = db.scalar(select(PatientProfile.id).where(PatientProfile.user_id == patient_id))
-    record_consent(db, user.id, DECLARATION, False, patient_profile_id=profile_id)
+    record_consent(db, user.id, DECLARATION, False, patient_profile_id=_profile_id(db, patient_id))
     record(db, "family.dependent_close", request, user.id, "user", patient_id)
     db.commit()
 
@@ -472,21 +512,27 @@ def _tell_patient(
     db: Session, grant: CaregiverGrant, med: Medication, text_: str, what: str = "medicines"
 ) -> None:
     """In the app only: what changed, from what to what, so the patient can undo it."""
-    if access.dependent(db, grant.patient_user_id) is not None:
-        return  # nobody reads their list; the access log has it
+    title = f"{grant.caregiver_name} changed your {what}"
+    readers = [grant.patient_user_id]
+    child = access.reminded_for(db, readers).get(grant.patient_user_id)
+    if child is not None:  # nobody reads the child's own list: the other guardians are told
+        readers = [g for g in child[0] if g != grant.caregiver_user_id]
+        title = f"{grant.caregiver_name} changed the {what} of {child[1]}"
+        text_ = text_.replace("under Medicines", "under Family")
     at = now()
-    db.add(
-        Notification(
-            patient_user_id=grant.patient_user_id,
-            kind="family_change",
-            dedupe_key=f"family:{uuid.uuid4()}",
-            title=f"{grant.caregiver_name} changed your {what}",
-            body=text_,
-            due_at=at,
-            delivered_at=at,
-            medication_id=med.id,
+    for reader in readers:
+        db.add(
+            Notification(
+                patient_user_id=reader,
+                kind="family_change",
+                dedupe_key=f"family:{uuid.uuid4()}",
+                title=title,
+                body=text_,
+                due_at=at,
+                delivered_at=at,
+                medication_id=med.id,
+            )
         )
-    )
 
 
 @router.get("/patients/{patient_id}/medications", response_model=list[FamilyMedicineOut])

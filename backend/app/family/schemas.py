@@ -74,6 +74,36 @@ class HandoverClaimIn(BaseModel):
     password: Annotated[str, Field(min_length=1, max_length=256)]
 
 
+Relationship = Literal["parent", "grandparent", "sibling", "legal_guardian", "other"]
+
+
+class GuardianIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    email: EmailStr
+
+
+class GuardianAcceptIn(BaseModel):
+    """Only for a child: everyone who looks after one makes the declaration themselves."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    relationship: Relationship
+    text_hash: Annotated[str, Field(min_length=64, max_length=64)]
+
+
+class GuardianOut(BaseModel):
+    """`can_end`: the person asking invited them, or it is themselves and somebody else stays."""
+
+    id: uuid.UUID
+    name: str
+    email: str
+    status: GrantStatus
+    you: bool
+    can_end: bool
+
+
 class GrantGiven(BaseModel):
     """What the patient sees. `waiting` never says whether that address has an account."""
 

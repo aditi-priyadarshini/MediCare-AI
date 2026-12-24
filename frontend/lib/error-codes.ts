@@ -88,6 +88,7 @@ export const ERROR_CODES = {
   GRANT_LIMIT_REACHED: "Too many people have access.",
   DEPENDENT_NEEDS_GUARDIAN: "A child's profile cannot be left without a guardian.",
   HANDOVER_EMAIL_NOT_POSSIBLE: "This address cannot be used for taking over a profile.",
+  OTHER_GUARDIAN: "Another guardian looks after this child too.",
   GRANT_REVOKED: "Caregiver access was ended or ran out.",
   GRANT_PERMISSION_MISSING: "The caregiver may not do this; details name the permission.",
   SHARE_NOT_ACTIVE: "The share expired or was withdrawn.",
