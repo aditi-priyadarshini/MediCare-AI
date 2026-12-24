@@ -59,7 +59,7 @@ export function PharmacyFinder({ kind = "pharmacy" }: { kind?: keyof typeof WORD
     }
   }
 
-  async function search(e?: React.FormEvent, offset = 0) {
+  async function search(e?: React.FormEvent, offset = 0, at: Coords | null = coords) {
     e?.preventDefault();
     setBusy(true);
     setFailure(null);
@@ -67,8 +67,8 @@ export function PharmacyFinder({ kind = "pharmacy" }: { kind?: keyof typeof WORD
       const qs = queryString({
         q: q.trim(),
         city: city.trim(),
-        lat: coords?.lat,
-        lon: coords?.lon,
+        lat: at?.lat,
+        lon: at?.lon,
         medicine_id: medicine?.id,
         kind: kind === "hospital" ? kind : undefined,
         limit: 20,
@@ -94,11 +94,19 @@ export function PharmacyFinder({ kind = "pharmacy" }: { kind?: keyof typeof WORD
         </p>
       </div>
       <form onSubmit={search} className="space-y-3">
+        <LocationButton
+          coords={coords}
+          onChange={(c) => {
+            setCoords(c);
+            if (c) void search(undefined, 0, c); // one tap is enough to see what is near
+          }}
+        />
         <div className="grid gap-3 sm:grid-cols-2">
-          <TextField label="Name or area" value={q} onChange={(e) => setQ(e.target.value)} optional />
           <TextField label="City" value={city} onChange={(e) => setCity(e.target.value)} optional />
+          <TextField label="Name or area" value={q} onChange={(e) => setQ(e.target.value)} optional />
         </div>
-        {kind === "pharmacy" && <div>
+        {kind === "pharmacy" && <details>
+          <summary className="inline-flex min-h-control cursor-pointer items-center text-sm font-semibold text-teal-700 [&::-webkit-details-marker]:hidden">+ Check stock of a medicine</summary>
           <TextField
             label="Check stock of a medicine"
             hint="Optional. Pick a medicine from the list."
@@ -128,9 +136,8 @@ export function PharmacyFinder({ kind = "pharmacy" }: { kind?: keyof typeof WORD
             </ul>
           )}
           {medicine && <p className="mt-1 text-xs text-ink-soft">Showing reported stock of {medicine.name}.</p>}
-        </div>}
-        <LocationButton coords={coords} onChange={setCoords} />
-        <Button type="submit" loading={busy}>
+        </details>}
+        <Button type="submit" loading={busy} fullWidth className="sm:w-auto">
           {words.button}
         </Button>
       </form>

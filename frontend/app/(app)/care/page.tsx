@@ -37,8 +37,8 @@ function CareTabs() {
             className={segmentedItem(tab === id)}
           >
             {tab === id && <SegmentedPill group="care" />}
-            <span className="relative inline-flex items-center justify-center gap-2">
-              <Icon className="h-4 w-4" aria-hidden /> {label}
+            <span className="relative inline-flex items-center justify-center gap-1.5">
+              <Icon className="hidden h-4 w-4 sm:block" aria-hidden /> {label}
             </span>
           </button>
         ))}
@@ -61,14 +61,14 @@ export default function CarePage() {
         title="Find care"
         description="Look up pharmacies, hospitals and doctors, and keep track of appointment requests."
       />
-      <Alert tone="info" title="Check before you travel">
-        Listings can be out of date. Every entry shows where it came from and how old it is. This is not an emergency service: in an
-        emergency, call 112.
-      </Alert>
       {/* CareTabs reads ?tab= so a finished booking can land on Appointments; Next needs a Suspense boundary for that. */}
       <Suspense fallback={<PageLoading label="Loading" />}>
         <CareTabs />
       </Suspense>
+      <Alert tone="info" title="Check before you travel">
+        Listings can be out of date. Every entry shows where it came from and how old it is. This is not an emergency service: in an
+        emergency, call 112.
+      </Alert>
     </div>
   );
 }
