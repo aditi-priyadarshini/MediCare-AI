@@ -1,0 +1,38 @@
+name: Is the live site up
+
+# GitHub emails the person who last changed the schedule below when a run fails. Nothing on the
+# server is needed for this, so it also works when the server is completely down. It does not see
+# whether reminders are being sent: that is deploy/watch.sh. Scheduled runs can start late.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: ${{ vars.MOBILE_API_ORIGIN }}
+    steps:
+      - name: The site and its database answer
+        run: |
+          [ -n "$SITE" ] || { echo "::error::MOBILE_API_ORIGIN is not set"; exit 1; }
+          for path in /login /api/v1/meta/features; do
+            ok=""
+            # A deployment restarts the server for a minute or two. That is not a failure.
+            for try in 1 2 3 4 5 6; do
+              code=$(curl -sS -o /dev/null -m 20 -w '%{http_code}' "$SITE$path" || true)
+              [ "$code" = 200 ] && { ok=1; break; }
+              echo "$path answered ${code:-nothing}, try $try"; sleep 40
+            done
+            [ -n "$ok" ] || { echo "::error::$path does not answer"; exit 1; }
+          done
+      - name: The certificate is being renewed
+        run: |
+          host=${SITE#https://}; host=${host%%/*}
+          # Certificates for an IP address last six days, so two days left means renewal has failed.
+          echo | openssl s_client -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate -checkend 172800 \
+            || { echo "::error::The certificate ends within two days"; exit 1; }
