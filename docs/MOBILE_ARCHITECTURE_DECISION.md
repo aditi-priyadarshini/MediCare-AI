@@ -57,7 +57,7 @@ State meaning: *built* = code present and unit-tested; *packed* = included in an
 1. **WebView differences.** Behaviour depends on the phone's WebView version. Test on the oldest supported Android (8.0, API 26) and on a low-memory phone.
 2. **Late reminders.** Android may delay inexact alarms, and some manufacturers stop them. The settings page says reminders can be late. They are an aid, not a safety system.
 3. **Store review.** Health apps must complete Google Play's health declaration and publish a privacy policy.
-4. **Two packages.** The proof of concept uses `org.example.medicare.web` so both apps can be installed together. The final id must be chosen before the first upload to Google Play and can never change.
+4. **Two packages.** This app is `com.aditi.medicare`, the Expo app `org.example.medicare`, so both can be installed together. The id can never change after the first upload to Google Play.
 
 ## Before Expo can be removed
 
