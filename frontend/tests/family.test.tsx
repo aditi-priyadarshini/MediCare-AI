@@ -212,3 +212,36 @@ it("converts the patient's times to the clock here", () => {
   expect(timesHere(["08:00", "02:00"], "Asia/Kolkata", now, "Europe/London")).toEqual(["02:30", "20:30"]);
   expect(timesHere(["23:00"], "Europe/London", now, "Asia/Kolkata")).toEqual(["04:30"]);
 });
+
+it("opens the emergency summary only when asked, with 112 at hand", async () => {
+  const user = userEvent.setup();
+  received = [{ ...theirs, status: "active", patient_id: "p1", permissions: ["emergency_access"] }];
+  const normal = apiMock.getMockImplementation()!;
+  let ended = false;
+  apiMock.mockImplementation(async (path: string, opts?: object) => {
+    if (path.endsWith("/emergency")) {
+      if (ended) throw new ApiError(403, "GRANT_REVOKED", "You no longer have access to this person's records.");
+      return {
+        generated_at: "2026-12-24T08:00:00Z", display_name: "Meera", blood_group: "O+", blood_group_verification_status: "patient_reported",
+        allergies: [{ substance: "Penicillin", reaction: "Rash", severity: "severe", verification_status: "patient_reported" }], conditions: null, medications: null,
+        contacts: [{ name: "Ravi", relationship: "brother", phone_e164: "+919876543210", is_primary: true }], settings: {}, limitations: ["It may be incomplete."],
+      };
+    }
+    const out = await normal(path, opts);
+    return path.endsWith("/summary") ? { ...out, permissions: received[0]!.permissions, appointments: null, summary: { ...out.summary, categories: [], conditions: null, limitations: ["Files are not shared."] } } : out;
+  });
+  const { container } = render(<FamilyView />);
+  await user.click(await screen.findByRole("button", { name: "Open Meera" }));
+  expect(await screen.findByRole("link", { name: "Call 112" })).toHaveAttribute("href", "tel:112");
+  expect(screen.queryByText("Files are not shared.")).toBeNull(); // nothing else was allowed
+  expect(apiMock).not.toHaveBeenCalledWith("/family/patients/p1/emergency");
+  await user.click(screen.getByRole("button", { name: "Show summary" }));
+  expect(await screen.findByText("Penicillin")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "+919876543210" })).toHaveAttribute("href", "tel:+919876543210");
+  expect(screen.queryByText("Medicines listed")).toBeNull();
+  expect((await axe(container)).violations).toEqual([]);
+  ended = true;
+  await user.click(screen.getByRole("button", { name: "Show summary" }));
+  expect(await screen.findByText(/no longer have access/)).toBeInTheDocument();
+  expect(screen.queryByText("Penicillin")).toBeNull();
+});

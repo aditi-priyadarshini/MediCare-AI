@@ -21,6 +21,8 @@ from app.core.features import require_feature
 from app.core.pagination import Page, PageDep
 from app.core.ratelimit import enforce
 from app.discovery.models import Appointment, Doctor
+from app.emergency.router import build_emergency
+from app.emergency.schemas import EmergencySummary
 from app.family import access
 from app.family.models import PERMISSIONS, CaregiverAccessLog, CaregiverGrant
 from app.family.schemas import (
@@ -70,6 +72,7 @@ SEES = {  # permission -> parts of the shared summary
     "manage_reminders": [],
     "view_records": ["labs", "records"],
     "view_appointments": [],
+    "emergency_access": [],
 }
 
 
@@ -300,9 +303,21 @@ def look(patient_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
         appointments=appointments,
     )
     for p in allowed:
-        if p.startswith("manage_"):  # nothing of its own to see here
+        if p.startswith("manage_") or p == "emergency_access":  # opened, and logged, separately
             continue
         access.log(db, grant, user.id, p, "viewed")
+    db.commit()
+    return out
+
+
+@router.get("/patients/{patient_id}/emergency", response_model=EmergencySummary)
+def emergency(patient_id: uuid.UUID, request: Request, user: CurrentUser, db: DbDep):
+    """What the patient chose for their emergency summary, as it is now. Nothing more: a part
+    they switched off stays hidden, also from somebody who may see it elsewhere."""
+    enforce(request, "family-view", str(user.id), 60, 60)
+    grant = access.require(db, patient_id, user, "emergency_access")
+    out, _ = build_emergency(db, patient_id)
+    access.log(db, grant, user.id, "emergency_access", "viewed")
     db.commit()
     return out
 

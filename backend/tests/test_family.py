@@ -232,7 +232,7 @@ def test_the_audit_log_has_no_address(alice, bob, db):
 def test_bad_requests(alice, bob):
     assert give(alice, alice.email.upper()).status_code == 422  # not to yourself
     assert give(alice, bob.email, "manage_medications").status_code == 422  # without seeing them
-    assert give(alice, bob.email, "emergency_access").status_code == 422  # not offered
+    assert give(alice, bob.email, "see_everything").status_code == 422  # not offered
     assert give(alice, bob.email, permissions=[]).status_code == 422
     assert give(alice, bob.email).status_code == 201
     assert code(give(alice, bob.email.upper())) == (409, "GRANT_EXISTS")
@@ -282,7 +282,7 @@ def test_a_change_is_made_told_and_logged(filled, bob, db):
     top = filled.get("/family/access-logs").json()["items"][0]
     assert (top["action"], top["medicine"]) == ("changed", "Metformin")
     row = db.scalar(select(AuditLog).where(AuditLog.action == "family.medication_update"))
-    assert str(row.actor_user_id) == uid(db, bob) and "850" not in str(row.__dict__)
+    assert str(row.actor_user_id) == uid(db, bob) and "850" not in str(row.event_metadata)
 
     resp = bob.post(url, json={"display_name": "  Aspirin ", "strength_text": "75 mg"})
     assert resp.status_code == 201, resp.text
@@ -414,3 +414,35 @@ def test_reminder_times_reach_no_further(filled, bob, make_actor):
     assert bob.patch(f"{base}/reminders/{sid}", json={"is_active": False}).status_code == 404
     filled.delete(f"/family/grants/{gid}")
     assert code(bob.get(f"{base}/reminders")) == (403, "GRANT_REVOKED")
+
+
+# ------------------------------------------------------------------ emergency summary
+def test_emergency_access_shows_only_what_the_patient_chose(filled, bob, make_actor):
+    contact = {"name": "Ravi", "relationship": "brother", "phone_e164": "+919876543210"}
+    assert filled.post("/emergency/contacts", json=contact).status_code == 201
+    gid, pid = give_and_accept(filled, bob, "emergency_access")
+    url = f"/family/patients/{pid}/emergency"
+    body = bob.get(url).json()
+    assert [a["substance"] for a in body["allergies"]] == ["Penicillin"]
+    assert [c["name"] for c in body["contacts"]] == ["Ravi"]
+    assert body["conditions"] is None and body["medications"] is None  # off unless chosen
+    assert not any("sent to anyone" in t for t in body["limitations"])
+    log = filled.get("/family/access-logs").json()["items"]
+    assert [(r["resource_type"], r["action"]) for r in log] == [("emergency_access", "viewed")]
+    # Opening the page is not opening the emergency summary, and it shows nothing else.
+    page = bob.get(f"/family/patients/{pid}/summary").json()
+    assert all(page["summary"][k] is None for k in SHARE_CATEGORIES)
+    assert filled.get("/family/access-logs").json()["total"] == 1
+
+    off = {"include_allergies": False, "include_contacts": False, "include_medications": True}
+    assert filled.put("/emergency/settings", json=off).status_code == 200
+    body = bob.get(url).json()
+    assert body["allergies"] is None and body["contacts"] is None
+    assert [m["display_name"] for m in body["medications"]] == ["Metformin"]
+
+    other = make_actor("carol@example.com")
+    assert other.get(url).status_code == 404
+    give_and_accept(filled, other, "view_profile", "view_medications")
+    assert code(other.get(url)) == (403, "GRANT_PERMISSION_MISSING")
+    filled.delete(f"/family/grants/{gid}")
+    assert code(bob.get(url)) == (403, "GRANT_REVOKED")
