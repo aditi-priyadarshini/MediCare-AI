@@ -16,7 +16,7 @@ describe("top of the home screen", () => {
   it("says in words what the ring shows, and names the dose that comes next", () => {
     const { container, rerender } = show([dose("A", -3, { status: "taken" }), dose("B", 2), dose("C", 5)]);
     expect(screen.getByRole("img", { name: "1 of 3 doses taken today" })).toBeInTheDocument();
-    expect(container.querySelectorAll("circle")).toHaveLength(3);
+    expect(container.querySelectorAll('[role="img"] circle')).toHaveLength(3);
     expect(screen.getByText("Medicine B 5 mg")).toBeInTheDocument();
     expect(screen.getByText(/Next dose/)).toBeInTheDocument();
     expect(screen.queryByText("Medicine C 5 mg")).toBeNull();
