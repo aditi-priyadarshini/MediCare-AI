@@ -9,8 +9,6 @@ import type { VerificationStatus } from "./types";
 export const EMERGENCY_NUMBER = "112";
 export const CALL_HREF = `tel:${EMERGENCY_NUMBER}`;
 
-export type SimulationStatus = "requested" | "acknowledged" | "en_route" | "arrived" | "cancelled";
-
 export interface EmergencySettings {
   include_blood_group: boolean;
   include_allergies: boolean;
@@ -37,19 +35,6 @@ export interface EmergencySummary {
   limitations: string[];
 }
 
-export interface Simulation {
-  id: string;
-  is_simulation: true;
-  notice: string;
-  status: SimulationStatus;
-  location_shared: boolean;
-  is_open: boolean;
-  next_status: SimulationStatus | null;
-  history: Array<{ status: SimulationStatus; at: string }>;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface Dispatch {
   is_simulation: false;
   status: "accepted_by_provider";
@@ -65,17 +50,6 @@ export const SETTING_ROWS: Array<{ key: keyof EmergencySettings; label: string; 
   { key: "include_conditions", label: "Conditions", hint: "Off by default. Turn on only if you want a responder to see them." },
   { key: "include_medications", label: "Current medicines", hint: "Off by default. A listed medicine is not proof you are taking it." },
 ];
-
-/** What each practice step means. Every one says it is practice. */
-export const STEP_LABEL: Record<SimulationStatus, string> = {
-  requested: "Practice request made",
-  acknowledged: "Practice: request acknowledged",
-  en_route: "Practice: ambulance on the way",
-  arrived: "Practice: ambulance arrived",
-  cancelled: "Practice run cancelled",
-};
-
-export const FLOW: SimulationStatus[] = ["requested", "acknowledged", "en_route", "arrived"];
 
 /** `tel:` link for a stored E.164 number; null when it has no usable digits. */
 export function telFor(phone: string): string | null {

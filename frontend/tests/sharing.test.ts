@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMERGENCY_NUMBER, FLOW, STEP_LABEL, coordsText, telFor } from "@/lib/emergency";
+import { EMERGENCY_NUMBER, coordsText, telFor } from "@/lib/emergency";
 import { flagText, isSixDigits, labValue, rangeText, scopeKey, timeLeft, tokenFromHash } from "@/lib/sharing";
 
 describe("tokenFromHash", () => {
@@ -49,12 +49,6 @@ describe("wording", () => {
 });
 
 describe("emergency helpers", () => {
-  it("every practice step says it is practice, and the flow ends at arrival", () => {
-    for (const step of FLOW.slice(1)) expect(STEP_LABEL[step]).toMatch(/^Practice/);
-    expect(STEP_LABEL.requested).toMatch(/Practice/);
-    expect(STEP_LABEL.cancelled).toMatch(/Practice/);
-    expect(FLOW).toEqual(["requested", "acknowledged", "en_route", "arrived"]);
-  });
   it("builds call links and coordinates text", () => {
     expect(EMERGENCY_NUMBER).toBe("112");
     expect(telFor("+919876543210")).toBe("tel:+919876543210");

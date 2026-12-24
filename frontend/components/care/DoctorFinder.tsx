@@ -57,9 +57,6 @@ export function DoctorFinder() {
         <h2 id="dr-h" className="text-lg font-semibold text-ink">
           Find a doctor
         </h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          Every credential says how it was checked. Doctors are not ranked and this is not a recommendation.
-        </p>
       </div>
       {specialties.data?.length === 0 && (
         <EmptyState title="No doctors are listed yet">Look under Hospitals for a hospital or clinic near you.</EmptyState>
@@ -98,7 +95,7 @@ export function DoctorFinder() {
 
       {result && (
         <div className="space-y-3" aria-live="polite">
-          <Alert tone="info">{result.notice}</Alert>
+          <p className="text-xs text-ink-soft">{result.notice}</p>
           <p className="text-sm text-ink-soft">
             {result.total} {result.total === 1 ? "doctor" : "doctors"} found
             {coords ? ", nearest first. Doctors without a listed location are not shown." : ", listed by name."}

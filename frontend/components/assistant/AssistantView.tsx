@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { MessagesSquare, ShieldAlert, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
+import { MessagesSquare, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Composer } from "@/components/assistant/Composer";
 import { ContextPanel } from "@/components/assistant/ContextControls";
@@ -36,33 +36,13 @@ type Busy = "create" | "open" | "send" | "context" | "delete";
 
 /** Always on screen, in the page itself (never in a tooltip), on every viewport. */
 function SafetyNotice({ open = false }: { open?: boolean }) {
-  if (open) {
-    return (
-      <div role="note" className="flex gap-3 rounded-lg border border-line bg-mint-100 p-3 text-sm text-ink">
-        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-teal-700" aria-hidden />
-        <div>
-          <p>
-            <Tr k="assistant.notAdviceOpen" /> <Tr k="assistant.emergency" />
-          </p>
-          <Link href="/emergency" className="inline-flex min-h-[44px] items-center font-medium underline">
-            <Tr k="assistant.safety.urgent.page" />
-          </Link>
-        </div>
-      </div>
-    );
-  }
   return (
-    <div role="note" className="flex gap-3 rounded-lg border border-line bg-mint-100 p-3 text-sm text-ink">
-      <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-teal-700" aria-hidden />
-      <div>
-        <p>
-          <Tr k="assistant.notAdvice" /> <Tr k="assistant.emergency" />
-        </p>
-        <Link href="/emergency" className="inline-flex min-h-[44px] items-center font-medium underline">
-          <Tr k="assistant.safety.urgent.page" />
-        </Link>
-      </div>
-    </div>
+    <p role="note" className="text-xs text-ink-soft">
+      {open ? <Tr k="assistant.notAdviceOpen" /> : <Tr k="assistant.notAdvice" />} <Tr k="assistant.emergency" />{" "}
+      <Link href="/emergency" className="font-medium underline">
+        <Tr k="assistant.safety.urgent.page" />
+      </Link>
+    </p>
   );
 }
 
@@ -245,9 +225,7 @@ export function AssistantView() {
 
       <div className="min-w-0 space-y-4">
         {status.data?.mode === "evidence_only" && (
-          <Alert tone="info" title={t("assistant.status.none.title")}>
-            {t("assistant.status.none.body")}
-          </Alert>
+          <p className="text-sm text-ink-soft">{t("assistant.status.none.body")}</p>
         )}
         {status.error != null && !status.data && (
           <Alert tone="warning" title={t("assistant.status.error")} />

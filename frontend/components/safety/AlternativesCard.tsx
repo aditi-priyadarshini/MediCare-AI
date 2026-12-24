@@ -105,8 +105,7 @@ export function AlternativesCard() {
           {result.candidates.map((c) => (
             <Medicine key={c.medicine.id} m={c.medicine} heading="Candidate" />
           ))}
-          <p className="text-sm text-ink-soft">{result.notice}</p>
-          <p className="text-sm text-ink-soft">{result.price_notice}</p>
+          <p className="text-xs text-ink-soft">{result.price_notice}</p>
         </div>
       )}
     </Card>

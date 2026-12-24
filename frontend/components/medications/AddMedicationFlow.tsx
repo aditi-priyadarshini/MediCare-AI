@@ -249,7 +249,7 @@ function Flow({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }
         </Button>
       </div>
       <p className="text-xs text-ink-soft">
-        MediCare AI keeps track of what you tell it. It doesn’t check doses or interactions, so follow your doctor’s and pharmacist’s advice.
+        Follow the dose your doctor or pharmacist gave you.
       </p>
     </form>
   );

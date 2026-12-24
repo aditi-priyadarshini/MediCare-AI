@@ -146,7 +146,7 @@ export function PharmacyFinder({ kind = "pharmacy" }: { kind?: keyof typeof WORD
 
       {result && (
         <div className="space-y-3" aria-live="polite">
-          <Alert tone="info">{result.notice}</Alert>
+          <p className="text-xs text-ink-soft">{result.notice}</p>
           <p className="text-sm text-ink-soft">
             {result.total} {result.total === 1 ? words.one : words.many} found
             {coords ? ", nearest first. Places without a listed location are not shown." : ", listed by name."}

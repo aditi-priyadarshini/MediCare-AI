@@ -31,7 +31,7 @@ export function SharedSummaryView({ summary }: { summary: SharedSummary }) {
           {summary.profile.blood_group && (
             <p className="flex flex-wrap items-center gap-2 text-sm text-ink">
               Blood group {summary.profile.blood_group}
-              <VerificationBadge status={summary.profile.blood_group_verification_status} />
+              <VerificationBadge status={summary.profile.blood_group_verification_status} always />
             </p>
           )}
         </Section>
@@ -47,7 +47,7 @@ export function SharedSummaryView({ summary }: { summary: SharedSummary }) {
                 <li key={i} className="flex flex-wrap items-center gap-2 text-sm text-ink">
                   {c.display_name}
                   {c.onset_date ? <span className="text-ink-soft">since {c.onset_date}</span> : null}
-                  <VerificationBadge status={c.verification_status} />
+                  <VerificationBadge status={c.verification_status} always />
                 </li>
               ))}
             </ul>
@@ -66,7 +66,7 @@ export function SharedSummaryView({ summary }: { summary: SharedSummary }) {
                   <span className="font-medium">{a.substance}</span>
                   {a.reaction ? <span>{a.reaction}</span> : null}
                   {a.severity ? <span className="text-ink-soft">({a.severity})</span> : null}
-                  <VerificationBadge status={a.verification_status} />
+                  <VerificationBadge status={a.verification_status} always />
                 </li>
               ))}
             </ul>
@@ -91,7 +91,7 @@ export function SharedSummaryView({ summary }: { summary: SharedSummary }) {
                     {m.as_needed ? ", as needed" : ""}
                   </span>
                   {m.instructions && <p className="text-ink-soft">Instructions as written: {m.instructions}</p>}
-                  <VerificationBadge status={m.verification_status} />
+                  <VerificationBadge status={m.verification_status} always />
                 </li>
               ))}
             </ul>
@@ -125,7 +125,7 @@ export function SharedSummaryView({ summary }: { summary: SharedSummary }) {
                       </td>
                       <td className="py-1.5 pr-3">{l.observed_on}</td>
                       <td className="py-1.5">
-                        {flagText(l.flag)} <VerificationBadge status={l.verification_status} />
+                        {flagText(l.flag)} <VerificationBadge status={l.verification_status} always />
                       </td>
                     </tr>
                   ))}
@@ -168,7 +168,7 @@ export function SharedSummaryView({ summary }: { summary: SharedSummary }) {
                     {r.record_date ? `, ${r.record_date}` : ""}
                     {r.provider_name ? `, ${r.provider_name}` : ""}
                   </span>
-                  <VerificationBadge status={r.verification_status} />
+                  <VerificationBadge status={r.verification_status} always />
                 </li>
               ))}
             </ul>

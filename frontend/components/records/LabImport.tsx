@@ -150,7 +150,6 @@ export function LabImport({
           {saving === "record" ? "Saving the report…" : saving === "file" ? "Uploading the file…" : saving === "results" ? "Saving results…" : ""}
         </span>
       </div>
-      <p className="text-xs text-ink-soft">Results you add are marked “Patient reported”. Whether a value is above or below the report’s range is worked out from the range you confirm here, and is not a diagnosis.</p>
     </div>
   );
 }

@@ -121,7 +121,7 @@ describe("dashboard with data", () => {
     expect(within(labs).getByText("HbA1c")).toBeInTheDocument();
     expect(within(labs).getAllByText("Above report range").length).toBeGreaterThan(0);
     expect(within(labs).getByText("Report range: 4–5.6 %")).toBeInTheDocument();
-    expect(within(labs).getByText("Patient reported")).toBeInTheDocument();
+    expect(within(labs).queryByText("Patient reported")).toBeNull();
 
     const timeline = await screen.findByRole("region", { name: "Recent activity" });
     expect(await within(timeline).findByText("Clinic prescription")).toBeInTheDocument();
@@ -180,13 +180,12 @@ describe("dashboard with data", () => {
     expect(hrefs).toEqual(["/records", "/medications", "/labs", "/assistant", "/profile", "/care"]);
   });
 
-  it("lists what is missing from the profile and does not claim it measures health", async () => {
+  it("lists what is missing from the profile", async () => {
     renderPage();
     const c = await screen.findByRole("region", { name: "Profile completeness" });
     expect(within(c).getByText("40%")).toBeInTheDocument();
     await waitFor(() => expect(within(c).getByText("Emergency contact")).toBeInTheDocument());
     expect(within(c).getByText("Date of birth")).toBeInTheDocument();
-    expect(within(c).getByText(/not a measure of your health/)).toBeInTheDocument();
     expect(within(c).getByRole("link", { name: "Finish your profile" })).toHaveAttribute("href", "/profile");
   });
 

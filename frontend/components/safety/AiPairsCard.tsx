@@ -145,7 +145,7 @@ export function AiPairsCard() {
             </details>
           )}
           <p className="text-xs text-ink-soft">
-            {result.ai_label} {result.disclaimer}
+            {result.ai_label}
           </p>
         </div>
       )}

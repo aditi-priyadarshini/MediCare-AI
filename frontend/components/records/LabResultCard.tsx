@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Minus, Pencil, Trash2 } from "lucide-react";
-import { Button, VerificationBadge } from "@/components/ui/primitives";
+import { Button, SourceCell, VerificationBadge } from "@/components/ui/primitives";
 import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 import { FLAG_LABEL, formatDate, formatLabValue, formatRange } from "@/lib/records";
 import type { LabFlag, LabResult } from "@/lib/types";
@@ -91,7 +91,7 @@ export function LabResultsTable({ items, showTest, ...actions }: { items: LabRes
               <td className="p-3 font-medium text-ink tnum">{formatLabValue(l)}</td>
               <td className="p-3 text-ink-soft tnum">{formatRange(l.ref_low, l.ref_high, l.unit) ?? "None on report"}</td>
               <td className="p-3"><FlagBadge flag={l.flag} /></td>
-              <td className="p-3"><VerificationBadge status={l.verification_status} /></td>
+              <td className="p-3"><SourceCell status={l.verification_status} /></td>
               <td className="p-3"><RowActions l={l} {...actions} /></td>
             </tr>
           ))}

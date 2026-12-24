@@ -92,7 +92,6 @@ export function LabHighlights({ labs }: { labs: AsyncState<Page<LabResult>> }) {
               </div>
             </details>
           )}
-          <p className="mt-3 text-xs text-ink-soft">{t("dash.labs.note")}</p>
         </>
       )}
     </DashboardWidget>

@@ -231,7 +231,6 @@ export function AiSafetyPanel({ mode, autoRun = false, heading = true }: { mode:
           <p className="text-xs text-ink-soft">
             {result.records_used ? "Used your medicines, conditions and allergies. " : "Your records were not used. "}
             {result.image_used ? "Your photo was sent to the AI. " : ""}
-            {result.disclaimer}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => void run()} loading={busy}>

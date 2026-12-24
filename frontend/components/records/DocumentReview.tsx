@@ -231,7 +231,7 @@ function ReviewForm({ record, jobId, draft, onSaved, onReadAgain }: { record: He
       <Button onClick={() => void save()} loading={busy}>
         {nLabs + kept.length === 0 ? "Save the details" : `Save with ${[nLabs && plural(nLabs, "result"), kept.length && plural(kept.length, "medicine")].filter(Boolean).join(" and ")}`}
       </Button>
-      <p className="text-xs text-ink-soft">What you save is marked “Patient reported”. The original file stays as it is.</p>
+      <p className="text-xs text-ink-soft">The original file stays as it is.</p>
     </div>
   );
 }

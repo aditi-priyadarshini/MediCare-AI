@@ -4,7 +4,7 @@ import { Download, Paperclip, Pencil, ScanText, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Drawer } from "@/components/ui/Drawer";
 import { ConfirmationDialog } from "@/components/ui/Dialog";
-import { Alert, Button, SelectField, TextField, VerificationBadge } from "@/components/ui/primitives";
+import { Alert, Button, SelectField, TextField, SourceCell } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/Toast";
 import { api, errorMessage, fieldErrors } from "@/lib/api-client";
 import { useFeatures } from "@/lib/features";
@@ -150,7 +150,7 @@ function Body({ record, onClose, onChanged }: { record: HealthRecord; onClose: (
             <dt className="text-ink-soft">Doctor or lab</dt>
             <dd className="break-words text-ink">{record.provider_name ?? "Not set"}</dd>
             <dt className="text-ink-soft">Status</dt>
-            <dd><VerificationBadge status={record.verification_status} /></dd>
+            <dd><SourceCell status={record.verification_status} /></dd>
             <dt className="text-ink-soft">Notes</dt>
             <dd className="whitespace-pre-wrap break-words text-ink">{record.notes ?? "None"}</dd>
           </dl>

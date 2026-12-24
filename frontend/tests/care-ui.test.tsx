@@ -220,7 +220,9 @@ describe("DietPlanner", () => {
     expect(await screen.findByRole("heading", { name: /^Today/ })).toBeInTheDocument();
     expect(screen.getAllByText("Dalma with rice").length).toBeGreaterThan(0);
     expect(screen.getByText(/Recorded allergies applied: peanuts/)).toBeInTheDocument();
-    expect(screen.getByText("You have medicines recorded.")).toBeInTheDocument();
+    // One line at the top covers general ideas, conditions and medicines; no boxes repeat it.
+    expect(screen.getByText(/health condition or take medicines/)).toBeInTheDocument();
+    expect(screen.queryByText("You have medicines recorded.")).not.toBeInTheDocument();
     expect(screen.queryByText("dup")).not.toBeInTheDocument();
     expect(screen.getByText(/No idea in our small collection/)).toBeInTheDocument();
     expect(screen.getByText(/No portions, calories or nutrient targets/)).toBeInTheDocument();

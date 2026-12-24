@@ -9,7 +9,7 @@ export function EmergencySummaryView({ summary }: { summary: EmergencySummary })
       {summary.blood_group && (
         <p className="flex flex-wrap items-center gap-2 text-base text-ink">
           Blood group <strong>{summary.blood_group}</strong>
-          {summary.blood_group_verification_status && <VerificationBadge status={summary.blood_group_verification_status} />}
+          {summary.blood_group_verification_status && <VerificationBadge status={summary.blood_group_verification_status} always />}
         </p>
       )}
       {summary.allergies && (
@@ -68,11 +68,7 @@ export function EmergencySummaryView({ summary }: { summary: EmergencySummary })
           )}
         </div>
       )}
-      <ul className="list-disc space-y-0.5 pl-4 text-xs text-ink-soft">
-        {summary.limitations.map((l) => (
-          <li key={l}>{l}</li>
-        ))}
-      </ul>
+      <p className="text-xs text-ink-soft">Entered by the patient. Confirm with them or their documents.</p>
     </div>
   );
 }

@@ -73,7 +73,6 @@ describe("AiPairsCard", () => {
     expect(
       await screen.findByText(/1 pair with no interaction reported/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/does not mean safe together/)).toBeInTheDocument();
   });
 
   it("shows why nothing was checked", async () => {

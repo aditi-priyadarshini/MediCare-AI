@@ -374,7 +374,7 @@ describe("assistant page", () => {
   it("shows the connection notice when no AI model is configured", async () => {
     status = { ...status, mode: "evidence_only" };
     render(<AssistantPage />);
-    expect(await screen.findByText("No AI model is connected")).toBeInTheDocument();
+    expect(await screen.findByText(/lists matching records and reference notes/)).toBeInTheDocument();
   });
 
   it("puts Call 112 and the emergency page on an urgent answer", async () => {
