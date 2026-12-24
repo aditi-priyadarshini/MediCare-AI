@@ -1,13 +1,16 @@
 "use client";
 
 import { X } from "lucide-react";
+import { useDragControls } from "motion/react";
+import * as m from "motion/react-m";
 import { useId } from "react";
 import { cn } from "@/lib/cn";
 import { useModalBehaviour } from "./Dialog";
 
 /**
- * Side sheet. Same behaviour as Dialog (focus trap, Escape, focus return, click on the scrim closes),
- * but anchored to an edge so it can hold a full navigation list on a phone.
+ * A panel for forms, details and menus. On a phone it is a sheet that rises from the bottom, within
+ * reach of the thumb, and can be pulled down by its top; from tablets up it stands at the side.
+ * Same behaviour as Dialog: focus trap, Escape, focus return, a tap beside it closes.
  */
 export function Drawer({
   open,
@@ -28,24 +31,38 @@ export function Drawer({
 }) {
   const titleId = useId();
   const { ref, onKeyDown } = useModalBehaviour(open, onClose);
+  const drag = useDragControls();
   if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-dialog bg-navy-900/50" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div
+      <m.div
         ref={ref}
+        drag="y"
+        dragListener={false}
+        dragControls={drag}
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={{ top: 0, bottom: 1 }}
+        onDragEnd={(_, info) => (info.offset.y > 120 || info.velocity.y > 600) && onClose()}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onKeyDown}
         className={cn(
-          "drawer-in absolute inset-y-0 flex w-[min(22rem,100vw)] flex-col overflow-y-auto bg-surface pt-[var(--safe-area-inset-top,env(safe-area-inset-top))] pb-[var(--safe-area-inset-bottom,env(safe-area-inset-bottom))] shadow-3",
-          side === "right" ? "right-0" : "left-0",
+          "drawer-in absolute inset-x-0 bottom-0 flex max-h-[90dvh] flex-col overflow-y-auto overscroll-contain rounded-t-xl bg-surface sm:inset-x-auto sm:inset-y-0 sm:max-h-none sm:w-[min(22rem,100vw)] sm:rounded-none sm:pt-[var(--safe-area-inset-top,env(safe-area-inset-top))] pb-[var(--safe-area-inset-bottom,env(safe-area-inset-bottom))] shadow-3",
+          side === "right" ? "sm:right-0" : "sm:left-0",
           className,
         )}
       >
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
+        <div
+          onPointerDown={(e) => {
+            const sheet = window.matchMedia?.("(max-width: 639px)").matches;
+            if (sheet && !(e.target as HTMLElement).closest("button")) drag.start(e);
+          }}
+          className="sticky top-0 z-10 flex touch-none items-center justify-between border-b border-line bg-surface px-4 pb-2 pt-5 sm:touch-auto sm:py-3"
+        >
+          <span aria-hidden className="absolute left-1/2 top-2 h-1.5 w-11 -translate-x-1/2 rounded-full bg-line-strong/50 sm:hidden" />
           <h2 id={titleId} className="text-h3 text-navy-900">
             {title}
           </h2>
@@ -59,7 +76,7 @@ export function Drawer({
           </button>
         </div>
         <div className="flex-1 p-4">{children}</div>
-      </div>
+      </m.div>
     </div>
   );
 }

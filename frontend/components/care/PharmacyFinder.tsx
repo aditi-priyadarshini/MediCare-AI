@@ -27,7 +27,14 @@ function StockBlock({ pharmacy }: { pharmacy: Pharmacy }) {
   );
 }
 
-export function PharmacyFinder() {
+const WORDS = {
+  pharmacy: { title: "Find a pharmacy", button: "Search pharmacies", one: "pharmacy", many: "pharmacies", none: "No pharmacies found", intro: "Listings come from the sources named on each card. Stock is only shown when a source has reported it, and always with the time." },
+  hospital: { title: "Find a hospital or clinic", button: "Search hospitals", one: "place", many: "places", none: "No hospitals or clinics found", intro: "Listings come from the sources named on each card. Call before you go: departments and hours change." },
+} as const;
+
+/** Pharmacies, or hospitals and clinics. Being listed says nothing about quality. */
+export function PharmacyFinder({ kind = "pharmacy" }: { kind?: keyof typeof WORDS }) {
+  const words = WORDS[kind];
   const [q, setQ] = useState("");
   const [city, setCity] = useState("");
   const [medQ, setMedQ] = useState("");
@@ -63,6 +70,7 @@ export function PharmacyFinder() {
         lat: coords?.lat,
         lon: coords?.lon,
         medicine_id: medicine?.id,
+        kind: kind === "hospital" ? kind : undefined,
         limit: 20,
         offset: offset || undefined,
       });
@@ -79,11 +87,10 @@ export function PharmacyFinder() {
     <Card aria-labelledby="ph-h" className="space-y-4">
       <div>
         <h2 id="ph-h" className="text-lg font-semibold text-ink">
-          Find a pharmacy
+          {words.title}
         </h2>
         <p className="mt-1 text-sm text-ink-soft">
-          Listings come from the sources named on each card. Stock is only shown when a source has reported it, and
-          always with the time.
+          {words.intro}
         </p>
       </div>
       <form onSubmit={search} className="space-y-3">
@@ -91,7 +98,7 @@ export function PharmacyFinder() {
           <TextField label="Name or area" value={q} onChange={(e) => setQ(e.target.value)} optional />
           <TextField label="City" value={city} onChange={(e) => setCity(e.target.value)} optional />
         </div>
-        <div>
+        {kind === "pharmacy" && <div>
           <TextField
             label="Check stock of a medicine"
             hint="Optional. Pick a medicine from the list."
@@ -121,10 +128,10 @@ export function PharmacyFinder() {
             </ul>
           )}
           {medicine && <p className="mt-1 text-xs text-ink-soft">Showing reported stock of {medicine.name}.</p>}
-        </div>
+        </div>}
         <LocationButton coords={coords} onChange={setCoords} />
         <Button type="submit" loading={busy}>
-          Search pharmacies
+          {words.button}
         </Button>
       </form>
 
@@ -134,11 +141,11 @@ export function PharmacyFinder() {
         <div className="space-y-3" aria-live="polite">
           <Alert tone="info">{result.notice}</Alert>
           <p className="text-sm text-ink-soft">
-            {result.total} {result.total === 1 ? "pharmacy" : "pharmacies"} found
-            {coords ? ", nearest first. Pharmacies without a listed location are not shown." : ", listed by name."}
+            {result.total} {result.total === 1 ? words.one : words.many} found
+            {coords ? ", nearest first. Places without a listed location are not shown." : ", listed by name."}
           </p>
           {result.items.length === 0 && (
-            <EmptyState title="No pharmacies found">Try a different name, a wider area, or remove the location.</EmptyState>
+            <EmptyState title={words.none}>Try a different name, a wider area, or remove the location.</EmptyState>
           )}
           <ul className="grid gap-4 xl:grid-cols-2">
             {result.items.map((p) => (

@@ -7,7 +7,7 @@ requests are honest about what happened to them: see `status_text`.
 
 import uuid
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request
 from sqlalchemy import func, select
@@ -62,7 +62,9 @@ def search_pharmacies(
     lon: Lon = None,
     radius_km: Radius = svc.DEFAULT_RADIUS_KM,
     medicine_id: uuid.UUID | None = None,
+    kind: Literal["pharmacy", "hospital"] = "pharmacy",
 ):
+    """Pharmacies, or hospitals and clinics (`kind=hospital`)."""
     _need_both(lat, lon)
     if medicine_id is not None and db.get(Medicine, medicine_id) is None:
         raise svc.not_found("medicine")
@@ -76,6 +78,7 @@ def search_pharmacies(
         medicine_id=medicine_id,
         limit=params.limit,
         offset=params.offset,
+        kinds=("pharmacy",) if kind == "pharmacy" else ("hospital", "clinic"),
     )
     return {"items": items, "total": total, "limit": params.limit, "offset": params.offset}
 

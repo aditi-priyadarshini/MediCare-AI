@@ -183,8 +183,9 @@ def search_pharmacies(
     medicine_id: uuid.UUID | None,
     limit: int,
     offset: int,
+    kinds: tuple[str, ...] = ("pharmacy",),
 ) -> tuple[list[PharmacyOut], int]:
-    stmt = select(Pharmacy).where(Pharmacy.status == "active")
+    stmt = select(Pharmacy).where(Pharmacy.status == "active", Pharmacy.kind.in_(kinds))
     if q:
         pat = like_pattern(q)
         stmt = stmt.where(
@@ -227,6 +228,7 @@ def search_pharmacies(
         items.append(
             PharmacyOut(
                 **_place_fields(pharmacy),
+                kind=pharmacy.kind,
                 name=pharmacy.name,
                 hours_text=pharmacy.hours_text,
                 verification_status=pharmacy.verification_status,
@@ -260,6 +262,7 @@ def pharmacy_out(db: Session, pharmacy: Pharmacy) -> PharmacyOut:
     src = db.get(ProviderSource, pharmacy.source_id)
     return PharmacyOut(
         **_place_fields(pharmacy),
+        kind=pharmacy.kind,
         name=pharmacy.name,
         hours_text=pharmacy.hours_text,
         verification_status=pharmacy.verification_status,

@@ -182,7 +182,14 @@ body {
 }
 .route-enter { animation: route-enter var(--motion-base) var(--ease-out); }
 .popover-in { animation: popover-in var(--motion-fast) var(--ease-out); }
-.drawer-in { animation: drawer-in var(--motion-base) var(--ease-out); }
+@keyframes sheet-in {
+  from { transform: translateY(40%); }
+  to { transform: none; }
+}
+.drawer-in { animation: sheet-in 280ms var(--ease-out); }
+@media (min-width: 640px) {
+  .drawer-in { animation: drawer-in var(--motion-base) var(--ease-out); }
+}
 
 /* Easy-read dashboard: larger secondary text without touching other pages. */
 html[data-experience="easy"] .dash-root {
