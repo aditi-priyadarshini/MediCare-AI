@@ -24,10 +24,18 @@ class User(Base, TimestampMixin):
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint("role IN ('patient','admin','doctor','caregiver')", name="role_valid"),
+        # Only a dependent has no address, and such an account can never be signed in to.
+        CheckConstraint(
+            "email IS NOT NULL OR (password_hash IS NULL AND email_verified_at IS NULL "
+            "AND role = 'patient')",
+            name="email_unless_dependent",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    email: Mapped[str] = mapped_column(CITEXT, unique=True, nullable=False)
+    # Typed as always there: it is, for everyone who can sign in. Empty for a dependent
+    # (family.models.DependentProfile), so lists of accounts leave those out.
+    email: Mapped[str] = mapped_column(CITEXT, unique=True, nullable=True)
     password_hash: Mapped[str | None] = mapped_column(Text)  # NULL for OAuth-only accounts
     role: Mapped[str] = mapped_column(String(16), nullable=False, default="patient")
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

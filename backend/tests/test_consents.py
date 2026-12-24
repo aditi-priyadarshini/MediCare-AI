@@ -50,6 +50,9 @@ RELEASED = {
     "caregiver_grant 2026-12-24 en": "f03b4c982d2513ca",
     "caregiver_grant 2026-12-24 hi": "da1b20124471b2b5",
     "caregiver_grant 2026-12-24 or": "72e5a50603535cfc",
+    "guardian_declaration 2026-12-24 en": "464ad33802efb677",
+    "guardian_declaration 2026-12-24 hi": "c4b6813477d9aba7",
+    "guardian_declaration 2026-12-24 or": "d986a95ea9781a8d",
 }
 
 
@@ -88,7 +91,7 @@ def test_released_texts_are_never_edited():
 
 
 def test_every_type_has_every_language_and_rising_versions():
-    assert set(texts.CATALOGUE) == {*ALL_CONSENTS, "caregiver_grant"}  # asked per person
+    assert set(texts.CATALOGUE) == {*ALL_CONSENTS, *texts.PER_PERSON}  # asked per person
     for versions in texts.CATALOGUE.values():
         names = [v.version for v in versions]
         assert names == sorted(set(names))

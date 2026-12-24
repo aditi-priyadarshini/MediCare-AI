@@ -21,14 +21,21 @@ export interface GrantReceived {
   permissions: Permission[];
   status: GrantStatus;
   expires_at: string | null;
+  /** A child this person looks after, with full access until `adult_on`. */
+  dependent?: boolean;
+  adult_on?: string | null;
 }
+type ConsentText = { language: string; label: string; description: string; hash: string };
 export interface Grants {
   given: GrantGiven[];
   received: GrantReceived[];
-  consent: { language: string; label: string; description: string; hash: string };
+  consent: ConsentText;
+  /** Only while children can be added. */
+  guardian_consent?: ConsentText | null;
 }
 export interface CaregiverView {
   patient_name: string;
+  dependent?: boolean;
   timezone: string;
   permissions: Permission[];
   summary: SharedSummary;
@@ -72,6 +79,14 @@ export const PERMISSIONS: Array<{ id: Permission; label: string; hint: string }>
   { id: "view_records", label: "Lab results and records", hint: "Results and the list of records. Files and notes stay with you." },
   { id: "view_appointments", label: "Appointments", hint: "Doctor, day and status. Not the reason for the visit." },
   { id: "emergency_access", label: "Emergency summary", hint: "What I chose on the Emergency page, such as allergies and contacts. I can see when they open it." },
+];
+
+export const RELATIONSHIPS = [
+  { value: "parent", label: "Parent" },
+  { value: "grandparent", label: "Grandparent" },
+  { value: "sibling", label: "Brother or sister" },
+  { value: "legal_guardian", label: "Legal guardian" },
+  { value: "other", label: "Someone else who looks after them" },
 ];
 
 export const permissionLabel = (id: string) => PERMISSIONS.find((p) => p.id === id)?.label ?? "Health information";

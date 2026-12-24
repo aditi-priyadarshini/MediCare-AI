@@ -379,6 +379,13 @@ A patient lets one named person see chosen parts of their information and, if th
 - `manage_medications` does not include reminder times, and access given before `manage_reminders` existed does not either. A caregiver cannot touch prescriptions, dates, stock or doses, and does not see the private reason. Pausing or stopping a medicine also ends its reminders.
 - Every change creates a `family_change` notification for the patient with the old and the new value. It is never emailed. `403 GRANT_PERMISSION_MISSING` names the missing permission in `details`.
 
+### Children without a login (behind `FEATURE_DEPENDENTS` as well; not complete, keep it off)
+
+- `POST /family/dependents`: `display_name`, `date_of_birth`, `relationship` (`parent`, `grandparent`, `sibling`, `legal_guardian`, `other`), `text_hash` of `guardian_consent` from `GET /family/grants`. Children only; at most 10. The caller becomes the guardian and the child appears in `received` with `dependent: true` and `adult_on`.
+- A guardian has `view_profile`, `view_medications`, `manage_medications` and `emergency_access`. From `adult_on` (`DEPENDENT_ADULT_AGE`, 18 by default, counted in the child's time zone) only `view_profile` and `emergency_access` are left. This is checked on every request.
+- `DELETE /family/dependents/{patient_id}` closes a profile added by mistake (hidden, not erased), not after `adult_on`. `DELETE /family/grants/{id}` answers `409 DEPENDENT_NEEDS_GUARDIAN` for a child.
+- Not there yet: reminder times and doses, allergies, conditions and emergency contacts of a child, a second guardian, the notice 30 days before, and taking over the profile as an adult.
+
 ## 24. Recorded doses (V3, behind `FEATURE_ANALYTICS`)
 
 `GET /analytics/medication-adherence?days=30` (7, 30 or 90) counts the caller's planned doses, in total and per medicine, as `taken`, `skipped` or `not_recorded`.

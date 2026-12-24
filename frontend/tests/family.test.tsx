@@ -245,3 +245,51 @@ it("opens the emergency summary only when asked, with 112 at hand", async () => 
   expect(await screen.findByText(/no longer have access/)).toBeInTheDocument();
   expect(screen.queryByText("Penicillin")).toBeNull();
 });
+
+it("adds a child only after the declaration, and shows the day the access shrinks", async () => {
+  const user = userEvent.setup();
+  const guardian_consent = { language: "en", label: "I may look after this child", description: "Nobody checks this.", hash: "g".repeat(64) };
+  const child: GrantReceived = { id: "g9", patient_id: "c1", patient_name: "Mia", permissions: ["view_profile", "view_medications", "manage_medications", "emergency_access"], status: "active", expires_at: null, dependent: true, adult_on: "2036-05-01" };
+  const normal = apiMock.getMockImplementation()!;
+  apiMock.mockImplementation(async (path: string, opts?: { method?: string }) => {
+    if (path === "/family/patients/c1/medications") return [];
+    const out = await normal(path, opts);
+    if (path.startsWith("/family/grants") && !opts?.method) return { ...out, guardian_consent };
+    return path.endsWith("/summary") ? { ...out, patient_name: "Mia", dependent: true, permissions: child.permissions } : out;
+  });
+  const sent = vi.fn((path: string, opts: { method?: string }) => {
+    received = opts.method === "POST" ? [child] : [];
+    return child;
+  });
+  onSend = sent;
+  const { container } = render(<FamilyView />);
+  await user.click(await screen.findByRole("button", { name: "Add a child" }));
+  await user.click(screen.getByRole("button", { name: "Add child" }));
+  expect(screen.getByText("Enter the child’s name.")).toBeInTheDocument();
+  await user.type(screen.getByRole("textbox", { name: "Child’s name" }), "Mia");
+  await user.type(screen.getByLabelText(/^Date of birth/), "2018-05-01");
+  await user.selectOptions(screen.getByRole("combobox", { name: "You are their" }), "parent");
+  expect((await axe(container)).violations).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Add child" }));
+  expect(sent).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("checkbox", { name: /^I may look after this child/ }));
+  await user.click(screen.getByRole("button", { name: "Add child" }));
+  expect(sent).toHaveBeenCalledWith("/family/dependents", { method: "POST", body: { display_name: "Mia", date_of_birth: "2018-05-01", relationship: "parent", text_hash: "g".repeat(64) } });
+  expect(await screen.findByText(/You manage this profile until 1 May 2036/)).toBeInTheDocument();
+  expect(screen.queryByText("People who trust you")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Open Mia" }));
+  expect(await screen.findByText(/What you do here is recorded/)).toBeInTheDocument();
+  expect(screen.queryByText(/They can see/)).toBeNull(); // there is nobody to tell
+  await user.click(screen.getByRole("button", { name: "Remove profile of Mia" }));
+  await user.click(screen.getByRole("button", { name: "Remove it" }));
+  expect(sent).toHaveBeenLastCalledWith("/family/dependents/c1", { method: "DELETE" });
+  expect(await screen.findByText("The profile of Mia is closed.")).toBeInTheDocument();
+});
+
+it("says so when a child has come of age", async () => {
+  received = [{ id: "g9", patient_id: "c1", patient_name: "Mia", permissions: ["view_profile", "emergency_access"], status: "active", expires_at: null, dependent: true, adult_on: "2026-12-01" }];
+  render(<FamilyView />);
+  expect(await screen.findByText(/They came of age on 1 Dec 2026/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Remove profile/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Add a child" })).toBeNull(); // switched off
+});

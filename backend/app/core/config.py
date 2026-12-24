@@ -4,7 +4,7 @@ import re
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_SECRET = "dev-only-insecure-secret-change-me-0123456789"  # noqa: S105 - dev default, rejected in production
@@ -66,6 +66,10 @@ class Settings(BaseSettings):
     feature_analytics: bool = False
     feature_preparation: bool = False
     feature_visits: bool = False
+    # Profiles for children without a login. Needs feature_family. Not complete, and the age rule
+    # needs a legal review before it is relied on (spec 05 §4.4.1): keep it off.
+    feature_dependents: bool = False
+    dependent_adult_age: int = Field(default=18, ge=1, le=30)
 
     # Uploaded records (PDF / PNG / JPEG)
     storage_dir: str = "./storage"

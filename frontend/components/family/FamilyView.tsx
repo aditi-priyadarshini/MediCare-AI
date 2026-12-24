@@ -2,6 +2,7 @@
 
 import { UserPlus } from "lucide-react";
 import { useState } from "react";
+import { ChildrenCard } from "@/components/family/ChildrenCard";
 import { GiveAccessForm } from "@/components/family/GiveAccessForm";
 import { PatientView } from "@/components/family/PatientView";
 import { ConfirmationDialog } from "@/components/ui/Dialog";
@@ -97,7 +98,9 @@ export function FamilyView() {
       </div>
     );
   }
-  const { given, received, consent } = grants.data;
+  const { given, consent, guardian_consent } = grants.data;
+  const children = grants.data.received.filter((g) => g.dependent);
+  const received = grants.data.received.filter((g) => !g.dependent);
 
   return (
     <div className="space-y-6">
@@ -154,6 +157,8 @@ export function FamilyView() {
           </ul>
         </Card>
       )}
+
+      {(children.length > 0 || guardian_consent) && <ChildrenCard items={children} consent={guardian_consent} onChanged={grants.reload} />}
 
       <Card aria-labelledby="family-given-h" className="space-y-4">
         <h2 id="family-given-h" className="text-lg font-semibold text-ink">

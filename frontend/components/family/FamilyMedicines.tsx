@@ -22,7 +22,7 @@ const draftOf = (m: FamilyMedicine | null): Draft => ({
   status: m?.status ?? "active",
 });
 
-function MedicineForm({ patientId, patientName, medicine, onDone, onClose }: { patientId: string; patientName: string; medicine: FamilyMedicine | null; onDone: (text: string) => void; onClose: () => void }) {
+function MedicineForm({ patientId, patientName, tells, medicine, onDone, onClose }: { patientId: string; patientName: string; tells: boolean; medicine: FamilyMedicine | null; onDone: (text: string) => void; onClose: () => void }) {
   const [start] = useState(() => draftOf(medicine));
   const [draft, setDraft] = useState(start);
   const [asking, setAsking] = useState(false);
@@ -42,7 +42,7 @@ function MedicineForm({ patientId, patientName, medicine, onDone, onClose }: { p
     try {
       const base = `/family/patients/${patientId}/medications`;
       await api(medicine ? `${base}/${medicine.id}` : base, { method: medicine ? "PATCH" : "POST", body: changed });
-      onDone(`Saved. ${patientName} has been told.`);
+      onDone(tells ? `Saved. ${patientName} has been told.` : "Saved.");
     } catch (err) {
       setErrors(fieldErrors(err));
       setFailure(errorMessage(err));
@@ -102,7 +102,7 @@ function MedicineForm({ patientId, patientName, medicine, onDone, onClose }: { p
   );
 }
 
-export function FamilyMedicines({ patientId, patientName, onChanged }: { patientId: string; patientName: string; onChanged: () => void }) {
+export function FamilyMedicines({ patientId, patientName, tells = true, onChanged }: { patientId: string; patientName: string; /** False for a child: there is nobody to tell. */ tells?: boolean; onChanged: () => void }) {
   const list = useAsync(() => api<FamilyMedicine[]>(`/family/patients/${patientId}/medications`), [patientId]);
   const [editing, setEditing] = useState<FamilyMedicine | "new" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -138,6 +138,7 @@ export function FamilyMedicines({ patientId, patientName, onChanged }: { patient
         <MedicineForm
           patientId={patientId}
           patientName={patientName}
+          tells={tells}
           medicine={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
           onDone={(text) => {
