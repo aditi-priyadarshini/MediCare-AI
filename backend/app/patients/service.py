@@ -52,9 +52,15 @@ def has_consent(db: Session, user_id, consent_type: str, companies: Sequence[str
 
 
 def current_consents(
-    db: Session, user_id, companies: Sequence[str] = (), language: str = "en"
+    db: Session,
+    user_id,
+    companies: Sequence[str] = (),
+    language: str = "en",
+    calls: bool = False,
 ) -> list[ConsentOut]:
-    """`companies`: the outside AI companies in use. Without any, that consent is not listed."""
+    """`companies`: the outside AI companies in use. Without any, that consent is not listed.
+    `calls`: whether reminder calls are on. While off, only someone who agreed earlier sees that,
+    so they can still withdraw it."""
     latest = _latest(db, user_id)
     out = []
     for ctype in ALL_CONSENTS:
@@ -62,6 +68,8 @@ def current_consents(
             continue
         row = latest.get(ctype)
         granted = _covers_now(row, ctype, companies)
+        if ctype == "reminder_call" and not calls and not granted:
+            continue
         review = row is not None and row.granted and not granted
         if ctype == texts.AI_COMPANIES and row is None:
             # New, and AI use of records that was already allowed now waits for it.

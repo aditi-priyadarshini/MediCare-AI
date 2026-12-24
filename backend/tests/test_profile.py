@@ -91,8 +91,7 @@ def test_consents_default_to_not_granted(alice):
         "health_data_processing",
         "ai_context",
         "reminder_email",
-        "reminder_call",
-    }
+    }  # no "reminder_call": reminder calls are off on this server
     assert not any(c["granted"] for c in consents.values())
     assert consents["ai_context"]["required"] is False
     assert consents["reminder_email"]["required"] is False

@@ -396,7 +396,8 @@ def delete_contact(contact_id: uuid.UUID, request: Request, user: CurrentUser, d
 def list_consents(
     request: Request, user: CurrentUser, db: DbDep, language: Literal["en", "hi", "or"] = "en"
 ):
-    return svc.current_consents(db, user.id, request.app.state.ai_companies, language)
+    calls = request.app.state.settings.calls_enabled
+    return svc.current_consents(db, user.id, request.app.state.ai_companies, language, calls=calls)
 
 
 @router.put("/consents/{consent_type}", response_model=list[ConsentOut])
@@ -426,4 +427,5 @@ def set_consent(
         metadata={"version": row.policy_version, "text_hash": row.consent_text_hash},
     )
     db.commit()
-    return svc.current_consents(db, user.id, companies)
+    calls = request.app.state.settings.calls_enabled
+    return svc.current_consents(db, user.id, companies, calls=calls)
