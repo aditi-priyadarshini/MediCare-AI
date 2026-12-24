@@ -2,7 +2,7 @@
 
 import { SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
-import { ExperienceChoice, PreferenceSwitches } from "@/components/settings/PreferenceControls";
+import { ExperienceChoice, PreferenceSwitches, ThemeChoice } from "@/components/settings/PreferenceControls";
 import { Popover } from "@/components/ui/Popover";
 import { useT } from "@/lib/i18n";
 
@@ -14,6 +14,7 @@ export function ExperienceMenu() {
       {({ close }) => (
         <div className="space-y-4">
           <h2 className="text-h3 text-navy-900">{t("exp.title")}</h2>
+          <ThemeChoice />
           <ExperienceChoice />
           <PreferenceSwitches compact />
           <Link href="/settings" onClick={() => close(false)} className="inline-flex min-h-control items-center text-sm font-medium text-teal-700 underline">

@@ -35,6 +35,14 @@ const config: Config = {
         info: { 700: token("--blue-700"), 100: token("--blue-100") },
         success: { 700: token("--success-700"), 100: token("--success-100") },
       },
+      // The same class name means a fill here and a text colour above: bg-teal-700 carries white text.
+      backgroundColor: {
+        teal: { 700: token("--teal-fill") },
+        danger: { 700: token("--danger-fill") },
+        lavender: { 700: token("--lavender-fill") },
+        navy: { 900: token("--scrim") },
+      },
+      textColor: { brand: { 900: token("--brand-ink") } },
       borderRadius: { sm: "var(--radius-sm)", control: "var(--radius-control)", card: "var(--radius-card)", lg: "var(--radius-lg)", xl: "var(--radius-xl)" },
       boxShadow: { 1: "var(--shadow-1)", 2: "var(--shadow-2)", 3: "var(--shadow-3)" },
       zIndex: { sticky: "var(--z-sticky)", nav: "var(--z-nav)", dialog: "var(--z-dialog)", toast: "var(--z-toast)" },

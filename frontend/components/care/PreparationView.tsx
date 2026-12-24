@@ -80,7 +80,7 @@ export function PreparationView() {
             value={own}
             onChange={(e) => setOwn(e.target.value)}
             aria-describedby="own-h"
-            className="mt-1 w-full rounded-lg border border-line-strong bg-white p-3 text-base text-ink"
+            className="mt-1 w-full rounded-lg border border-line-strong bg-surface p-3 text-base text-ink"
           />
           <p id="own-h" className="text-xs text-ink-soft">
             One on each line. They appear on the sheet but are not saved: they are gone when you leave this page.

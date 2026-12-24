@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter"; // self-hosted: no runtime request to a font CDN
 import { NativeEvents } from "@/components/native/NativeBridge";
 import { IS_NATIVE } from "@/lib/platform";
+import { THEME_SCRIPT } from "@/lib/theme-script";
 import { AuthProvider } from "@/lib/auth-context";
 import { ExperienceProvider } from "@/lib/experience";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -30,12 +31,11 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      {IS_NATIVE && (
-        <head>
-          <meta httpEquiv="Content-Security-Policy" content={NATIVE_CSP} />
-        </head>
-      )}
+    <html lang="en" suppressHydrationWarning>{/* the script below sets data-theme before React starts */}
+      <head>
+        {IS_NATIVE && <meta httpEquiv="Content-Security-Policy" content={NATIVE_CSP} />}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-screen font-sans">
         <ExperienceProvider>
           <ToastProvider>

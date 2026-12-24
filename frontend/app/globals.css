@@ -31,6 +31,14 @@
   --lavender-100: #eeeafe;
   --lavender-700: #4b3bb0; /* text on lavender-100 (6.99:1) */
   --coral-500: #f28b82;
+
+  /* Fills that carry white text. In light mode they equal the text colour of the same name; in dark
+     mode the text gets lighter and the fill must not. See backgroundColor in tailwind.config.ts. */
+  --teal-fill: var(--teal-700);
+  --danger-fill: var(--red-700);
+  --lavender-fill: var(--lavender-700);
+  --scrim: #172c3d; /* behind dialogs, and tooltips */
+  --brand-ink: var(--brand-900); /* text on mint and on the chosen tab */
   --amber-fill: #b7791f; /* fill/icon only; amber text uses --amber-600 */
 
   /* Radius, elevation, motion, z-index */
@@ -57,7 +65,7 @@
 html[data-contrast="high"] {
   --border: #172b36;
   --border-strong: #172b36;
-  --mint-200: #172b36;
+  --mint-200: #d5ebe6; /* a fill under dark text */
   --surface-sunken: #ffffff;
   --text-secondary: #172b36;
   --teal-700: #0b4f4c;
@@ -75,6 +83,73 @@ html[data-contrast="high"] {
   --shadow-1: none;
   --shadow-2: none;
   --shadow-3: 0 0 0 2px #172b36;
+}
+
+/* Dark mode. lib/theme.ts sets data-theme. Only on screens: paper stays white. */
+@media screen {
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --navy-900: #f0f5f6;
+    --teal-700: #62d2bd;
+    --teal-fill: #157873;
+    --brand-ink: #d6f3ec;
+    --mint-100: #17322f;
+    --mint-200: #1f4540;
+    --canvas: #0d1519;
+    --surface: #152127;
+    --surface-sunken: #1c2a31;
+    --border: #2b3b43;
+    --border-strong: #7b8d95;
+    --text-primary: #e8eef0;
+    --text-secondary: #a6b6bd;
+    --amber-600: #f0c069;
+    --amber-100: #33270f;
+    --amber-fill: #d99a3a;
+    --red-700: #ff9ea5;
+    --red-100: #3a1a1e;
+    --danger-fill: #b42332;
+    --blue-700: #8fc0f5;
+    --blue-100: #16293d;
+    --success-700: #7dd6a5;
+    --success-100: #15301f;
+    --lavender-100: #272144;
+    --lavender-700: #c5bbff;
+    --lavender-fill: #5a49c4;
+    --scrim: #02080b;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-2: 0 2px 4px rgb(0 0 0 / 0.25), 0 8px 20px -6px rgb(0 0 0 / 0.5);
+    --shadow-3: 0 24px 48px -12px rgb(0 0 0 / 0.7);
+  }
+  html[data-theme="dark"][data-contrast="high"] {
+    --canvas: #000000;
+    --surface: #000000;
+    --surface-sunken: #000000;
+    --border: #ffffff;
+    --border-strong: #ffffff;
+    --text-primary: #ffffff;
+    --text-secondary: #ffffff;
+    --navy-900: #ffffff;
+    --teal-700: #9af3e0;
+    --teal-fill: #0b4f4c;
+    --brand-ink: #ffffff;
+    --mint-100: #000000;
+    --mint-200: #123b43;
+    --amber-600: #ffd88a;
+    --amber-100: #000000;
+    --red-700: #ffc2c6;
+    --red-100: #000000;
+    --danger-fill: #8a1220;
+    --blue-700: #b5d8ff;
+    --blue-100: #000000;
+    --success-700: #a5efc6;
+    --success-100: #000000;
+    --lavender-100: #000000;
+    --lavender-700: #dcd5ff;
+    --lavender-fill: #2a1f80;
+    --shadow-1: none;
+    --shadow-2: none;
+    --shadow-3: 0 0 0 2px #ffffff;
+  }
 }
 
 /* Large-text mode: 16px+ baseline scales every rem-based size. */
