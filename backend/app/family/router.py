@@ -124,6 +124,7 @@ def _received(db: Session, g: CaregiverGrant) -> GrantReceived:
         dependent=child is not None,
         adult_on=child.adult_on if child else None,
         handover_email=child.handover_email if child and g.accepted_at else None,
+        invited_by=_name(db, g.granted_by) if child and not g.accepted_at else None,
     )
 
 

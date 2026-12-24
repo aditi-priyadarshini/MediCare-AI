@@ -129,6 +129,7 @@ class GrantReceived(BaseModel):
     dependent: bool = False
     adult_on: date | None = None
     handover_email: str | None = None  # where the code for taking over goes
+    invited_by: str | None = None  # who asks this person to look after the child
 
 
 class GrantsOut(BaseModel):

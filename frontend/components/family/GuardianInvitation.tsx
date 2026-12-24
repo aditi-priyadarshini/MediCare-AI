@@ -37,7 +37,7 @@ export function GuardianInvitation({ invitation, consent, onDone }: { invitation
   return (
     <div className="space-y-3">
       <p className="text-sm text-ink">
-        You are asked to look after the profile of <strong>{name}</strong> together with somebody.
+        <strong>{invitation.invited_by ?? "Somebody"}</strong> asks you to look after the profile of <strong>{name}</strong> together. Accept only if you know them.
       </p>
       {consent && (
         <>

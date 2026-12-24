@@ -26,6 +26,8 @@ export interface GrantReceived {
   adult_on?: string | null;
   /** Where the child gets the code for taking over the profile. */
   handover_email?: string | null;
+  /** Who asks this person to look after the child. */
+  invited_by?: string | null;
 }
 type ConsentText = { language: string; label: string; description: string; hash: string };
 export interface Grants {

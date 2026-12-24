@@ -583,6 +583,7 @@ def test_a_second_guardian_declares_for_themselves(alice, bob, db):
         "waiting", True, "Mia",
     )  # fmt: skip
     assert waiting["patient_id"] is None and waiting["handover_email"] is None
+    assert waiting["invited_by"] == alice.get("/profile").json()["display_name"]
     assert bob.get(f"/family/patients/{pid}/summary").status_code == 404
     assert bob.post(f"/family/grants/{gid}/accept").status_code == 422  # not without it
     assert join(bob, gid).status_code == 200

@@ -319,7 +319,7 @@ it("says so when a child has come of age", async () => {
 it("asks a second guardian for their own declaration, and lets somebody invite and end one", async () => {
   const user = userEvent.setup();
   const guardian_consent = { language: "en", label: "I may look after this child", description: "Nobody checks this.", hash: "g".repeat(64) };
-  const asked: GrantReceived = { id: "g7", patient_id: null, patient_name: "Mia", permissions: ["view_profile", "manage_medications"], status: "waiting", expires_at: null, dependent: true, adult_on: "2036-05-01" };
+  const asked: GrantReceived = { id: "g7", patient_id: null, patient_name: "Mia", permissions: ["view_profile", "manage_medications"], status: "waiting", expires_at: null, dependent: true, adult_on: "2036-05-01", invited_by: "Asha Rao" };
   received = [asked];
   const guardians = [
     { id: "g7", name: "Me", email: "me@example.com", status: "active", you: true, can_end: true },
@@ -338,6 +338,7 @@ it("asks a second guardian for their own declaration, and lets somebody invite a
   });
   onSend = sent;
   const { container } = render(<FamilyView />);
+  expect(await screen.findByText("Asha Rao")).toBeInTheDocument();
   await user.click(await screen.findByRole("button", { name: "Accept for Mia" }));
   expect(sent).not.toHaveBeenCalled();
   await user.selectOptions(screen.getByRole("combobox", { name: "You are for Mia" }), "grandparent");
