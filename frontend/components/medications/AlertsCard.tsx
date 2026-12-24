@@ -5,15 +5,17 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Alert, Button, Card } from "@/components/ui/primitives";
 import { api, errorMessage } from "@/lib/api-client";
 import { useAsync, type AsyncState } from "@/lib/hooks";
-import { ALERT_TITLE, ALERT_TONE, alertText } from "@/lib/medications";
+import { useT } from "@/lib/i18n";
+import { ALERT_TONE, alertText } from "@/lib/medications";
 import { useProfile } from "@/lib/profile-context";
 import type { AppNotification, MedAlert, Page } from "@/lib/types";
 
 /** Refill and expiry notices computed from your supplies. Always check the pack itself. */
 export function AlertsCard({ alerts }: { alerts: AsyncState<MedAlert[]> }) {
+  const { t, language } = useT();
   if (alerts.error && !alerts.data) {
     return (
-      <ErrorState title="Couldn’t load supply alerts" onRetry={() => void alerts.reload()}>
+      <ErrorState title={t("med.alerts.failed")} onRetry={() => void alerts.reload()}>
         {errorMessage(alerts.error)}
       </ErrorState>
     );
@@ -22,16 +24,15 @@ export function AlertsCard({ alerts }: { alerts: AsyncState<MedAlert[]> }) {
   return (
     <Card aria-labelledby="alerts-heading" className="space-y-2">
       <h2 id="alerts-heading" className="text-h3 text-navy-900">
-        Supply alerts
+        {t("med.alerts.title")}
       </h2>
       {alerts.data.map((a) => (
-        <Alert key={`${a.kind}-${a.supply_id ?? a.medication_id}`} tone={ALERT_TONE[a.kind]} title={ALERT_TITLE[a.kind]}>
-          {alertText(a)}
+        <Alert key={`${a.kind}-${a.supply_id ?? a.medication_id}`} tone={ALERT_TONE[a.kind]} title={t(`med.alert.${a.kind}`)}>
+          {alertText(a, language)}
         </Alert>
       ))}
       <p className="text-xs text-ink-soft">
-        These come from the amounts and dates you entered. Always check the date printed on the pack, and ask a pharmacist
-        if you’re unsure about using an expired medicine.
+        {t("med.alerts.note")}
       </p>
     </Card>
   );

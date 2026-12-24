@@ -18,7 +18,7 @@ import type { Dose, MedAlert, Medication, Page } from "@/lib/types";
 const DAY = 86_400_000;
 
 export default function MedicationsPage() {
-  const { t } = useT();
+  const { t, language } = useT();
   const { analytics } = useFeatures();
   // Bumping the version reloads every card after any change (a dose taken can change stock).
   const [version, setVersion] = useState(0);
@@ -36,23 +36,24 @@ export default function MedicationsPage() {
   }, [version]);
   const alerts = useAsync(() => api<MedAlert[]>("/medications/alerts"), [version]);
 
+  // The page is translated; the parts that are not yet say so with lang="en".
   return (
-    <div>
+    <div lang={language}>
       <PageHeader
         title={t("nav.medications")}
-        description="Keep track of what you take, when, and how much you have left."
+        description={t("med.page.desc")}
         actions={
           <Button onClick={() => setAdding(true)}>
-            <Plus className="h-4 w-4" aria-hidden /> Add medicine
+            <Plus className="h-4 w-4" aria-hidden /> {t("med.add")}
           </Button>
         }
       />
       <div className="space-y-6">
         {justAdded && (
-          <Alert tone="info" title="Check your updated list">
-            A new medicine can interact with what you already take, or with your conditions and allergies.{" "}
+          <Alert tone="info" title={t("med.added.title")}>
+            {t("med.added.body")}{" "}
             <Link href="/safety/medicines?run=1" className="font-semibold text-teal-700 underline">
-              Run a safety review now
+              {t("med.added.link")}
             </Link>
           </Alert>
         )}
@@ -63,20 +64,22 @@ export default function MedicationsPage() {
           <MedicationsCard meds={meds} doses={doses} alerts={alerts} onChange={refresh} onAdd={() => setAdding(true)} />
         </Suspense>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <TileLink href="/safety" icon={ShieldCheck} title="Check for interactions" text="Your list, a new medicine, or a pack" />
-          <TileLink href="/medications/purchases" icon={ShoppingBag} title="What you bought" text="Purchases and prices you noted" />
-          {analytics && <TileLink href="/medications/history" icon={ChartNoAxesColumn} title="What you recorded" text="Doses taken and skipped over time" />}
+          <TileLink href="/safety" icon={ShieldCheck} title={t("med.tile.check")} text={t("med.tile.check.text")} />
+          <TileLink href="/medications/purchases" icon={ShoppingBag} title={t("med.tile.bought")} text={t("med.tile.bought.text")} />
+          {analytics && <TileLink href="/medications/history" icon={ChartNoAxesColumn} title={t("med.tile.history")} text={t("med.tile.history.text")} />}
         </div>
-        <RemindersCard version={version} onChange={refresh} />
+        <div lang="en"><RemindersCard version={version} onChange={refresh} /></div>
       </div>
-      <AddMedicationFlow
-        open={adding}
-        onClose={() => setAdding(false)}
-        onAdded={() => {
-          refresh();
-          setJustAdded(true);
-        }}
-      />
+      <div lang="en">
+        <AddMedicationFlow
+          open={adding}
+          onClose={() => setAdding(false)}
+          onAdded={() => {
+            refresh();
+            setJustAdded(true);
+          }}
+        />
+      </div>
     </div>
   );
 }
