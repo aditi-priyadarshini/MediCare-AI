@@ -163,7 +163,6 @@ export function ActivePlan({ plan, timeZone }: { plan: DietPlan; timeZone?: stri
                     setSelected(d.day);
                     window.scrollTo?.({ top: 0, behavior: "smooth" });
                   }}
-                  aria-label={`Show day ${d.day}, ${l.long}`}
                   className={cn(
                     "h-full w-full rounded-card border bg-surface p-4 text-left shadow-1 transition-colors hover:bg-mint-100",
                     active ? "border-teal-700 ring-1 ring-teal-700" : "border-line",

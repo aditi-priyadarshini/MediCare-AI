@@ -123,7 +123,6 @@ export function HealthTimeline({ doses, labs }: { doses: AsyncState<Page<Dose>>;
                   type="button"
                   aria-expanded={isOpen}
                   aria-controls={panel}
-                  aria-label={t("dash.tl.show", { title: title(item) })}
                   onClick={() => setOpen(isOpen ? null : item.id)}
                   className="flex min-h-[52px] w-full items-center gap-3 px-3 py-2 text-left hover:bg-mint-100"
                 >

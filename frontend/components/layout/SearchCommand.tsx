@@ -121,13 +121,12 @@ export function SearchCommand() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={t("shell.search")}
         aria-keyshortcuts="Control+K Meta+K"
         className="inline-flex min-h-control min-w-[44px] items-center justify-center gap-2 rounded-lg border border-line bg-surface px-2 text-sm text-ink-soft hover:bg-mint-100 lg:min-w-[12rem] lg:justify-start lg:px-3"
       >
         <Search className="h-5 w-5 shrink-0" aria-hidden />
-        <span className="hidden lg:inline">{t("shell.search")}</span>
-        <kbd className="ml-auto hidden rounded border border-line px-1.5 text-xs lg:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        <span className="sr-only lg:not-sr-only">{t("shell.search")}</span>
+        <kbd aria-hidden className="ml-auto hidden rounded border border-line px-1.5 text-xs lg:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
 
       {/* At page level: inside the top bar it would lie under the phone menu at the bottom. */}

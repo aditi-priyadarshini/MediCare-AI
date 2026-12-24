@@ -192,7 +192,7 @@ describe("dashboard with data", () => {
 
   it("opens a timeline row to show details, from the keyboard", async () => {
     renderPage();
-    const row = await screen.findByRole("button", { name: "Show details for Clinic prescription" });
+    const row = await screen.findByRole("button", { name: /^Clinic prescription/ });
     expect(row).toHaveAttribute("aria-expanded", "false");
     row.focus();
     await userEvent.setup({ advanceTimers: () => {} }).keyboard("{Enter}");
@@ -204,7 +204,7 @@ describe("dashboard with data", () => {
 describe("dashboard actions", () => {
   it("Taken calls the take endpoint, Skip calls skip, and nothing is sent on load", async () => {
     renderPage();
-    const take = await screen.findByRole("button", { name: "Mark Metformin as taken" });
+    const take = await screen.findByRole("button", { name: "Taken: Metformin" });
     expect(calls("/take")).toHaveLength(0);
     const user = userEvent.setup({ advanceTimers: () => {} });
     await user.click(take);
@@ -219,12 +219,12 @@ describe("dashboard actions", () => {
     renderPage();
     const today = await screen.findByRole("region", { name: "Today" });
     expect(await within(today).findByText("Taken")).toBeInTheDocument();
-    expect(within(today).queryByRole("button", { name: /Mark Metformin as taken/ })).toBeNull();
+    expect(within(today).queryByRole("button", { name: /Taken: Metformin/ })).toBeNull();
   });
 
   it("marks a reminder read through the existing endpoint", async () => {
     renderPage();
-    const btn = await screen.findByRole("button", { name: "Mark “Dose due” as read" });
+    const btn = await screen.findByRole("button", { name: "Mark read: Dose due" });
     await userEvent.setup({ advanceTimers: () => {} }).click(btn);
     await waitFor(() => expect(apiMock).toHaveBeenCalledWith("/notifications/n1/read", { method: "POST" }));
   });
@@ -235,9 +235,9 @@ describe("dashboard actions", () => {
       return data[path.split("?")[0]!];
     });
     renderPage();
-    await userEvent.setup({ advanceTimers: () => {} }).click(await screen.findByRole("button", { name: "Mark Metformin as taken" }));
+    await userEvent.setup({ advanceTimers: () => {} }).click(await screen.findByRole("button", { name: "Taken: Metformin" }));
     expect(await screen.findByText("That dose was already updated.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Mark Metformin as taken" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Taken: Metformin" })).toBeInTheDocument();
   });
 });
 
