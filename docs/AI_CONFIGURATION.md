@@ -65,7 +65,13 @@ Do not commit this file. Restart the backend process after editing it.
 | `ASSISTANT_REQUESTS_PER_MINUTE` | `20` | Per-user assistant request limit |
 | `ASSISTANT_OPEN_MODE` | `false` (since V3) | `true` turns on the prototype open mode: free-form health answers, current medicines as context, photos sent to the model. See the README. Turn on deliberately only. |
 
-The supported provider values are defined by `backend/app/core/config.py` as `none` and `anthropic`. `openrouter` is **not currently supported** by this repository. Setting `LLM_PROVIDER=openrouter` will fail settings validation; adding OpenRouter requires a provider adapter and configuration changes, not just an environment variable.
+`LLM_PROVIDER` is an ordered chain, for example `groq,openrouter,gemini`: the next one is asked when one fails. Built in: `anthropic`, `gemini`, `nvidia`, `openrouter`, `openai`, `groq`. Each needs `<NAME>_API_KEY` and `<NAME>_MODEL`.
+
+### Free plans and health data
+
+- **Groq:** switch on Zero Data Retention under Data Controls in the console before adding the key.
+- **OpenRouter:** the app always asks for companies that neither keep nor train on the data (`OPENROUTER_PRIVACY` in `app/assistant/provider.py`). Many free models do not qualify; those requests fail and the next provider is asked.
+- **Gemini:** without billing, Google uses prompts to improve its products, people may read them, and the terms say not to send sensitive or personal information. Use it only with a key from a project with active billing.
 
 ## Evaluation set
 

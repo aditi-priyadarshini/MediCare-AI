@@ -52,6 +52,7 @@ jobs:
           # 10.0.2.2 is the host machine as seen from the Android emulator.
           MOBILE_API_ORIGIN: ${{ vars.MOBILE_API_ORIGIN || 'http://10.0.2.2:8000' }}
           MOBILE_ALLOW_HTTP: "1"
+          NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
       - name: Lint and build the debug APK
         run: chmod +x gradlew && ./gradlew --no-daemon lintDebug assembleDebug
         working-directory: frontend/android
@@ -103,6 +104,7 @@ jobs:
       # Always rises, which Google Play requires.
       MOBILE_VERSION_CODE: ${{ github.run_number }}
       MOBILE_API_ORIGIN: ${{ vars.MOBILE_API_ORIGIN }}
+      NEXT_PUBLIC_CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
     steps:
       - uses: actions/checkout@v4
       - name: Check that everything needed is configured

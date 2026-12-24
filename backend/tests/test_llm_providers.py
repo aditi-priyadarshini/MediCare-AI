@@ -213,6 +213,21 @@ def test_ordered_chain_from_settings():
     assert chain.members[1].host == "integrate.api.nvidia.com"
 
 
+def test_openrouter_only_uses_companies_that_neither_keep_nor_train_on_the_data(http):
+    reply = {"choices": [{"message": {"content": "ok"}}]}
+    http.queue += [reply, reply]
+    s = cfg(
+        llm_provider="openrouter,groq",
+        openrouter_api_key=KEY,
+        openrouter_model="a",
+        groq_api_key=KEY,
+    )
+    for member in P.build_provider(s).members:
+        ask(member)
+    assert http.calls[0]["json"]["provider"] == {"zdr": True, "data_collection": "deny"}
+    assert "provider" not in http.calls[1]["json"]
+
+
 def test_comma_separated_models_become_ordered_fallbacks():
     s = cfg(
         llm_provider="gemini,openrouter",

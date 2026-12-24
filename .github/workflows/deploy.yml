@@ -26,7 +26,7 @@ jobs:
       matrix:
         include:
           - { name: backend, context: ./backend }
-          - { name: frontend, context: ./frontend }
+          - { name: frontend, context: ./frontend, args: "NEXT_PUBLIC_CONTACT_EMAIL=${{ vars.CONTACT_EMAIL }}" }
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -49,6 +49,7 @@ jobs:
         with:
           context: ${{ matrix.context }}
           push: true
+          build-args: ${{ matrix.args }}
           tags: |
             ${{ steps.img.outputs.prefix }}/medicare-ai-${{ matrix.name }}:latest
             ${{ steps.img.outputs.prefix }}/medicare-ai-${{ matrix.name }}:${{ github.sha }}

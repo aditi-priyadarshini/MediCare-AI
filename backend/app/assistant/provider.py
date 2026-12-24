@@ -247,10 +247,12 @@ class OpenAICompatibleProvider:
         model: str,
         timeout: float = 30.0,
         extra_headers: dict[str, str] | None = None,
+        extra_body: dict | None = None,
     ):
         self.name, self.model, self._timeout = name, model, timeout
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._headers = {"content-type": "application/json", **(extra_headers or {})}
+        self._extra_body = extra_body or {}
         if api_key:
             self._headers["authorization"] = f"Bearer {api_key}"
         self.host = urlsplit(base_url).hostname or ""
@@ -270,6 +272,7 @@ class OpenAICompatibleProvider:
                     {"role": "system", "content": system},
                     {"role": "user", "content": _openai_content(user, images)},
                 ],
+                **self._extra_body,
             },
             self._timeout,
         )
@@ -532,6 +535,10 @@ PRESETS: dict[str, tuple[str, str | None, dict[str, str]]] = {
     "openai": ("openai_compatible", "https://api.openai.com/v1", {}),
     "groq": ("openai_compatible", "https://api.groq.com/openai/v1", {}),
 }
+# OpenRouter passes requests on to other companies, and some keep or train on them, above all behind
+# free models. Health data may only go to those that do neither. If none is left the request fails
+# and the next provider in the chain is asked. Deliberately not a setting.
+OPENROUTER_PRIVACY = {"provider": {"zdr": True, "data_collection": "deny"}}
 KINDS = {"anthropic", "gemini", "openai_compatible"}
 _NAME = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
 _LOCAL_HOSTS = {"localhost", "host.docker.internal"}
@@ -647,6 +654,7 @@ def _build_one(spec: ProviderSpec, timeout: float):
         spec.model,
         timeout,
         dict(spec.headers),
+        OPENROUTER_PRIVACY if spec.company == "openrouter" else None,
     )
 
 
