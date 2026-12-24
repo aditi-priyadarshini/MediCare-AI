@@ -145,7 +145,7 @@ export function DosesCard({ list, meds, onChange }: { list: AsyncState<Page<Dose
                       <div className="flex flex-wrap gap-2">
                         {d.status === "pending" && (
                           <>
-                            <Button variant={state === "upcoming" ? "secondary" : "primary"} loading={busy} onClick={() => void act(d.id, "take", {})} aria-label={`Mark ${d.medication_name} as taken`}>
+                            <Button variant={state === "upcoming" ? "secondary" : "primary"} loading={busy} onClick={() => void act(d.id, "take", {})} aria-label={`Taken: ${d.medication_name}`}>
                               <Check className="h-4 w-4" aria-hidden /> Taken
                             </Button>
                             <Button variant="secondary" disabled={busy} onClick={() => void act(d.id, "skip", {})} aria-label={`Skip ${d.medication_name}`}>

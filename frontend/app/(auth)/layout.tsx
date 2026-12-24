@@ -36,7 +36,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* Brand and trust panel: desktop only. Every line is a plain statement about this build. */}
       <aside className="hidden flex-col justify-between bg-brand-900 p-12 text-white lg:flex">
-        <Link href="/" className="self-start rounded-control"><Logo light /></Link>
+        <Link href="/" className="inline-flex min-h-control items-center self-start rounded-control"><Logo light /></Link>
         <div className="max-w-md">
           <p className="max-w-[16ch] text-hero !text-[2.75rem]">Your health records, in one calm place.</p>
           <ul className="mt-12 space-y-6">
@@ -58,7 +58,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
       <main className="flex min-h-screen flex-col items-center justify-center px-4 py-10 sm:px-8">
         <div className="mb-6 lg:hidden">
-          <Link href="/" className="rounded-control"><Logo /></Link>
+          <Link href="/" className="inline-flex min-h-control items-center rounded-control"><Logo /></Link>
         </div>
         <div className="w-full max-w-md rounded-card border border-line bg-surface p-6 shadow-1 sm:p-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
           {children}

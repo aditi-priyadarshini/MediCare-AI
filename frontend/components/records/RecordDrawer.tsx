@@ -213,7 +213,7 @@ function Body({ record, onClose, onChanged }: { record: HealthRecord; onClose: (
       </section>
 
       <section aria-label="Remove" className="border-t border-line pt-4">
-        <Button variant="ghost" aria-label={`Remove ${record.title} (entered in error)`} onClick={() => setConfirm("remove")}>
+        <Button variant="ghost" aria-label={`Remove as entered in error: ${record.title}`} onClick={() => setConfirm("remove")}>
           <Trash2 className="h-4 w-4" aria-hidden /> Remove as entered in error
         </Button>
         <p className="mt-1 text-xs text-ink-soft">Records are hidden, not erased, so your history stays complete.</p>

@@ -238,7 +238,7 @@ describe("NotificationPanel", () => {
     const bell = await screen.findByRole("button", { name: "Notifications, 1 unread" });
     await userEvent.click(bell);
     expect(await screen.findByText("Dose due")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Mark “Dose due” as read" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mark read: Dose due" }));
     expect(apiMock).toHaveBeenCalledWith("/notifications/n1/read", { method: "POST" });
     await screen.findByRole("button", { name: "Notifications" });
     expect(screen.queryByRole("button", { name: /Mark “Dose due”/ })).toBeNull();

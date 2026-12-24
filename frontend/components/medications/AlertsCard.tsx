@@ -84,7 +84,7 @@ export function RemindersCard({ version, onChange }: { version: number; onChange
               </p>
             </div>
             {n.read_at === null && (
-              <Button variant="ghost" onClick={() => void markOne(n.id)} aria-label={`Mark “${n.title}” as read`}>
+              <Button variant="ghost" onClick={() => void markOne(n.id)} aria-label={`Mark read: ${n.title}`}>
                 Mark read
               </Button>
             )}

@@ -4,6 +4,7 @@ import { configureAxe } from "vitest-axe";
 import * as axeMatchers from "vitest-axe/matchers";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { misnamed } from "./names";
 import {
   AccessibleFormField,
   Button,
@@ -223,4 +224,17 @@ describe("Experience mode", () => {
     expect(readExperience()).toBe("standard");
     spy.mockRestore();
   });
+});
+
+it("the check after every test notices a button whose name leaves out its words", () => {
+  const { container } = render(
+    <>
+      <button aria-label="Taken: Metformin">Taken</button>
+      <button aria-label="Close"><span aria-hidden>x</span></button>
+    </>,
+  );
+  expect(misnamed(container)).toEqual([]);
+  const bad = document.createElement("div"); // not in the page, or the check itself would fail this test
+  bad.innerHTML = '<button aria-label="Mark Metformin as swallowed">Taken</button>';
+  expect(misnamed(bad)).toEqual(["“Taken” is announced as “Mark Metformin as swallowed”"]);
 });
