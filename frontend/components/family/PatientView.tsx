@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FamilyDoses } from "@/components/family/FamilyDoses";
 import { FamilyEmergency } from "@/components/family/FamilyEmergency";
 import { FamilyMedicines } from "@/components/family/FamilyMedicines";
 import { FamilyRemindersCard } from "@/components/family/FamilyReminders";
@@ -21,6 +22,7 @@ const CHILD_SECTIONS = [
 export function PatientView({ patientId }: { patientId: string }) {
   const view = useAsync(() => api<CaregiverView>(`/family/patients/${patientId}/summary`), [patientId]);
   const [version, setVersion] = useState(0); // what is built from the entries is read again after a change
+  const [doses, setDoses] = useState(0);
   if (view.error) {
     return (
       <Alert tone="danger" title="Not shown">
@@ -60,7 +62,8 @@ export function PatientView({ patientId }: { patientId: string }) {
             <Section child={{ id: patientId, name: patient_name }} onChange={changed} />
           </section>
         ))}
-      {canRemind && <FamilyRemindersCard key={`reminders-${version}`} patientId={patientId} patientName={patient_name} />}
+      {canRemind && <FamilyRemindersCard key={`reminders-${version}`} patientId={patientId} patientName={patient_name} own={dependent} onChanged={() => setDoses((v) => v + 1)} />}
+      {dependent && canRemind && <FamilyDoses key={`doses-${version}-${doses}`} patientId={patientId} patientName={patient_name} timezone={timezone} />}
       {appointments && (
         <section aria-label="Appointments" className="space-y-2">
           <h3 className="text-sm font-semibold uppercase tracking-wide text-ink-soft">Appointments</h3>

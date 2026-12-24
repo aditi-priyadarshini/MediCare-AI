@@ -1,7 +1,8 @@
 """Children without a login (spec 05 §4.4.1): a guardian looks after them, until they are adults."""
 
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import select, text, update
@@ -11,6 +12,8 @@ from app.audit.models import AuditLog
 from app.family.models import PERMISSIONS, CaregiverAccessLog, CaregiverGrant, DependentProfile
 from app.family.router import _birthday
 from app.identity.models import User
+from app.identity.providers import MemoryEmailProvider
+from app.medications import worker
 from app.medications.models import Notification
 from app.patients.models import PatientProfile, UserConsent
 
@@ -270,6 +273,9 @@ def refused(actor, pid):
         yield actor.post(url, json=new)
         yield actor.patch(f"{url}/{some}", json=change)
     yield actor.delete(f"/family/patients/{pid}/emergency/contacts/{some}")
+    yield actor.get(f"/family/patients/{pid}/doses")
+    for action in ("take", "skip", "reset"):
+        yield actor.post(f"/family/patients/{pid}/doses/{some}/{action}")
 
 
 def test_health_entries_are_closed_to_everybody_else(alice, bob, db):
@@ -290,3 +296,88 @@ def test_health_entries_are_closed_to_everybody_else(alice, bob, db):
     assert {code(r) for r in refused(bob, adult)} == {(403, "GRANT_PERMISSION_MISSING")}
     alice.app.state.settings.feature_dependents = False
     assert {code(r) for r in refused(alice, pid)} == {(404, "FEATURE_DISABLED")}
+
+
+# ------------------------------------------------------------------- reminders and doses
+def tick(db, settings, now):
+    return worker.tick(db, now, MemoryEmailProvider(), settings)
+
+
+def reminded_child(actor, name="Mia"):
+    """A child with one medicine, due every day at 08:00 (their time) from tomorrow on."""
+    pid = child_of(actor, name=name)
+    url = f"/family/patients/{pid}"
+    mid = actor.post(f"{url}/medications", json={"display_name": "Syrup"}).json()["id"]
+    day = datetime.now(UTC).date() + timedelta(days=1)
+    body = {"times": ["08:00"], "start_date": day.isoformat()}
+    resp = actor.post(f"{url}/medications/{mid}/reminders", json=body)
+    assert resp.status_code == 201, resp.text
+    zone = ZoneInfo(resp.json()["timezone"])
+    return pid, mid, datetime.combine(day, time(8), zone) + timedelta(minutes=1)
+
+
+def feed(db):
+    db.expire_all()
+    return db.scalars(select(Notification).order_by(Notification.due_at)).all()
+
+
+def test_the_guardian_is_reminded_and_says_what_was_given(alice, bob, settings, db):
+    pid, mid, due = reminded_child(alice)
+    tick(db, settings, due)
+    tick(db, settings, due)  # again: not a second one
+    (n,) = feed(db)
+    assert n.patient_user_id == db.scalar(select(User.id).where(User.email == alice.email))
+    assert n.title == "Mia: Time to take Syrup" and "Family" in n.body
+    url = f"/family/patients/{pid}/doses"
+    span = {"from": (due - timedelta(hours=1)).isoformat(), "to": due.isoformat()}
+    (dose,) = alice.get(url, params=span).json()["items"]
+    assert (dose["status"], dose["medication_name"]) == ("pending", "Syrup")  # never by itself
+    one = f"{url}/{dose['id']}"
+    assert bob.post(f"{one}/take").status_code == 404
+    assert alice.post(f"/doses/{dose['id']}/take", json={}).status_code == 404  # not her own
+    assert alice.post(f"{one}/take").json()["status"] == "taken"
+    assert code(alice.post(f"{one}/take")) == (409, "DOSE_ALREADY_LOGGED")
+    assert feed(db)[0].read_at is not None
+    assert alice.post(f"{one}/reset").json()["status"] == "pending"
+    assert alice.post(f"{one}/skip").json()["status"] == "skipped"
+    assert alice.post(f"{one}/delete").status_code == 422
+    log = db.scalars(
+        select(CaregiverAccessLog).where(CaregiverAccessLog.resource_type == "manage_medications")
+    ).all()
+    assert len([r for r in log if r.resource_id == uuid.UUID(mid)]) >= 3
+    other = child_of(alice, name="Other")
+    path = f"/family/patients/{other}/doses/{dose['id']}/reset"
+    assert alice.post(path).status_code == 404
+
+
+def test_two_children_are_told_apart(alice, settings, db):
+    reminded_child(alice, "Mia")
+    _, _, due = reminded_child(alice, "Noah")
+    tick(db, settings, due)
+    titles = {n.title for n in feed(db)}
+    assert titles == {"Mia: Time to take Syrup", "Noah: Time to take Syrup"}
+
+
+@pytest.mark.parametrize("end", ["closed", "adult", "guardian switched off"])
+def test_nobody_is_reminded_who_may_not_know(alice, settings, db, end):
+    pid, _, due = reminded_child(alice)
+    if end == "closed":
+        assert alice.delete(f"/family/dependents/{pid}").status_code == 204
+    elif end == "adult":
+        come_of_age(db, pid)
+    else:
+        db.execute(update(User).where(User.email == alice.email).values(is_active=False))
+        db.commit()
+    tick(db, settings, due)
+    assert feed(db) == []
+
+
+def test_an_adult_still_gets_their_own_reminders(alice, settings, db):
+    child_of(alice)
+    mid = alice.post("/medications", json={"display_name": "Tablet"}).json()["id"]
+    day = datetime.now(UTC).date() + timedelta(days=1)
+    body = {"times": ["08:00"], "start_date": day.isoformat()}
+    made = alice.post(f"/medications/{mid}/schedules", json=body).json()
+    due = datetime.combine(day, time(8), ZoneInfo(made["timezone"])) + timedelta(minutes=1)
+    tick(db, settings, due)
+    assert [n.title for n in feed(db)] == ["Time to take Tablet"]

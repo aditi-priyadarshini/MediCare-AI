@@ -67,8 +67,9 @@ function ReminderForm({ patientId, patientName, timezone, target, onDone, onClos
   );
 }
 
-/** When the other person is reminded. It never shows whether a dose was taken. */
-export function FamilyRemindersCard({ patientId, patientName }: { patientId: string; patientName: string }) {
+/** When the other person is reminded. It never shows whether a dose was taken.
+ * `own`: for a child, where the reminders come to the person looking at this. */
+export function FamilyRemindersCard({ patientId, patientName, own = false, onChanged }: { patientId: string; patientName: string; own?: boolean; onChanged?: () => void }) {
   const list = useAsync(() => api<FamilyReminders>(`/family/patients/${patientId}/reminders`), [patientId]);
   const [editing, setEditing] = useState<Target | null>(null);
   const [stopping, setStopping] = useState<Target | null>(null);
@@ -79,8 +80,9 @@ export function FamilyRemindersCard({ patientId, patientName }: { patientId: str
   const saved = () => {
     setEditing(null);
     setStopping(null);
-    setNotice(`Saved. ${patientName} has been told.`);
+    setNotice(own ? "Saved." : `Saved. ${patientName} has been told.`);
     void list.reload();
+    onChanged?.();
   };
 
   async function turn(s: Schedule, on: boolean) {
@@ -115,7 +117,7 @@ export function FamilyRemindersCard({ patientId, patientName }: { patientId: str
         <PageLoading label="Loading their reminder times" />
       ) : (
         <>
-          <p className="text-sm text-ink-soft">Times are in {patientName}’s time zone ({list.data.timezone}). If they use the Android app, reminders on their phone change when they next open it.</p>
+          <p className="text-sm text-ink-soft">Times are in {patientName}’s time zone ({list.data.timezone}). {own ? "The reminders come to your notifications. There is no alarm on your phone for them yet." : "If they use the Android app, reminders on their phone change when they next open it."}</p>
           {list.data.medicines.length === 0 && <p className="text-sm text-ink-soft">No current medicines.</p>}
           <ul className="space-y-2">
             {list.data.medicines.map((m) => (
@@ -172,7 +174,7 @@ export function FamilyRemindersCard({ patientId, patientName }: { patientId: str
           onCancel={() => setStopping(null)}
           onConfirm={() => void turn(stopping.schedule!, false)}
         >
-          {patientName} will no longer be reminded of {medicationTitle(stopping.medicine)} at these times: {scheduleSummary(stopping.schedule)}. This does not stop the medicine.
+          {own ? "You" : patientName} will no longer be reminded of {medicationTitle(stopping.medicine)} at these times: {scheduleSummary(stopping.schedule)}. This does not stop the medicine.
         </ConfirmationDialog>
       )}
     </section>

@@ -1134,6 +1134,29 @@
    "total": "integer"
   }
  },
+ "GET /api/v1/family/patients/{patient_id}/doses": {
+  "required": [
+   "path:patient_id"
+  ],
+  "response": {
+   "items": "array<object>",
+   "items[].dose_text": "null|string",
+   "items[].id": "string",
+   "items[].medication_id": "string",
+   "items[].medication_name": "null|string",
+   "items[].note": "null|string",
+   "items[].overdue": "boolean",
+   "items[].schedule_id": "null|string",
+   "items[].scheduled_at": "null|string",
+   "items[].status": "string",
+   "items[].supply_id": "null|string",
+   "items[].taken_at": "null|string",
+   "items[].units_used": "null|number",
+   "limit": "integer",
+   "offset": "integer",
+   "total": "integer"
+  }
+ },
  "GET /api/v1/family/patients/{patient_id}/emergency": {
   "required": [
    "path:patient_id"
@@ -3610,6 +3633,27 @@
    "status": "string",
    "updated_at": "string",
    "verification_status": "string"
+  }
+ },
+ "POST /api/v1/family/patients/{patient_id}/doses/{dose_id}/{action}": {
+  "required": [
+   "path:action",
+   "path:dose_id",
+   "path:patient_id"
+  ],
+  "response": {
+   "dose_text": "null|string",
+   "id": "string",
+   "medication_id": "string",
+   "medication_name": "null|string",
+   "note": "null|string",
+   "overdue": "boolean",
+   "schedule_id": "null|string",
+   "scheduled_at": "null|string",
+   "status": "string",
+   "supply_id": "null|string",
+   "taken_at": "null|string",
+   "units_used": "null|number"
   }
  },
  "POST /api/v1/family/patients/{patient_id}/emergency/contacts": {

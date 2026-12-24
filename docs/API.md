@@ -382,10 +382,12 @@ A patient lets one named person see chosen parts of their information and, if th
 ### Children without a login (behind `FEATURE_DEPENDENTS` as well; not complete, keep it off)
 
 - `POST /family/dependents`: `display_name`, `date_of_birth`, `relationship` (`parent`, `grandparent`, `sibling`, `legal_guardian`, `other`), `text_hash` of `guardian_consent` from `GET /family/grants`. Children only; at most 10. The caller becomes the guardian and the child appears in `received` with `dependent: true` and `adult_on`.
-- A guardian has `view_profile`, `view_medications`, `manage_medications` and `emergency_access`. From `adult_on` (`DEPENDENT_ADULT_AGE`, 18 by default, counted in the child's time zone) only `view_profile` and `emergency_access` are left. This is checked on every request.
+- A guardian has `view_profile`, `view_medications`, `manage_medications`, `manage_reminders` and `emergency_access`. From `adult_on` (`DEPENDENT_ADULT_AGE`, 18 by default, counted in the child's time zone) only `view_profile` and `emergency_access` are left. This is checked on every request.
 - `DELETE /family/dependents/{patient_id}` closes a profile added by mistake (hidden, not erased), not after `adult_on`. `DELETE /family/grants/{id}` answers `409 DEPENDENT_NEEDS_GUARDIAN` for a child.
 - `/family/patients/{patient_id}/conditions`, `/allergies` and `/emergency/contacts` take and answer the same as the patient's own routes, for the guardian of a child only: `403 GRANT_PERMISSION_MISSING` for a caregiver of an adult, and from `adult_on`. Each use is logged.
-- Not there yet: reminder times and doses of a child, a second guardian, the notice 30 days before, and taking over the profile as an adult.
+- Reminders about a child go to the guardian (`title` starts with the name of the child), and to nobody once the profile is closed or the child is an adult. No phone alarm or call yet.
+- `GET /family/patients/{patient_id}/doses` (`from`, `to` as `GET /doses`) and `POST /family/patients/{patient_id}/doses/{dose_id}/{take|skip|reset}`: for the guardian, without a body.
+- Not there yet: extra doses and supplies of a child, phone alarms, a second guardian, the notice 30 days before, and taking over the profile as an adult.
 
 ## 24. Recorded doses (V3, behind `FEATURE_ANALYTICS`)
 
