@@ -97,6 +97,7 @@ class StockOut(BaseModel):
 
 class PharmacyOut(BaseModel):
     id: uuid.UUID
+    kind: Literal["pharmacy", "hospital", "clinic"] = "pharmacy"
     name: str
     address_line: str
     city: str

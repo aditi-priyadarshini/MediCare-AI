@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, Pill } from "lucide-react";
+import { AlertTriangle, Clock, Pill } from "lucide-react";
+import { ItemCard } from "@/components/ui/ItemCard";
 import { Button, VerificationBadge } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ALERT_TITLE, BASIS_LABEL, formatInstant, medicationTitle } from "@/lib/medications";
@@ -48,31 +49,23 @@ export function SupplyStatus({ alerts }: { alerts: MedAlert[] }) {
 
 const details = (m: Medication) => [m.form, m.dose_text].filter(Boolean).join(" · ");
 
-/** One medicine as a stacked card (phones). */
+/** One medicine as a card (phones). The whole card opens the details. */
 export function MedicationCard({ row, timeZone, onOpen }: { row: MedRowData; timeZone: string; onOpen: (m: Medication) => void }) {
   const { med } = row;
   return (
-    <li className="space-y-2 p-3">
-      <p className="flex items-center gap-2 font-medium text-ink">
-        <Pill className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden />
-        <span className="break-words">{medicationTitle(med)}</span>
-      </p>
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <BasisBadge med={med} />
-        <VerificationBadge status={med.verification_status} />
-        {med.as_needed && <span className="text-ink-soft">Only when needed</span>}
-        {details(med) && <span className="text-ink-soft">{details(med)}</span>}
-      </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-ink-soft">Next dose</dt>
-        <dd><NextDose next={row.next} timeZone={timeZone} asNeeded={med.as_needed} /></dd>
-        <dt className="text-ink-soft">Supply</dt>
-        <dd><SupplyStatus alerts={row.alerts} /></dd>
-      </dl>
-      <Button variant="secondary" aria-label={`Open details for ${medicationTitle(med)}`} onClick={() => onOpen(med)}>
-        Details
-      </Button>
-    </li>
+    <ItemCard icon={Pill} title={medicationTitle(med)} openLabel={`Open details for ${medicationTitle(med)}`} onOpen={() => onOpen(med)}>
+        {details(med) && <p className="text-sm text-ink-soft">{details(med)}</p>}
+        <p className="mt-1.5 flex items-center gap-1.5 text-sm text-ink">
+          <Clock className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden />
+          <span className="sr-only">Next dose: </span>
+          <NextDose next={row.next} timeZone={timeZone} asNeeded={med.as_needed} />
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+          {row.alerts.length > 0 && <SupplyStatus alerts={row.alerts} />}
+          <BasisBadge med={med} />
+          <VerificationBadge status={med.verification_status} />
+        </div>
+    </ItemCard>
   );
 }
 

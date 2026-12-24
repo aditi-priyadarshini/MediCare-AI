@@ -182,7 +182,14 @@ body {
 }
 .route-enter { animation: route-enter var(--motion-base) var(--ease-out); }
 .popover-in { animation: popover-in var(--motion-fast) var(--ease-out); }
-.drawer-in { animation: drawer-in var(--motion-base) var(--ease-out); }
+@keyframes sheet-in {
+  from { transform: translateY(40%); }
+  to { transform: none; }
+}
+.drawer-in { animation: sheet-in 280ms var(--ease-out); }
+@media (min-width: 640px) {
+  .drawer-in { animation: drawer-in var(--motion-base) var(--ease-out); }
+}
 
 /* Easy-read dashboard: larger secondary text without touching other pages. */
 html[data-experience="easy"] .dash-root {
@@ -228,3 +235,7 @@ html[data-experience="easy"] .dash-root .text-xs {
   to { opacity: 1; transform: none; }
 }
 .word-in { display: inline-block; animation: word-in 520ms var(--ease-out) both; }
+
+/* Rows that scroll sideways under the thumb. */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

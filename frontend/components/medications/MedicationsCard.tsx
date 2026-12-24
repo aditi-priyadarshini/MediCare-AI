@@ -9,6 +9,8 @@ import { Drawer } from "@/components/ui/Drawer";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { useToast } from "@/components/ui/Toast";
 import { Alert, Button, Card, EmptyState, Skeleton, VerificationBadge } from "@/components/ui/primitives";
+import { SegmentedPill, segmentedItem, segmentedRow } from "@/components/ui/Segmented";
+import { cn } from "@/lib/cn";
 import { api, errorMessage } from "@/lib/api-client";
 import { TABLE_QUERY, useMediaQuery, type AsyncState } from "@/lib/hooks";
 import { alertsFor, medicationTitle, medsForTab, nextPendingDose, type MedTab } from "@/lib/medications";
@@ -31,16 +33,17 @@ const EMPTY: Record<MedTab, { title: string; hint: string }> = {
 /** Tabs with counts. A plain button group (not role=tab) because the panel below is one shared list. */
 function TabBar({ tab, counts, onChange }: { tab: MedTab; counts: Record<MedTab, number>; onChange: (t: MedTab) => void }) {
   return (
-    <div role="group" aria-label="Medicine status" className="mb-4 flex gap-1 overflow-x-auto border-b border-line">
+    <div role="group" aria-label="Medicine status" className={cn("mb-4", segmentedRow)}>
       {TABS.map((t) => (
         <button
           key={t.id}
           type="button"
           aria-pressed={tab === t.id}
           onClick={() => onChange(t.id)}
-          className={`min-h-control whitespace-nowrap border-b-2 px-4 text-sm font-medium ${tab === t.id ? "border-teal-700 text-teal-700" : "border-transparent text-ink-soft hover:text-ink"}`}
+          className={segmentedItem(tab === t.id)}
         >
-          {t.label} <span className="tnum text-ink-soft">({counts[t.id]})</span>
+          {tab === t.id && <SegmentedPill group="medicines" />}
+          <span className="relative">{t.label} <span className="tnum font-medium text-ink-soft">({counts[t.id]})</span></span>
         </button>
       ))}
     </div>
@@ -173,7 +176,7 @@ export function MedicationsCard({
           ) : wide ? (
             <MedicationsTable rows={rows} timeZone={tz} onOpen={(m) => setOpenId(m.id)} />
           ) : (
-            <ul className="divide-y divide-line rounded-lg border border-line">
+            <ul className="space-y-2.5">
               {rows.map((r) => (
                 <MedicationCard key={r.med.id} row={r} timeZone={tz} onOpen={(m) => setOpenId(m.id)} />
               ))}
@@ -186,7 +189,7 @@ export function MedicationsCard({
             </p>
           )}
           <p className="mt-3 text-xs text-ink-soft">
-            Next dose looks 2 days ahead. MediCare AI keeps track of what you tell it; it doesn’t check doses or interactions, so follow your doctor’s and pharmacist’s advice.
+            Next dose looks 2 days ahead. MediCare AI keeps track of what you tell it and does not check doses: follow your doctor’s and pharmacist’s advice.
           </p>
         </>
       )}

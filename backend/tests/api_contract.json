@@ -1673,6 +1673,7 @@
    "items[].freshness.state": "string",
    "items[].hours_text": "null|string",
    "items[].id": "string",
+   "items[].kind": "string",
    "items[].latitude": "null|number",
    "items[].longitude": "null|number",
    "items[].name": "string",
@@ -1723,6 +1724,7 @@
    "freshness.state": "string",
    "hours_text": "null|string",
    "id": "string",
+   "kind": "string",
    "latitude": "null|number",
    "longitude": "null|number",
    "name": "string",
@@ -4507,6 +4509,12 @@
    "file_name": "string",
    "path": "string"
   }
+ },
+ "POST /api/v1/security/delete-account": {
+  "required": [
+   "body:password"
+  ],
+  "response": {}
  },
  "POST /api/v1/security/mfa/disable": {
   "required": [

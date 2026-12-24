@@ -64,6 +64,8 @@ export default function SettingsPage() {
         <div className="flex flex-wrap gap-4">
           <Link href="/profile" className="inline-flex min-h-control items-center text-sm font-medium text-teal-700 underline">{t("settings.links.profile")}</Link>
           <Link href="/feedback" className="inline-flex min-h-control items-center text-sm font-medium text-teal-700 underline">{t("settings.links.feedback")}</Link>
+          <Link href="/privacy" className="inline-flex min-h-control items-center text-sm font-medium text-teal-700 underline">Privacy</Link>
+          <Link href="/terms" className="inline-flex min-h-control items-center text-sm font-medium text-teal-700 underline">Terms</Link>
         </div>
       </Card>
     </div>

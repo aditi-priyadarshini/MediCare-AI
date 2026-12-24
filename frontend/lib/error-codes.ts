@@ -23,6 +23,8 @@ export const ERROR_CODES = {
   RESEND_COOLDOWN: "A code was sent moments ago.",
   WEAK_PASSWORD: "The new password is too weak.",
   NO_PASSWORD: "The account signs in with Google and has no password.",
+  ADMIN_ACCOUNT: "An administrator account cannot be closed in the app.",
+  HAS_CHILD_PROFILES: "Child profiles must be closed before the account.",
   REAUTH_FAILED: "The current password was wrong.",
   REAUTH_REQUIRED: "This needs a fresh sign-in first.",
   EXPORT_IN_PROGRESS: "A copy of the data is already being made.",

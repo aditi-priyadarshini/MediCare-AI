@@ -154,7 +154,7 @@ export function AddRecordForm({
 
   const footnote = (
     <p className="mt-3 text-xs text-ink-soft">
-      Records you add are marked “Patient reported”. Use synthetic or your own non-sensitive test files while this app is in its academic build.
+      Records you add are marked “Patient reported”.
     </p>
   );
 

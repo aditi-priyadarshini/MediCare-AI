@@ -1,16 +1,12 @@
 "use client";
 
 import { AuthenticityCard } from "@/components/safety/AuthenticityCard";
-import { SafetyNotice } from "@/components/safety/SafetyNotice";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { useAiConnected } from "@/lib/ai-status";
 
 export default function Page() {
-  const ai = useAiConnected();
   return (
     <div className="space-y-6">
-      <PageHeader title="Is this pack genuine?" description="We can only confirm a pack when an authoritative source is connected." />
-      <SafetyNotice ai={ai} />
+      <PageHeader title="Is this pack genuine?" description="Scan the code on the box to see its expiry date and batch, then compare them with the print." />
       <AuthenticityCard />
     </div>
   );

@@ -53,7 +53,7 @@ export function Landing() {
               <LandingActions place="hero" />
             </div>
             <p className="mt-6 max-w-[52ch] rounded-lg bg-amber-100 px-4 py-3 text-sm text-ink">
-              This is a demonstration build. Please use made-up details, not real medical records.
+              Your records stay private to you, and you decide who else can see them.
             </p>
           </div>
           <DayDemo />
@@ -103,12 +103,16 @@ export function Landing() {
           <div className="flex max-w-xl items-start gap-3">
             <BrandMark light />
             <p className="text-sm text-white/80">
-              MediCare AI is an academic demonstration. It is not approved as a medical device, and its clinical content has not been reviewed for real-world use.
+              MediCare AI is not a medical device and does not replace a doctor or pharmacist. In an emergency, call 112.
             </p>
           </div>
-          <Link href="/emergency" className="inline-flex min-h-control items-center gap-2 text-sm font-semibold underline">
-            <Siren className="h-4 w-4" aria-hidden /> Emergency help
-          </Link>
+          <nav aria-label="More" className="flex flex-wrap items-center gap-x-5 text-sm font-semibold">
+            <Link href="/privacy" className="inline-flex min-h-control items-center underline">Privacy</Link>
+            <Link href="/terms" className="inline-flex min-h-control items-center underline">Terms</Link>
+            <Link href="/emergency" className="inline-flex min-h-control items-center gap-2 underline">
+              <Siren className="h-4 w-4" aria-hidden /> Emergency help
+            </Link>
+          </nav>
         </div>
       </footer>
     </div>

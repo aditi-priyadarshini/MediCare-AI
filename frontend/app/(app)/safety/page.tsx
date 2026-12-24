@@ -1,16 +1,16 @@
 "use client";
 
-import { ArrowRight, ArrowLeftRight, ClipboardList, PackageCheck, Pill, Search, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowLeftRight, ClipboardList, Pill, ScanBarcode, Search, Sparkles, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { SafetyNotice } from "@/components/safety/SafetyNotice";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { TileLink } from "@/components/ui/TileLink";
 import { useAiConnected } from "@/lib/ai-status";
 
 const TOOLS: Array<{ href: string; title: string; text: string; icon: LucideIcon }> = [
   { href: "/safety/lookup", title: "Look up a medicine", text: "See its side effects, and whether it clashes with your list, conditions or allergies.", icon: Search },
   { href: "/safety/alternatives", title: "Compare medicines", text: "Products with the same ingredients, strength and form, with prices where a source has them.", icon: ArrowLeftRight },
   { href: "/safety/report", title: "Note a side effect", text: "Keep a private record of anything you noticed.", icon: ClipboardList },
-  { href: "/safety/authenticity", title: "Is this pack genuine?", text: "What a barcode or lot number can and cannot tell you.", icon: PackageCheck },
 ];
 
 export default function SafetyPage() {
@@ -28,28 +28,27 @@ export default function SafetyPage() {
         <span className="inline-flex items-center gap-2 text-sm font-semibold">Open the check <ArrowRight className="h-4 w-4" aria-hidden /></span>
       </Link>
 
-      <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-1">
-        {TOOLS.map(({ href, title, text, icon: Icon }) => (
-          <li key={href}>
-            <Link href={href} className="group flex items-center gap-4 p-4 hover:bg-sunken sm:px-6 sm:py-5">
-              <Icon className="h-5 w-5 shrink-0 text-teal-700" aria-hidden />
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-ink">{title}</span>
-                <span className="mt-0.5 block text-sm text-ink-soft">{text}</span>
-              </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-ink-soft group-hover:text-teal-700" aria-hidden />
-            </Link>
-          </li>
+      <Link href="/safety/authenticity" className="group flex items-center gap-4 rounded-card bg-mint-200 p-5 text-brand-900 shadow-1 transition duration-fast active:scale-[0.98] sm:p-6">
+        <span aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-brand-900 text-teal-500"><ScanBarcode className="h-7 w-7" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-h3">Is this pack genuine?</span>
+          <span className="mt-0.5 block text-sm">Scan the code on the box: expiry date, batch, and what to compare.</span>
+        </span>
+        <ArrowRight className="h-5 w-5 shrink-0 transition-transform duration-fast group-hover:translate-x-1" aria-hidden />
+      </Link>
+
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {TOOLS.map((tool) => (
+          <li key={tool.href}><TileLink {...tool} className="h-full" /></li>
         ))}
         {ai && (
-          <li className="bg-lavender-100">
-            <Link href="/safety/ai" className="group flex items-center gap-4 p-4 sm:px-6 sm:py-5">
-              <Sparkles className="h-5 w-5 shrink-0 text-lavender-700" aria-hidden />
+          <li>
+            <Link href="/safety/ai" className="group flex h-full min-h-[72px] items-center gap-3.5 rounded-card !bg-lavender-100 p-4 shadow-1 transition duration-fast active:scale-[0.98]">
+              <Sparkles className="h-6 w-6 shrink-0 text-lavender-700" aria-hidden />
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-ink">Ask the AI about medicines</span>
                 <span className="mt-0.5 block text-sm text-ink">Two medicines together, food and drink, or a photo of a pack. Written by AI, so check before you act.</span>
               </span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-lavender-700" aria-hidden />
             </Link>
           </li>
         )}

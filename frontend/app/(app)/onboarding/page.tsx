@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/brand";
@@ -223,6 +224,10 @@ export default function OnboardingPage() {
                 <>
                   <p className="text-sm font-medium text-ink">{t("ob.privacy.required")}</p>
                   {required.map(choice)}
+                  <p className="text-sm text-ink-soft">
+                    Read the <Link href="/privacy" target="_blank" className="font-medium text-teal-700 underline">privacy policy</Link> and the{" "}
+                    <Link href="/terms" target="_blank" className="font-medium text-teal-700 underline">terms of service</Link>.
+                  </p>
                   <div className="space-y-4 border-t border-line pt-4">
                     <p className="text-sm font-medium text-ink">{t("ob.privacy.optional")}</p>
                     {ai.map(choice)}

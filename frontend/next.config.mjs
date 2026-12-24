@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
 
+// 'wasm-unsafe-eval' lets the barcode reader (WebAssembly, our own file) start; it does not allow eval().
 // Content-Security-Policy. Next.js injects small inline scripts and styles for hydration, so
 // script-src/style-src keep 'unsafe-inline' (a nonce-based policy needs a middleware and
 // dynamic rendering for every page; documented as a known limitation). Everything else is
@@ -8,7 +9,7 @@ const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
 const isDev = process.env.NODE_ENV !== "production";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",

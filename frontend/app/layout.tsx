@@ -10,7 +10,7 @@ import "./globals.css";
 /** The website sends this as a header (next.config.mjs). Packed pages have no server to send one. */
 const NATIVE_CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",

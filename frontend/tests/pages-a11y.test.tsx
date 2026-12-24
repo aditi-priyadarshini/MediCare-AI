@@ -42,7 +42,7 @@ describe("landing page", () => {
     const { container } = show(<Home />);
     expect(screen.getByRole("link", { name: "Create your account" })).toHaveAttribute("href", "/register");
     expect(screen.getByText("Example of the Today view with made-up data.")).toBeInTheDocument();
-    expect(screen.getByText(/not real medical records/)).toBeInTheDocument();
+    expect(screen.getByText(/not a medical device/)).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(await axe(container)).toHaveNoViolations();
   });

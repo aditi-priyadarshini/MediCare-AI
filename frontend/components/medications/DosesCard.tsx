@@ -10,6 +10,7 @@ import { api, errorMessage } from "@/lib/api-client";
 import type { AsyncState } from "@/lib/hooks";
 import { useT } from "@/lib/i18n";
 import { dayKey, dayLabel, doseState, doseWhen, formatInstant, groupDosesByDay, type DoseState } from "@/lib/medications";
+import { cn } from "@/lib/cn";
 import { useProfile } from "@/lib/profile-context";
 import { SPEECH_LOCALE } from "@/lib/speech";
 import type { Dose, Medication, Page } from "@/lib/types";
@@ -117,22 +118,18 @@ export function DosesCard({ list, meds, onChange }: { list: AsyncState<Page<Dose
           {groups.map((g) => (
             <section key={g.key} aria-label={dayLabel(g.key, now, tz)}>
               <h3 className="mb-2 text-sm font-semibold text-ink-soft">{dayLabel(g.key, now, tz)}</h3>
-              <ol className="ml-2 space-y-3 border-l-2 border-line pl-4">
+              <ol className="space-y-2.5">
                 {g.doses.map((d) => {
                   const state = doseState(d, now);
                   const style = STATE_STYLE[state];
                   const busy = busyId === d.id;
                   return (
-                    <li key={d.id} className="relative flex flex-wrap items-center justify-between gap-3 rounded-lg bg-sunken p-3 pl-4">
-                      <span aria-hidden className="absolute -left-[1.44rem] top-5 h-3 w-3 rounded-full border-2 border-surface bg-teal-700" />
-                      <div className="min-w-0">
+                    <li key={d.id} className={cn("flex flex-wrap items-center justify-between gap-x-3 gap-y-3 rounded-lg p-3.5", state === "due" || state === "overdue" ? "bg-mint-100 ring-1 ring-inset ring-mint-200" : "bg-sunken")}>
+                      <div className="min-w-[9rem] flex-1">
                         <p className="font-medium text-ink">
-                          <span className="tnum">{formatInstant(doseWhen(d), tz)}</span>
-                          <span className="mx-2 text-ink-soft" aria-hidden>
-                            ·
-                          </span>
-                          <span className="break-words">{d.medication_name}</span>
-                          {d.dose_text && <span className="ml-1 text-ink-soft">{d.dose_text}</span>}
+                          <span className="tnum block text-sm text-ink-soft">{formatInstant(doseWhen(d), tz)}</span>
+                          <span className="break-words text-base font-semibold">{d.medication_name}</span>
+                          {d.dose_text && <span className="ml-1.5 text-sm text-ink-soft">{d.dose_text}</span>}
                         </p>
                         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                           <StatusBadge tone={style.tone} icon={style.icon}>{style.label}</StatusBadge>

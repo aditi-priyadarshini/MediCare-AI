@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, MoreHorizontal } from "lucide-react";
+import { Accessibility, ChevronDown, LayoutGrid, LogOut } from "lucide-react";
 import * as m from "motion/react-m";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -14,7 +14,7 @@ import { useFeatures } from "@/lib/features";
 import { useT } from "@/lib/i18n";
 import { groupedRoutes, isActive, labelText, MOBILE_PRIMARY } from "@/lib/nav";
 
-/** Phone navigation: four primary pages plus "More", which opens the full grouped list in a drawer. */
+/** Phone navigation: four primary pages plus "More", a sheet from the bottom with every page as a tile. */
 export function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
   const { t } = useT();
   const pathname = usePathname();
@@ -48,26 +48,27 @@ export function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
         })}
         <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} className={cn(item, "text-ink-soft")}>
           <span aria-hidden className="flex h-8 w-14 items-center justify-center">
-            <MoreHorizontal className="h-5 w-5" />
+            <LayoutGrid className="h-5 w-5" />
           </span>
           <span>{t("nav.more")}</span>
         </button>
       </nav>
 
       <Drawer open={open} onClose={() => setOpen(false)} title={t("nav.moreTitle")} closeLabel={t("nav.close")}>
-        <nav aria-label={t("nav.moreTitle")} className="space-y-4">
+        <nav aria-label={t("nav.moreTitle")} className="space-y-5">
           {groupedRoutes(isAdmin, features).map((g) => (
             <div key={g.id} role="group" aria-label={labelText(g.label, t)}>
               <p className="eyebrow px-2 pb-1">{labelText(g.label, t)}</p>
-              <ul>
+              <ul className="grid grid-cols-3 gap-2.5">
                 {g.routes.map(({ href, icon: Icon, label }) => (
                   <li key={href}>
                     <Link
                       href={href}
                       aria-current={isActive(pathname, href) ? "page" : undefined}
-                      className={cn("flex min-h-control items-center gap-3 rounded-lg px-2 text-sm font-medium", isActive(pathname, href) ? "bg-mint-100 text-teal-700" : "text-ink hover:bg-mint-100")}
+                      className={cn("flex h-full min-h-[92px] flex-col items-center justify-center gap-2 rounded-card px-1.5 py-3 text-center text-xs font-semibold leading-tight transition duration-fast active:scale-95", isActive(pathname, href) ? "bg-brand-900 text-white" : "bg-sunken text-ink")}
                     >
-                      <Icon className="h-5 w-5" aria-hidden /> {labelText(label, t)}
+                      <Icon className={cn("h-6 w-6 shrink-0", isActive(pathname, href) ? "text-teal-500" : "text-teal-700")} aria-hidden />
+                      <span className="max-w-full break-words">{labelText(label, t)}</span>
                     </Link>
                   </li>
                 ))}
@@ -76,11 +77,17 @@ export function MobileNavigation({ isAdmin }: { isAdmin: boolean }) {
           ))}
         </nav>
 
-        <div className="mt-5 space-y-4 border-t border-line pt-4">
+        <details className="group mt-5 rounded-card bg-sunken px-4">
+          <summary className="flex min-h-[52px] cursor-pointer items-center gap-3 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+            <Accessibility className="h-5 w-5 text-teal-700" aria-hidden /> {t("exp.title")}
+            <ChevronDown className="ml-auto h-4 w-4 text-ink-soft transition-transform duration-fast group-open:rotate-180" aria-hidden />
+          </summary>
+          <div className="space-y-4 pb-4 pt-1">
           <ExperienceChoice />
           <PreferenceSwitches compact />
           <VoiceCommandBar />
-        </div>
+          </div>
+        </details>
 
         <button
           type="button"

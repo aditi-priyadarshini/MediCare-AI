@@ -30,6 +30,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.db import Base, TimestampMixin
 
 SOURCE_KINDS = ("directory", "inventory", "credential")
+PLACE_KINDS = ("pharmacy", "hospital", "clinic")
 LISTING_STATUSES = ("unverified", "source_listed")
 CREDENTIAL_STATUSES = ("unverified", "source_listed", "verified")
 AVAILABILITIES = ("in_stock", "low_stock", "out_of_stock")
@@ -78,8 +79,11 @@ class ProviderSource(Base):
 
 
 class Pharmacy(Base, TimestampMixin):
+    """A place that gives care: `kind` tells pharmacies, hospitals and clinics apart."""
+
     __tablename__ = "pharmacies"
     __table_args__ = (
+        CheckConstraint(_in("kind", PLACE_KINDS), name="kind_valid"),
         CheckConstraint(_in("verification_status", LISTING_STATUSES), name="verification_valid"),
         CheckConstraint("status IN ('active','retired')", name="status_valid"),
         CheckConstraint(
@@ -94,6 +98,9 @@ class Pharmacy(Base, TimestampMixin):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False, server_default="pharmacy")
+    # The entry in the source it was imported from, e.g. "osm:node/123". None: entered by hand.
+    external_ref: Mapped[str | None] = mapped_column(String(64), unique=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     address_line: Mapped[str] = mapped_column(Text, nullable=False)
     city: Mapped[str] = mapped_column(Text, nullable=False)

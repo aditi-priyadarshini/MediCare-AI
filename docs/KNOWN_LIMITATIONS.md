@@ -1,9 +1,10 @@
-# Known limitations (release notes for the academic build)
+# Known limitations
 
-**What this is:** a research and teaching build. It is not approved as a medical device, not clinically validated, and has had no independent penetration test or privacy-law review.
+**Status:** getting ready for launch; what is left is in `LAUNCH.md`. It is not approved as a medical device, not clinically validated, and has had no independent penetration test or privacy-law review.
 
 ## Clinical content
-- The bundled safety rules, medicines, prices, pharmacies and doctors are a **synthetic demonstration set**, labelled as such, not clinically reviewed. Do not use them for real decisions.
+- Safety passages come from US labels (openFDA) once `import_labels` has run. They are found by a program and quoted, not reviewed by a clinician. Labels for about 20 medicines on our list were not found, Indian labels can differ, and brand names are only understood when they equal the name of the ingredient. Before the import, the first installation holds a made-up demonstration set.
+- Pharmacies, hospitals and clinics come from OpenStreetMap once `import_places` has run. Volunteers enter them: many places are missing and few have a phone number. There is no doctor directory after the import, because the made-up doctors are retired.
 - Second-person review is recorded but is not a gate: an unreviewed rule is live. A real deployment should require clinician sign-off before activation.
 - No emergency dispatch, clinic booking or stock feed is integrated. The ambulance flow is a labelled simulation; the only real action is the `tel:112` link.
 
@@ -11,7 +12,8 @@
 - Rate limits are shared through Redis when `REDIS_URL` is set, as in the production stack. Without it they are per process and reset on restart.
 - The web CSP allows `'unsafe-inline'` scripts and styles because Next.js injects inline bootstrap code. A nonce-based CSP is future work.
 - Registration reveals whether an email exists (409). Password-reset timing is not fully constant.
-- **No terms of service or privacy policy exist**, although onboarding asks people to accept both.
+- The privacy policy and the terms were written from what the code does. **No lawyer has read them.**
+- Deleting an account erases its data and files at once. Backups made earlier still hold them until those are deleted (30 days with `backup.sh`).
 - Uploads are scanned for malware only when `CLAMAV_HOST` is set. Without it they are checked by type and size only, and the admin System page says so. The ClamAV client was tested against a fake server, not a running ClamAV.
 - Two-factor sign-in (authenticator app) is optional. `ADMIN_MFA_REQUIRED=true` makes it compulsory for the admin area; it is off by default. Rotating `SECRET_KEY` invalidates enrolled authenticators. There are no passkeys.
 - Administrators are created on the server (`create_admin`), not in the UI.

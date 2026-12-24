@@ -61,7 +61,10 @@ export function DoctorFinder() {
           Every credential says how it was checked. Doctors are not ranked and this is not a recommendation.
         </p>
       </div>
-      <form onSubmit={search} className="space-y-3">
+      {specialties.data?.length === 0 && (
+        <EmptyState title="No doctors are listed yet">Look under Hospitals for a hospital or clinic near you.</EmptyState>
+      )}
+      <form onSubmit={search} className="space-y-3" hidden={specialties.data?.length === 0}>
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField label="Doctor or clinic name" value={q} onChange={(e) => setQ(e.target.value)} optional />
           <SelectField
