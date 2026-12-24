@@ -301,7 +301,7 @@ def timeline_csv(db: Session, user_id: uuid.UUID) -> str:
             return out.getvalue()
 
 
-_CATEGORIES = ["profile", "conditions", "allergies", "medications", "labs", "records"]
+_CATEGORIES = ["profile", "conditions", "allergies", "medications", "labs", "readings", "records"]
 _STYLE = (
     "body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;"
     "color:#18212f}table{border-collapse:collapse;width:100%}th,td{border:1px solid #c9d1d9;"
@@ -349,6 +349,9 @@ def summary_page(db: Session, user_id: uuid.UUID, made_at: datetime) -> str:
                 " ".join(filter(None, (f"{r.value_numeric:g}" if r.value_numeric is not None
                                        else r.value_text, r.unit))),
                 limits(r), r.verification_status] for r in s.labs or []]),
+        *([table("Home readings", ["Date", "Time", "Reading", "Value"],
+                 [[r.measured_on, r.measured_time, r.kind.replace("_", " ").capitalize(),
+                   f"{r.text} {r.unit}"] for r in s.readings])] if s.readings else []),
         table("Documents", ["Date", "Title", "From"],
               [[r.record_date, r.title, r.provider_name] for r in s.records or []]),
     ]  # fmt: skip

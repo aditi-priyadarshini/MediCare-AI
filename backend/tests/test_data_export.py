@@ -21,6 +21,7 @@ from app.medications.models import Medication
 from app.models import Base
 from app.patients.models import PatientAllergy, PatientCondition
 from app.records.models import LabResult
+from app.vitals.models import VitalReading
 
 PDF = b"%PDF-1.4 a made-up report"
 
@@ -183,6 +184,15 @@ def test_readable_files_are_safe_to_open(alice, db):
     titles = [r[4] for r in rows[1:]]
     assert any(t.startswith("'=") for t in titles)  # not run as a formula
     assert not any(t.startswith("=") for t in titles)
+
+
+def test_the_page_to_print_has_the_home_readings(alice, db):
+    at = datetime(2026, 11, 1, 3, 0, tzinfo=UTC)
+    pressure = {"kind": "blood_pressure", "value": 130, "diastolic": 85}
+    db.add(VitalReading(patient_user_id=_uid(db, alice), measured_at=at, **pressure))
+    db.commit()
+    page = content.summary_page(db, _uid(db, alice), at)
+    assert "<td>2026-11-01</td><td>08:30</td><td>Blood pressure</td><td>130/85 mmHg</td>" in page
 
 
 def test_an_account_without_any_health_data_still_gets_a_file(alice):

@@ -4,7 +4,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
-ShareCategory = Literal["profile", "conditions", "allergies", "medications", "labs", "records"]
+ShareCategory = Literal[
+    "profile", "conditions", "allergies", "medications", "labs", "readings", "records"
+]
 ShareStatus = Literal["active", "expired", "revoked"]
 ShareEvent = Literal[
     "code_sent", "code_failed", "verified", "viewed", "blocked_revoked", "blocked_expired"
@@ -12,10 +14,10 @@ ShareEvent = Literal[
 
 
 class ShareScopeIn(BaseModel):
-    """What would be shown. The date range applies to lab results and records."""
+    """What would be shown. The date range applies to labs, readings and records."""
 
     model_config = ConfigDict(extra="forbid")
-    categories: list[ShareCategory] = Field(min_length=1, max_length=6)
+    categories: list[ShareCategory] = Field(min_length=1, max_length=7)
     date_from: date | None = None
     date_to: date | None = None
 
@@ -144,6 +146,14 @@ class SummaryLab(BaseModel):
     verification_status: str
 
 
+class SummaryReading(BaseModel):
+    kind: str
+    text: str  # "130/85"
+    unit: str
+    measured_on: date  # date and time of day where the patient lives
+    measured_time: str
+
+
 class SummaryRecord(BaseModel):
     title: str
     record_type: str
@@ -165,6 +175,7 @@ class SharedSummary(BaseModel):
     allergies: list[SummaryAllergy] | None = None
     medications: list[SummaryMedication] | None = None
     labs: list[SummaryLab] | None = None
+    readings: list[SummaryReading] | None = None
     records: list[SummaryRecord] | None = None
     limitations: list[str]
 

@@ -11,8 +11,10 @@ from sqlalchemy import select
 
 from app.audit.models import AuditLog
 from app.core.config import Settings
+from app.identity.models import User
 from app.main import create_app
 from app.sharing.models import ShareAccessLog, ShareGrant
+from app.vitals.models import VitalReading
 from tests.conftest import Actor
 
 RECIPIENT = "dr.rao@example.com"
@@ -354,3 +356,56 @@ def test_verification_attempts_are_rate_limited(settings, outbox):
         assert codes[:10] == [400] * 10 and codes[10:] == [429, 429]
     finally:
         limited.state.engine.dispose()
+
+
+# ------------------------------------------------------------------ home readings
+def _reading(db, actor, at, **values):
+    user_id = db.scalar(select(User.id).where(User.email == actor.email))
+    db.add(VitalReading(patient_user_id=user_id, measured_at=at, **values))
+    db.commit()
+
+
+def test_home_readings_are_shared_only_when_chosen(alice, bob, app, outbox, db):
+    pressure = {"kind": "blood_pressure", "value": 130, "diastolic": 85}
+    # 20:00 UTC on 31 October is already 1 November in India, so the date range includes it.
+    _reading(db, alice, datetime(2026, 10, 31, 20, 0, tzinfo=UTC), **pressure)
+    _reading(db, alice, datetime(2026, 10, 31, 18, 0, tzinfo=UTC), kind="pulse", value=64)
+    _reading(db, alice, datetime(2026, 11, 2, tzinfo=UTC), kind="weight", value=70.5)
+    _reading(
+        db,
+        alice,
+        datetime(2026, 11, 3, tzinfo=UTC),
+        kind="weight",
+        value=99,
+        status="entered_in_error",
+    )
+    _reading(db, bob, datetime(2026, 11, 2, tzinfo=UTC), kind="weight", value=88)
+    dates = {"date_from": "2026-11-01", "date_to": "2026-11-02"}
+    token = token_of(create(alice, categories=["readings"], **dates))
+    visitor = visitor_for(app, outbox)
+    s = view(visitor, open_session(visitor, outbox, token)).json()["summary"]
+    assert [
+        (r["kind"], r["text"], r["measured_on"], r["measured_time"]) for r in s["readings"]
+    ] == [
+        ("weight", "70.5", "2026-11-02", "05:30"),
+        ("blood_pressure", "130/85", "2026-11-01", "01:30"),
+    ]
+    assert s["labs"] is None and any("typed in by the patient" in t for t in s["limitations"])
+    # A share for something else does not include them.
+    other = alice.post("/shares/preview", json={"categories": ["labs", "records"]}).json()
+    assert other["readings"] is None
+
+
+def test_only_the_newest_home_readings_and_it_says_so(alice, db):
+    for minute in range(101):
+        _reading(
+            db,
+            alice,
+            datetime(2026, 11, 1, 8, tzinfo=UTC) + timedelta(minutes=minute),
+            kind="pulse",
+            value=60,
+        )
+    body = alice.post("/shares/preview", json={"categories": ["readings"]}).json()
+    assert len(body["readings"]) == 100
+    assert body["readings"][-1]["measured_time"] == "13:31"
+    assert any("newest 100" in t for t in body["limitations"])

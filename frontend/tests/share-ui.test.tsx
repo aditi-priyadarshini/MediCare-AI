@@ -26,7 +26,13 @@ const summary = (over: Partial<SharedSummary> = {}): SharedSummary => ({
   ...over,
 });
 
-beforeEach(() => api.mockReset());
+const features = vi.hoisted(() => ({ analytics: false }));
+vi.mock("@/lib/features", () => ({ useFeatures: () => features }));
+
+beforeEach(() => {
+  api.mockReset();
+  features.analytics = false;
+});
 
 describe("SharedSummaryView", () => {
   it("shows only the shared sections, with provenance and the limitations", () => {
@@ -96,5 +102,23 @@ describe("CreateShareCard", () => {
     await userEvent.click(screen.getByRole("button", { name: "Preview what they will see" }));
     expect(await screen.findByText("Choose at least one thing to share.")).toBeInTheDocument();
     expect(api).not.toHaveBeenCalled();
+  });
+});
+
+describe("home readings", () => {
+  const box = () => screen.queryByLabelText(/^Weight, blood pressure and pulse/);
+  it("are offered only while the feature is on, and never ticked beforehand", () => {
+    const { unmount } = render(<CreateShareCard onCreated={() => {}} />);
+    expect(box()).toBeNull();
+    unmount();
+    features.analytics = true;
+    render(<CreateShareCard onCreated={() => {}} />);
+    expect(box()).not.toBeChecked();
+  });
+
+  it("are shown with value, unit and local time, without a verdict", () => {
+    const readings = [{ kind: "blood_pressure", text: "130/85", unit: "mmHg", measured_on: "2026-11-01", measured_time: "01:30" }];
+    render(<SharedSummaryView summary={summary({ readings, allergies: null })} />);
+    expect(screen.getByText("Blood pressure").closest("li")).toHaveTextContent(/^Blood pressure\s*130\/85 mmHg\s*2026-11-01, 01:30$/);
   });
 });
