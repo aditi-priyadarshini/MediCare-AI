@@ -1,13 +1,13 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { ConfirmationDialog } from "@/components/ui/Dialog";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { LinkButton } from "@/components/ui/LinkButton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Alert, Button, Card, EmptyState, PageLoading, SelectField, TextField } from "@/components/ui/primitives";
 import { api, errorMessage } from "@/lib/api-client";
-import { useAsync } from "@/lib/hooks";
+import { TABLE_QUERY, useAsync, useMediaQuery } from "@/lib/hooks";
 import { KINDS, localInput, readingText, vitalsGeometry, when, type Reading, type VitalKind, type Vitals } from "@/lib/vitals";
 
 const PERIODS = [
@@ -16,7 +16,7 @@ const PERIODS = [
   { value: "365", label: "Last year" },
   { value: "3650", label: "Last 10 years" },
 ];
-const SHOWN = 20;
+const SHOWN = 10;
 const W = 560;
 const H = 220;
 
@@ -53,12 +53,12 @@ export function VitalsView() {
         className="mb-0"
         title="Weight and blood pressure"
         description="Write down what you measured and see it over time."
-        actions={<LinkButton href="/labs" variant="secondary">Back to lab results</LinkButton>}
+        back={{ href: "/labs", label: "Lab results" }}
       />
       <p className="max-w-[75ch] text-sm text-ink-soft">
         If a reading worries you, ask your doctor. If you feel very unwell, call 112.
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         <SelectField label="Show" value={kind} onChange={(e) => setKind(e.target.value as VitalKind)} options={KINDS} />
         <SelectField label="Period" value={days} onChange={(e) => setDays(e.target.value)} options={PERIODS} />
       </div>
@@ -77,7 +77,7 @@ export function VitalsView() {
           {d.total > d.readings.length && <p className="text-sm text-ink-soft">Only the newest {d.readings.length} of {d.total} readings are shown.</p>}
           <ul className="divide-y divide-line">
             {(all ? newest : newest.slice(0, SHOWN)).map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <li key={r.id} className="flex items-center justify-between gap-2 py-2">
                 <div>
                   <p className="tnum font-medium text-ink">{readingText(r, d.unit)}</p>
                   <p className="text-xs text-ink-soft">{when(r.measured_at)}, {r.source === "patient" ? "entered by you" : r.source}</p>
@@ -112,6 +112,7 @@ function AddReading({ kind, label, onSaved }: { kind: VitalKind; label: string; 
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const pressure = kind === "blood_pressure";
+  const wide = useMediaQuery(TABLE_QUERY);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -139,8 +140,12 @@ function AddReading({ kind, label, onSaved }: { kind: VitalKind; label: string; 
   const number = { type: "number", inputMode: "decimal", step: "0.1", min: 1 } as const;
   return (
     <Card aria-labelledby="add-h">
-      <form noValidate className="space-y-3" onSubmit={save}>
-        <h2 id="add-h" className="text-h3 text-navy-900">Add a reading: {label.toLowerCase()}</h2>
+      <details open={wide || undefined}>
+        <summary className="flex min-h-control cursor-pointer items-center gap-2 text-navy-900 [&::-webkit-details-marker]:hidden">
+          <Plus className="h-5 w-5 text-teal-700" aria-hidden />
+          <h2 id="add-h" className="text-h3">Add a reading: {label.toLowerCase()}</h2>
+        </summary>
+      <form noValidate className="mt-3 space-y-3" onSubmit={save}>
         <div className="grid gap-3 sm:grid-cols-3">
           {pressure ? (
             <>
@@ -159,6 +164,7 @@ function AddReading({ kind, label, onSaved }: { kind: VitalKind; label: string; 
           <p role="status" className="text-sm font-medium text-success-700">{saved ? "Saved." : ""}</p>
         </div>
       </form>
+      </details>
     </Card>
   );
 }

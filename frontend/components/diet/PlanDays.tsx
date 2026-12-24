@@ -81,7 +81,7 @@ export function ActivePlan({ plan, timeZone }: { plan: DietPlan; timeZone?: stri
   const cols = day.meals.length >= 4 ? "xl:grid-cols-4" : "xl:grid-cols-3";
 
   return (
-    <div className="space-y-8" aria-live="polite">
+    <div className="space-y-6 sm:space-y-8" aria-live="polite">
       <div className="space-y-3 empty:hidden">
         {ended && (
           <Alert tone="warning" title="This plan has ended">
@@ -137,14 +137,18 @@ export function ActivePlan({ plan, timeZone }: { plan: DietPlan; timeZone?: stri
             </p>
           )}
         </div>
-        <div className={cn("grid gap-4 sm:grid-cols-2", cols)}>
+        {c.allergies_not_matched.length > 0 && (
+          <p className="text-xs text-ink-soft">Meals are not checked for: {c.allergies_not_matched.join(", ")}.</p>
+        )}
+        <div className={cn("grid gap-3 sm:grid-cols-2 sm:gap-4", cols)}>
           {day.meals.map((m, i) => (
             <MealCard key={`${day.day}-${i}`} meal={m} />
           ))}
         </div>
       </section>
 
-      <section aria-labelledby="week-h" className="space-y-3">
+      {/* On a phone the row of days above already does this. */}
+      <section aria-labelledby="week-h" className="space-y-3 max-sm:hidden">
         <h2 id="week-h" className="text-h3 text-navy-900">
           The whole week
         </h2>

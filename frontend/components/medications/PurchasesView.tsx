@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { ConfirmationDialog } from "@/components/ui/Dialog";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { LinkButton } from "@/components/ui/LinkButton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { Alert, Button, Card, EmptyState, PageLoading } from "@/components/ui/primitives";
@@ -46,11 +45,7 @@ export function PurchasesView() {
         className="mb-0"
         title="What you bought"
         description="Every pack you added to a medicine."
-        actions={
-          <LinkButton href="/medications" variant="secondary">
-            Back to medicines
-          </LinkButton>
-        }
+        back={{ href: "/medications", label: "Medicines" }}
       />
       {failure && (
         <Alert tone="danger" title="Not removed">
@@ -75,7 +70,7 @@ export function PurchasesView() {
           </div>
           <ul className="divide-y divide-line">
             {d.items.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
+              <li key={p.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                 <div className="min-w-0 break-words">
                   <p className="font-medium text-ink">{title(p)}</p>
                   <p className="text-ink-soft">
@@ -84,7 +79,7 @@ export function PurchasesView() {
                     {p.seller ? ` · ${p.seller}` : ""}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 flex-col items-end sm:flex-row sm:items-center sm:gap-2">
                   <span className="tnum text-ink">{p.price_paid_inr === null ? "No price" : rupees(p.price_paid_inr)}</span>
                   <Button variant="ghost" onClick={() => setWrong(p)}>
                     Remove<span className="sr-only"> {title(p)}</span>

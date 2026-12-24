@@ -46,6 +46,9 @@ export function TodayCard({ doses }: { doses: AsyncState<Page<Dose>> }) {
   const [error, setError] = useState<string | null>(null);
   const today = doses.data ? todaysDoses(doses.data.items, tz, now) : [];
 
+  // Someone with doses on other days already has a schedule: do not ask them to make one.
+  const planned = (doses.data?.items.length ?? 0) > 0;
+
   async function act(id: string, path: "take" | "skip") {
     setBusyId(id);
     setError(null);
@@ -82,16 +85,16 @@ export function TodayCard({ doses }: { doses: AsyncState<Page<Dose>> }) {
       {today.length === 0 ? (
         <EmptyState
           title={t("dash.today.empty")}
-          action={
+          action={!planned && (
             <Link
               href="/medications"
               className={buttonClass({})}
             >
               {t("dash.today.add")}
             </Link>
-          }
+          )}
         >
-          {t("dash.today.emptyHint")}
+          {!planned && t("dash.today.emptyHint")}
         </EmptyState>
       ) : (
         <ol>
@@ -101,12 +104,12 @@ export function TodayCard({ doses }: { doses: AsyncState<Page<Dose>> }) {
             const busy = busyId === d.id;
             const name = d.medication_name ?? "";
             return (
-              <m.li layout="position" key={d.id} className="relative flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pb-6 pl-8 last:pb-1">
+              <m.li layout="position" key={d.id} className="relative flex flex-wrap items-start justify-between gap-x-3 gap-y-3 pb-5 pl-7 max-sm:flex-nowrap sm:gap-x-4 sm:pb-6 sm:pl-8 last:pb-1">
                 {i < today.length - 1 && <span aria-hidden className="absolute bottom-0 left-[7px] top-5 w-0.5 bg-line" />}
                 <span aria-hidden className={cn("absolute left-0 top-1 flex h-4 w-4 items-center justify-center rounded-full border-2 text-white", DOT[state])}>
                   {state === "taken" && <Check className="tick-in h-3 w-3" strokeWidth={3} />}
                 </span>
-                <div className="min-w-0 flex-1 basis-48">
+                <div className="min-w-0 flex-1 sm:basis-48">
                   <p className="text-sm font-medium text-ink-soft tnum">{formatInstant(doseWhen(d), tz)}</p>
                   <p className="mt-0.5 text-base font-semibold text-ink">
                     <span className="break-words">{name}</span>
@@ -118,12 +121,12 @@ export function TodayCard({ doses }: { doses: AsyncState<Page<Dose>> }) {
                   </p>
                 </div>
                 {d.status === "pending" && (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex shrink-0 gap-2">
                     <Button variant={state === "upcoming" ? "secondary" : "primary"} loading={busy} onClick={() => void act(d.id, "take")} aria-label={t("dash.today.takeAria", { name })}>
                       <Check className="h-4 w-4" aria-hidden /> {t("dash.today.take")}
                     </Button>
                     <Button variant="secondary" disabled={busy} onClick={() => void act(d.id, "skip")} aria-label={t("dash.today.skipAria", { name })}>
-                      <SkipForward className="h-4 w-4" aria-hidden /> {t("dash.today.skip")}
+                      <SkipForward className="h-4 w-4" aria-hidden /> <span className="max-sm:sr-only">{t("dash.today.skip")}</span>
                     </Button>
                   </div>
                 )}

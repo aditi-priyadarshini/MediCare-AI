@@ -44,11 +44,11 @@ export interface Dispatch {
 }
 
 export const SETTING_ROWS: Array<{ key: keyof EmergencySettings; label: string; hint: string }> = [
-  { key: "include_blood_group", label: "Blood group", hint: "Shown with its verification status." },
+  { key: "include_blood_group", label: "Blood group", hint: "From your profile." },
   { key: "include_allergies", label: "Allergies", hint: "Active allergies, most severe first." },
   { key: "include_contacts", label: "Emergency contacts", hint: "Names, relationships and phone numbers." },
-  { key: "include_conditions", label: "Conditions", hint: "Off by default. Turn on only if you want a responder to see them." },
-  { key: "include_medications", label: "Current medicines", hint: "Off by default. A listed medicine is not proof you are taking it." },
+  { key: "include_conditions", label: "Conditions", hint: "Only if you want a responder to see them." },
+  { key: "include_medications", label: "Current medicines", hint: "Active medicines with their dose." },
 ];
 
 /** `tel:` link for a stored E.164 number; null when it has no usable digits. */
