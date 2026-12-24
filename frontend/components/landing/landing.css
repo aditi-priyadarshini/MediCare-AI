@@ -201,3 +201,4 @@
 .lp .hd { position: relative; }
 .lp .scr .eg { position: absolute; top: .9em; right: .9em; padding: .15em .7em; border-radius: 9em; background: #ffffff2e; font-size: .85em; font-weight: 500; }
 .lp .fill .eg { justify-self: end; padding: 2px 12px; border-radius: 99px; background: var(--teal); color: #fff; font-size: .8125rem; font-weight: 500; }
+@media (max-width: 350px) { .lp .tiles .fill p { padding: 10px; font-size: .8125rem; gap: 6px; } }
