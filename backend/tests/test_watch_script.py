@@ -115,7 +115,9 @@ def test_the_query_reads_the_age_of_the_last_good_round(db):
     now = datetime.now(UTC)
     db.add(
         WorkerHeartbeat(
-            name="reminders", last_tick_at=now - timedelta(minutes=12), last_error_at=now
+            name="reminders",
+            last_tick_at=now - timedelta(minutes=12, seconds=30),  # not on the edge of a minute
+            last_error_at=now,
         )
     )
     db.flush()
