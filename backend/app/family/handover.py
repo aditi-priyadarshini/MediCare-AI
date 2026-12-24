@@ -61,8 +61,11 @@ def set_address(
     if child is None:
         raise AppError(404, "RESOURCE_NOT_FOUND", "The requested resource was not found.")
     email = identity.normalize_email(body.email)
-    if email == identity.normalize_email(user.email):
-        raise _not_possible("Enter the address of the child, not your own.")
+    looking_after = select(CaregiverGrant.caregiver_email).where(
+        CaregiverGrant.patient_user_id == patient_id, CaregiverGrant.revoked_at.is_(None)
+    )
+    if email in {identity.normalize_email(e) for e in db.scalars(looking_after)}:
+        raise _not_possible("Enter the address of the child, not that of a guardian.")
     if child.handover_email == email:
         return
     if child.handover_email and access.today_for(db, patient_id) >= child.adult_on:
@@ -168,7 +171,11 @@ def claim(
             CaregiverGrant.patient_user_id == user.id, CaregiverGrant.revoked_at.is_(None)
         )
     )
-    for grant in grants:  # an ordinary caregiver now, whom the owner can end or allow more
+    for grant in grants:
+        if grant.accepted_at is None:  # an invitation nobody answered: the owner decides now
+            grant.revoked_at, grant.revoked_by = at, user.id
+            continue
+        # an ordinary caregiver now, whom the owner can end or allow more
         grant.permissions = list(ADULT_PERMISSIONS)
         db.add(
             Notification(

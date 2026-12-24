@@ -1062,6 +1062,19 @@
    "total": "integer"
   }
  },
+ "GET /api/v1/family/dependents/{patient_id}/guardians": {
+  "required": [
+   "path:patient_id"
+  ],
+  "response": {
+   "[].can_end": "boolean",
+   "[].email": "string",
+   "[].id": "string",
+   "[].name": "string",
+   "[].status": "string",
+   "[].you": "boolean"
+  }
+ },
  "GET /api/v1/family/grants": {
   "required": [],
   "response": {
@@ -1090,6 +1103,7 @@
    "received[].expires_at": "null|string",
    "received[].handover_email": "null|string",
    "received[].id": "string",
+   "received[].invited_by": "null|string",
    "received[].patient_id": "null|string",
    "received[].patient_name": "string",
    "received[].permissions": "array<string>",
@@ -3565,10 +3579,26 @@
    "expires_at": "null|string",
    "handover_email": "null|string",
    "id": "string",
+   "invited_by": "null|string",
    "patient_id": "null|string",
    "patient_name": "string",
    "permissions": "array<string>",
    "status": "string"
+  }
+ },
+ "POST /api/v1/family/dependents/{patient_id}/guardians": {
+  "required": [
+   "body:email",
+   "body:name",
+   "path:patient_id"
+  ],
+  "response": {
+   "can_end": "boolean",
+   "email": "string",
+   "id": "string",
+   "name": "string",
+   "status": "string",
+   "you": "boolean"
   }
  },
  "POST /api/v1/family/grants": {
@@ -3599,6 +3629,7 @@
    "expires_at": "null|string",
    "handover_email": "null|string",
    "id": "string",
+   "invited_by": "null|string",
    "patient_id": "null|string",
    "patient_name": "string",
    "permissions": "array<string>",

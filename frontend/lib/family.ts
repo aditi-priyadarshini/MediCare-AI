@@ -26,6 +26,8 @@ export interface GrantReceived {
   adult_on?: string | null;
   /** Where the child gets the code for taking over the profile. */
   handover_email?: string | null;
+  /** Who asks this person to look after the child. */
+  invited_by?: string | null;
 }
 type ConsentText = { language: string; label: string; description: string; hash: string };
 export interface Grants {
@@ -34,6 +36,15 @@ export interface Grants {
   consent: ConsentText;
   /** Only while children can be added. */
   guardian_consent?: ConsentText | null;
+}
+/** Somebody who looks after a child, or was asked to. */
+export interface Guardian {
+  id: string;
+  name: string;
+  email: string;
+  status: GrantStatus;
+  you: boolean;
+  can_end: boolean;
 }
 export interface CaregiverView {
   patient_name: string;
