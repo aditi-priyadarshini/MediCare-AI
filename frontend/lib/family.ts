@@ -130,6 +130,9 @@ export function timesHere(times: string[], timeZone: string, now = new Date(), h
   });
 }
 
+/** The page of one person. */
+export const personHref = (patientId: string) => `/family/person?id=${encodeURIComponent(patientId)}`;
+
 export const until = (expires: string | null) => (expires ? `Until ${new Date(expires).toLocaleDateString()}` : "Until it is ended");
 
 export const APPOINTMENT_STATUS: Record<string, string> = {
