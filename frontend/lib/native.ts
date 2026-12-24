@@ -7,10 +7,11 @@
 import { App } from "@capacitor/app";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { PushNotifications } from "@capacitor/push-notifications";
 import { Share } from "@capacitor/share";
 import { ApiError, api } from "./api-client";
-import { planReminders, REMINDER_DAYS } from "./dose-reminders";
-import { apiUrl, CLIENT_HEADERS } from "./platform";
+import { MAX_REMINDERS, planReminders, REMINDER_DAYS } from "./dose-reminders";
+import { apiUrl, CLIENT_HEADERS, HAS_PUSH } from "./platform";
 import type { Dose, Page } from "./types";
 
 const CHANNEL = "dose-reminders";
@@ -58,9 +59,51 @@ export function syncReminders(text: ReminderText): Promise<number> {
         })),
       });
     }
+    // Up to when this phone reminds by itself: the server sends a message only for what lies beyond,
+    // or was added since. Cut short when there were more doses than alarms.
+    const cut = plan.length === MAX_REMINDERS || doses.total > doses.items.length;
+    // Not waited for: on a phone without Google's services the answer may never come.
+    void registerPush(cut ? (plan.at(-1)?.at ?? now) : to).catch(() => undefined);
     return plan.length;
   });
   return running;
+}
+
+/* ------------------------------------------------------------------ messages from the server */
+let token: Promise<string> | null = null;
+const tokenListeners: Array<{ remove: () => Promise<void> }> = [];
+
+/** Firebase's address of this installation. Asked for once each time the app starts. */
+function pushToken(): Promise<string> {
+  token ??= new Promise<string>((resolve, reject) => {
+    void (async () => {
+      tokenListeners.push(
+        await PushNotifications.addListener("registration", (t) => resolve(t.value)),
+        await PushNotifications.addListener("registrationError", (e) => reject(new Error(e.error))),
+      );
+      await PushNotifications.register();
+    })().catch(reject);
+  });
+  token.catch(() => (token = null));
+  return token;
+}
+
+async function registerPush(until: Date) {
+  if (!HAS_PUSH) return;
+  const push_token = await pushToken();
+  if (!remindersOn()) return; // turned off while waiting
+  await api("/devices", {
+    method: "POST",
+    body: { platform: "android", push_token, app_version: CLIENT_HEADERS["X-Client-Version"], notifications: true, reminders_until: until.toISOString() },
+  });
+}
+
+/** Makes the address invalid, which also works when nobody is signed in any more. */
+async function stopPush() {
+  if (!HAS_PUSH) return;
+  token = null;
+  for (const l of tokenListeners.splice(0)) await l.remove(); // the one for taps stays
+  await PushNotifications.unregister();
 }
 
 /** Asks Android for permission. Call only from a button press. */
@@ -80,6 +123,7 @@ export async function turnRemindersOff() {
   window.localStorage.removeItem(PREF);
   await running.catch(() => 0);
   await clearScheduled();
+  await stopPush();
 }
 
 /* ------------------------------------------------------------------ files */
@@ -118,10 +162,11 @@ export async function openFile(path: string, fileName: string) {
 export interface BridgeHandlers {
   onResume: () => void;
   onReminderTap: () => void;
+  onMessageTap: () => void;
 }
 
 /** Android back button, return to the app, and taps on a reminder. Returns a function that removes them. */
-export async function connect({ onResume, onReminderTap }: BridgeHandlers): Promise<() => void> {
+export async function connect({ onResume, onReminderTap, onMessageTap }: BridgeHandlers): Promise<() => void> {
   const handles = await Promise.all([
     App.addListener("backButton", ({ canGoBack }) => {
       // An open dialog or drawer closes first: they already listen for Escape.
@@ -136,6 +181,7 @@ export async function connect({ onResume, onReminderTap }: BridgeHandlers): Prom
     }),
     App.addListener("resume", onResume),
     LocalNotifications.addListener("localNotificationActionPerformed", onReminderTap),
+    ...(HAS_PUSH ? [PushNotifications.addListener("pushNotificationActionPerformed", onMessageTap)] : []),
   ]);
   return () => handles.forEach((h) => void h.remove());
 }

@@ -5,7 +5,7 @@ import { useReminderText } from "@/components/native/NativeBridge";
 import { Alert, Button, Card } from "@/components/ui/primitives";
 import { errorMessage } from "@/lib/api-client";
 import { useT } from "@/lib/i18n";
-import { IS_NATIVE } from "@/lib/platform";
+import { HAS_PUSH, IS_NATIVE } from "@/lib/platform";
 
 /** App only: medicine reminders set on this phone, so they arrive without a connection. */
 export function PhoneRemindersCard() {
@@ -43,6 +43,7 @@ export function PhoneRemindersCard() {
     <Card aria-labelledby="set-phone" className="space-y-3">
       <h2 id="set-phone" className="text-h3 text-navy-900">{t("phone.title")}</h2>
       <p className="text-sm text-ink-soft">{t("phone.desc")}</p>
+      {HAS_PUSH && <p className="text-sm text-ink-soft">{t("phone.push.more")}</p>}
       {note && <Alert tone={note.tone}>{note.text}</Alert>}
       <Button variant={on ? "secondary" : "primary"} loading={busy} onClick={() => void toggle()}>
         {t(on ? "phone.off" : "phone.on")}

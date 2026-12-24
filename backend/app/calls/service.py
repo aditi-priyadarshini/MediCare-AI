@@ -40,6 +40,7 @@ def active_devices(
         .where(
             Device.user_id == user_id,
             Device.revoked_at.is_(None),
+            Device.notifications.is_(False),
             Device.last_seen_at > now - timedelta(days=settings.device_stale_days),
         )
         .order_by(Device.last_seen_at.desc())

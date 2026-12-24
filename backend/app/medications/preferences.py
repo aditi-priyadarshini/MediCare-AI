@@ -39,15 +39,25 @@ def to_email(
 ) -> list[Notification]:
     """What to send now. A reminder is emailed within `window` of being due; one from a quiet
     period within `window` of its end, unless it was read in the meantime."""
-    oldest = now - window
     if prefs is None:
+        return timely(items, None, tz, now, window)
+    return timely([n for n in items if getattr(prefs, CATEGORY[n.kind])], prefs, tz, now, window)
+
+
+def timely(
+    items: list[Notification],
+    prefs: NotificationPreference | None,
+    tz: str,
+    now: datetime,
+    window: timedelta,
+) -> list[Notification]:
+    """Recent, and not held back by quiet hours."""
+    oldest = now - window
+    if prefs is None or prefs.quiet_from is None or prefs.quiet_to is None:
         return [n for n in items if n.due_at > oldest]
-    wanted = [n for n in items if getattr(prefs, CATEGORY[n.kind])]
-    if prefs.quiet_from is None or prefs.quiet_to is None:
-        return [n for n in wanted if n.due_at > oldest]
     begins, ends = last_quiet_period(now, tz, prefs.quiet_from, prefs.quiet_to)
     out = []
-    for n in wanted:
+    for n in items:
         if n.kind == "dose_due":
             send = n.due_at > oldest
         elif now < ends:

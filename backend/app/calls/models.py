@@ -12,6 +12,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -20,6 +21,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -55,6 +57,12 @@ class Device(Base, TimestampMixin):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # An app that shows ordinary notifications and cannot ring (the Capacitor app).
+    notifications: Mapped[bool] = mapped_column(Boolean, server_default=false(), nullable=False)
+    # That app sets its own alarms for the doses it knew about at `reminders_synced_at`, up to
+    # `reminders_until`. Those are not pushed as well.
+    reminders_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reminders_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ReminderCall(Base, TimestampMixin):

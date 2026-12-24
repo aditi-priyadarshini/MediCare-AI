@@ -14,6 +14,8 @@ const cap = vi.hoisted(() => ({
   cancel: vi.fn(),
   write: vi.fn(async () => ({ uri: "file:///cache/shared-files/x" })),
   share: vi.fn(async () => ({})),
+  register: vi.fn(async () => undefined),
+  unregister: vi.fn(async () => undefined),
 }));
 const on = (name: string, fn: never) => {
   cap.listeners[name] = fn;
@@ -32,6 +34,7 @@ vi.mock("@capacitor/local-notifications", () => ({
   },
 }));
 vi.mock("@capacitor/filesystem", () => ({ Directory: { Cache: "CACHE" }, Filesystem: { writeFile: cap.write, rmdir: vi.fn(async () => undefined) } }));
+vi.mock("@capacitor/push-notifications", () => ({ PushNotifications: { addListener: on, register: cap.register, unregister: cap.unregister } }));
 vi.mock("@capacitor/share", () => ({ Share: { share: cap.share } }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -147,6 +150,53 @@ describe("phone reminders", () => {
   });
 });
 
+describe("messages from the server", () => {
+  const TOKEN = "firebase-address-of-this-phone";
+  const answerToken = () => (cap.listeners.registration as unknown as (t: { value: string }) => void)({ value: TOKEN });
+  function server() {
+    const soon = new Date(Date.now() + 3_600_000).toISOString();
+    const calls: Array<{ path: string; body: Record<string, unknown> }> = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+      if (init.method === "POST") calls.push({ path: new URL(url).pathname, body: JSON.parse(String(init.body)) as Record<string, unknown> });
+      return json({ items: [dose({ scheduled_at: soon })], total: 1, limit: 100, offset: 0 });
+    }));
+    return calls;
+  }
+
+  it("tell the server which phone this is, and up to when it reminds by itself", async () => {
+    vi.stubEnv("NEXT_PUBLIC_PUSH", "1");
+    const calls = server();
+    const changed = vi.fn();
+    window.addEventListener("medicare:changed", changed);
+    const n = await import("@/lib/native");
+    // Turned on although Google has not answered, and may never do so.
+    expect(await n.turnRemindersOn(TEXT)).toEqual({ allowed: true, count: 1 });
+    await waitFor(() => expect(cap.register).toHaveBeenCalledTimes(1));
+    expect(calls).toEqual([]);
+    answerToken();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]).toMatchObject({ path: "/api/v1/devices", body: { platform: "android", push_token: TOKEN, notifications: true, app_version: "1.2.3" } });
+    const days = (new Date(String(calls[0]!.body.reminders_until)).getTime() - Date.now()) / 86_400_000;
+    expect(Math.round(days)).toBe(7);
+    expect(changed).not.toHaveBeenCalled(); // or registering would start the next round, for ever
+    window.removeEventListener("medicare:changed", changed);
+    await n.syncReminders(TEXT);
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(cap.register).toHaveBeenCalledTimes(1);
+    await n.turnRemindersOff();
+    expect(cap.unregister).toHaveBeenCalledTimes(1);
+  });
+
+  it("are never asked for in a build without Firebase, where that would crash the app", async () => {
+    server();
+    const n = await import("@/lib/native");
+    await n.turnRemindersOn(TEXT);
+    await n.turnRemindersOff();
+    expect(cap.register).not.toHaveBeenCalled();
+    expect(cap.unregister).not.toHaveBeenCalled();
+  });
+});
+
 describe("files and the back button", () => {
   it("shares a private file from the app cache under a safe name", async () => {
     // Node's Response makes a Node Blob, which jsdom's FileReader refuses. A WebView has only one Blob.
@@ -163,7 +213,7 @@ describe("files and the back button", () => {
   });
   it("closes an open dialog first, then goes back, and leaves the app from the dashboard", async () => {
     const n = await import("@/lib/native");
-    await n.connect({ onResume: vi.fn(), onReminderTap: vi.fn() });
+    await n.connect({ onResume: vi.fn(), onReminderTap: vi.fn(), onMessageTap: vi.fn() });
     const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
     const escape = vi.fn();
     document.body.innerHTML = '<div role="dialog"></div>';

@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.admin.system import REMINDER_WORKER
 from app.audit.models import WorkerHeartbeat
-from app.calls.push import PushProvider, build_push_provider
+from app.calls.push import Notifier, PushProvider, build_notifier, build_push_provider
 from app.core.config import Settings
 from app.core.db import make_engine, make_sessionmaker
 from app.identity.providers import EmailProvider, MemoryEmailProvider, SmtpEmailProvider
@@ -53,6 +53,7 @@ class ReminderRunner:
     email: EmailProvider
     push: PushProvider | None
     settings: Settings
+    notifier: Notifier | None = None
 
     def run(self) -> str | None:
         """Runs one round unless another is running. Returns the type of the error, if any."""
@@ -63,11 +64,14 @@ class ReminderRunner:
                 return None
             try:
                 with self.sessions() as db:
-                    stats = tick(db, datetime.now(UTC), self.email, self.settings, self.push)
+                    stats = tick(
+                        db, datetime.now(UTC), self.email, self.settings, self.push, self.notifier
+                    )
                 summary = (
                     f"doses={stats.doses_created} notifications={stats.notifications_created} "
                     f"delivered={stats.delivered} emails={stats.emails_sent} "
-                    f"calls={stats.calls_rung} call_failures={stats.calls_failed}"
+                    f"notices={stats.notices_sent} calls={stats.calls_rung} "
+                    f"call_failures={stats.calls_failed}"
                 )
                 log.info("worker_tick", extra={"event": summary})
                 beat(self.sessions, asdict(stats))
@@ -90,5 +94,10 @@ def build_runner(settings: Settings) -> ReminderRunner:
         else SmtpEmailProvider.from_settings(settings)
     )
     return ReminderRunner(
-        engine, make_sessionmaker(engine), email, build_push_provider(settings), settings
+        engine,
+        make_sessionmaker(engine),
+        email,
+        build_push_provider(settings),
+        settings,
+        build_notifier(settings),
     )
