@@ -387,7 +387,8 @@ A patient lets one named person see chosen parts of their information and, if th
 - `/family/patients/{patient_id}/conditions`, `/allergies` and `/emergency/contacts` take and answer the same as the patient's own routes, for the guardian of a child only: `403 GRANT_PERMISSION_MISSING` for a caregiver of an adult, and from `adult_on`. Each use is logged.
 - Reminders about a child go to the guardian (`title` starts with the name of the child), and to nobody once the profile is closed or the child is an adult. No phone alarm or call yet.
 - `GET /family/patients/{patient_id}/doses` (`from`, `to` as `GET /doses`) and `POST /family/patients/{patient_id}/doses/{dose_id}/{take|skip|reset}`: for the guardian, without a body.
-- Not there yet: extra doses and supplies of a child, phone alarms, a second guardian, the notice 30 days before, and taking over the profile as an adult.
+- 30 days before `adult_on` the guardian gets a `family_change` notification, once, saying what will end. In the app only.
+- Not there yet: extra doses and supplies of a child, phone alarms, a second guardian, and taking over the profile as an adult.
 
 ## 24. Recorded doses (V3, behind `FEATURE_ANALYTICS`)
 
