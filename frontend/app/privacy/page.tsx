@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="24 December 2026">
+    <LegalPage title="Privacy policy" updated="25 December 2026">
       <p>This page says what MediCare AI stores about you, who can see it, and how you get rid of it. MediCare AI shows no advertising and does not sell your data.</p>
       <LegalSection title="What we store">
         <ul>
@@ -33,6 +33,7 @@ export default function PrivacyPage() {
           <li>AI features are off unless you agree to them. When you use one, the parts of your record it needs are sent to an AI company. The app names the company and tells you what was used.</li>
           <li>If you dictate, your browser or phone may send the sound to its maker to turn it into text. We do not store sound.</li>
           <li>Your location is used once for a “near me” search on our own server. It is not stored.</li>
+          <li>The feedback form and the launch list on our front page are optional. What you type there is saved in a Google Sheet that our team can read. It is not linked to your account.</li>
           <li>The code on a medicine pack is read on your device. The picture is not sent to us.</li>
         </ul>
       </LegalSection>

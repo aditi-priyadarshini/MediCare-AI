@@ -202,3 +202,22 @@
 .lp .scr .eg { position: absolute; top: .9em; right: .9em; padding: .15em .7em; border-radius: 9em; background: #ffffff2e; font-size: .85em; font-weight: 500; }
 .lp .fill .eg { justify-self: end; padding: 2px 12px; border-radius: 99px; background: var(--teal); color: #fff; font-size: .8125rem; font-weight: 500; }
 @media (max-width: 350px) { .lp .tiles .fill p { padding: 10px; font-size: .8125rem; gap: 6px; } }
+
+/* Feedback form and launch list */
+.lp .fb { background: var(--night); padding: clamp(90px, 11vw, 150px) 0; }
+.lp .deck-box { min-height: 770px; border-radius: 24px; box-shadow: 0 0 0 1px #ffffff2e; }
+.lp .launch { background: var(--teal); padding: clamp(90px, 11vw, 150px) 0; }
+.lp .launch .lead { opacity: 1; }
+.lp .wl, .lp .wl-done { background: #fff; color: var(--ink); border-radius: 32px; padding: clamp(20px, 4vw, 34px); color-scheme: light; }
+.lp .wl { display: grid; gap: 16px; }
+.lp .wl label { display: grid; gap: 6px; font-size: .9375rem; font-weight: 500; }
+.lp .wl label input { height: 54px; padding: 0 16px; border: 1.5px solid #83918f; border-radius: 16px; background: #fff; color: inherit; font-size: 1.0625rem; }
+.lp .wl label input:focus { outline: 0; border-color: var(--teal); box-shadow: 0 0 0 4px #cfe7e1; }
+.lp .wl .cap { background: var(--deep); color: #fff; }
+.lp .wl .cap:hover span { color: var(--night); }
+.lp .wl-trap { position: absolute; left: -9999px; }
+.lp .wl-error { color: #b42332; font-weight: 500; }
+.lp .wl-error:empty { display: none; }
+.lp .wl-note { font-size: .9375rem; color: #566874; }
+.lp .wl-done strong { display: block; font-size: 1.625rem; letter-spacing: -.02em; }
+@media (max-width: 560px) { .lp .fb .in { width: calc(100% - 20px); } .lp .fb .in > div:first-child { padding-inline: 10px; } }
