@@ -27,7 +27,8 @@
 - Admin and feedback pages are English only; other pages have machine-generated Hindi and Odia that no native speaker has reviewed.
 - Accessibility was checked with automated tools (axe-core in jsdom and in a real browser, including colour contrast). **No manual screen-reader pass has been done.**
 - Performance: list endpoints are paginated and capped and the audit log has indexes for its filters, but there has been **no load test**. Do not claim capacity figures.
-- Caregiver delegation, doctor-side accounts, real notifications to clinics and adverse-event review by administrators are not built.
+- Caregiver access is built but off by default (`FEATURE_FAMILY`). An adult's caregiver cannot see whether a dose was taken and is not alerted about it.
+- Doctor-side accounts, real notifications to clinics and adverse-event review by administrators are not built.
 - AI provider adapters are tested against a fake HTTP layer, not live vendor APIs; vendor request formats and model names change, so run the admin Test button after configuring.
 - Provider health counters live in process memory (per instance, reset on restart).
 

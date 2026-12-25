@@ -21,6 +21,7 @@
 | `SECURITY.md` | Privacy, threat model, access controls and safety requirements |
 | `TESTING.md` | Test strategy and release gates |
 | `LAUNCH.md` | What is left before the store release, and the features planned for later |
+| `MARKET_RESEARCH.md` | Rivals, evidence, pricing and the order of what to build next |
 | `UI_REDESIGN/` | Phase-wise UI/UX redesign plan (master spec + phases A–G with paste-ready prompts) |
 
 ## Product summary
