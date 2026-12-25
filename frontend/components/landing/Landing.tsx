@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { AskDemo } from "@/components/landing/AskDemo";
 import { DayStory } from "@/components/landing/DayStory";
+import { FeedbackSection } from "@/components/landing/feedback/FeedbackSection";
 import { LandingActions } from "@/components/landing/LandingActions";
 import { LandingRoot } from "@/components/landing/LandingRoot";
 import { LandingVideo } from "@/components/landing/LandingVideo";
 import { NavLinks } from "@/components/landing/NavLinks";
+import { Waitlist } from "@/components/landing/Waitlist";
 import { Words } from "@/components/landing/Words";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import "./landing.css";
@@ -50,6 +52,7 @@ export function Landing() {
             <div className="cta"><LandingActions place="hero" /></div>
             <p className="fine">Private to you. No advertising.</p>
             <p className="fine"><a href="#video">Watch the two-minute video</a></p>
+            <p className="fine">Already tried it? <a href="#feedback">Tell us how it went</a></p>
           </div>
         </section>
 
@@ -118,6 +121,26 @@ export function Landing() {
           <div className="in two">
             <h2 id="faq" data-words><Words text="Good to know before you start" /></h2>
             <div>{LIMITS.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+          </div>
+        </section>
+
+        <section className="fb" id="feedback" aria-labelledby="tried">
+          <div className="in two">
+            <div>
+              <h2 id="tried" data-words><Words text="Tried it? Tell us how it went." /></h2>
+              <p className="lead">20 quick taps, and every answer pops a pill out of the pack. Swipe left for next, right to go back.</p>
+            </div>
+            <FeedbackSection />
+          </div>
+        </section>
+
+        <section className="launch" id="launch" aria-labelledby="wait">
+          <div className="in two">
+            <div>
+              <h2 id="wait" data-words><Words text="Be there for the full launch" /></h2>
+              <p className="lead">Leave your details and we’ll reach out that day. It’s the only thing we’ll contact you about.</p>
+            </div>
+            <Waitlist />
           </div>
         </section>
 

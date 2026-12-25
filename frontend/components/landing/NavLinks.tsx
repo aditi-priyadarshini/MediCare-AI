@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-const LINKS = [["#day", "A day"], ["#video", "Video"], ["#features", "Features"]] as const;
+const LINKS = [["#day", "A day"], ["#video", "Video"], ["#features", "Features"], ["#feedback", "Feedback"], ["#launch", "Launch"]] as const;
 
 /** Links to the parts of the page. One highlight glides between them. */
 export function NavLinks() {

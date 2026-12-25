@@ -46,6 +46,7 @@ const nativeConfig = {
 
 const webConfig = {
   reactStrictMode: true,
+  pageExtensions: ["web.ts", "tsx", "ts"], // route.web.ts needs a server, so the Android bundle leaves it out
   poweredByHeader: false,
   // Same-origin proxy: the browser only ever talks to the web origin, so session cookies stay
   // first-party and no CORS is needed. The backend remains the authorization boundary.
