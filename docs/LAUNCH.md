@@ -11,13 +11,14 @@ Written on 24 December 2026 from public pages. Prices and features of other apps
 | Eka Care | ABHA health ID, sharing records with hospitals, records and vitals over time | Reminders are not its focus in what we read. Paid tier for some features | [App Store](https://apps.apple.com/in/app/eka-%20care/id1561621558), [Capterra](https://www.capterra.com/p/10006107/Eka-Care/) |
 | Tata 1mg | Ordering medicines and lab tests, family health records | Reviews are mostly about late or missing orders | [App Store](https://apps.apple.com/in/app/1mg/id554578419), [Trustpilot](https://ca.trustpilot.com/review/1mg.com) |
 
-Practo and DRiefcase were not compared: the searches returned nothing usable about them.
+Practo and DRiefcase were not compared: the searches returned nothing usable about them. TextMyPill, Aumi Care and Samsung Health are in [`MARKET_RESEARCH.md`](MARKET_RESEARCH.md).
 
 ## What this means for us
 
 - **Our opening is free reminders for people in India**, with family sharing and Hindi and Odia, now that Medisafe is paid here.
 - **What we do that we did not find in the others:** the expiry date and batch read from the pack's code on the phone, and safety notes quoted from official labels with their source and date.
-- **Our largest gap is ABHA.** Eka Care connects to hospitals through it. It needs a registration with the National Health Authority and an approval process. It is the first thing to build after launch.
+- **Our largest gap is telling family when a dose is not recorded.** Medisafe and TextMyPill do it and we do not. It comes first; the full order, with reasons, is in [`MARKET_RESEARCH.md`](MARKET_RESEARCH.md).
+- **ABHA is a gap too, but later.** Eka Care connects to hospitals through it. It needs a registration with the National Health Authority and an approval process.
 - **We do not sell medicines.** That is a different business. The app must not look as if it did.
 
 ## Needed before the store release
